@@ -63,9 +63,14 @@ def ownership_tags(payload: dict) -> list[str]:
     ]
 
 
-def commands(config_path: Path) -> list[list[str]]:
+# Steps that need the Professional edition: from 0.2.2 Execution Factory (functions, actions), object metrics
+# and Skills are not part of the Community edition.
+PROFESSIONAL_STEPS = ("setup_metrics.py", "register_native_function_toolbox.py", "register_skills.py")
+
+
+def commands(config_path: Path, edition: str | None = None) -> list[list[str]]:
     python = sys.executable
-    return [
+    steps = [
         [python, str(TOOLS / "import_kn.py")],
         [python, str(TOOLS / "setup_catalog.py"), "--config", str(config_path)],
         [python, str(TOOLS / "bind_kn_resources.py"), "--config", str(config_path)],
@@ -74,6 +79,11 @@ def commands(config_path: Path) -> list[list[str]]:
         [python, str(TOOLS / "register_native_function_toolbox.py"), "--apply", "--kn-id", KN_ID],
         [python, str(TOOLS / "register_skills.py"), "--apply", "--kn-id", KN_ID],
     ]
+    if edition == "community":
+        skipped = [Path(step[1]).name for step in steps if Path(step[1]).name in PROFESSIONAL_STEPS]
+        print("skipped on the Community edition (they need the Professional edition): " + ", ".join(skipped), file=sys.stderr)
+        return [step for step in steps if Path(step[1]).name not in PROFESSIONAL_STEPS]
+    return steps
 
 
 def capability_summary(payload: dict) -> str:
@@ -141,10 +151,10 @@ def main() -> int:
         receipt.write_text(json.dumps({"toolboxes": [], "skills": []}), encoding="utf-8")
     os.environ["BKN_SAMPLE_OWNERSHIP_TAGS"] = ",".join(ownership_tags(payload))
     if os.environ.get("BKN_SAMPLE_PRINT_ONLY") == "1":
-        print(json.dumps(commands(config_path), ensure_ascii=False))
+        print(json.dumps(commands(config_path, payload.get("edition")), ensure_ascii=False))
         write_output(payload, True)
         return 0
-    for argv in commands(config_path):
+    for argv in commands(config_path, payload.get("edition")):
         result = run_sample_command(argv, check=False)
         if result.returncode == 2 and Path(argv[1]).name == "import_kn.py":
             write_output(

@@ -12,6 +12,10 @@ Each sample lives under `samples/<sample-id>/` and must contain `sample.yaml`, r
 
 Keep `sample.yaml` aligned with the OpenBKN sample schema. Declare the platform range, required capabilities, components, data mode, knowledge-network entrypoint, and installation hooks. Do not add sample-specific branches to Studio or the shared installer. Required capability names identify standard API adapters implemented by the installer; they do not grant authorization or assert that an API is enabled on every deployment. Installation uses the existing OpenBKN APIs and records actual API failures. The target backend version is read through its standard health endpoint by default.
 
+## Editions
+
+From 0.2.2 Execution Factory (functions, toolboxes, actions), capability mounts, object metrics and Skills are part of the Professional edition; on Community those routes answer 404. The installer tells the platform's edition the way it tells whether Workshop is there (the Workshop routes answer 404 below Professional). On Community it switches `functions`, `skills` and `metrics` off in the hook input's `components`, adds `"edition": "community"` to it, writes a "skipped ... need the Professional edition" note to the install log and lists the skipped components as `skippedForEdition` in the installation record; the install itself succeeds with the knowledge network, data and queries. A platform hook skips its Professional steps when `edition` is `community` and keeps its behaviour otherwise (including when the field is absent). Logic properties stay in Community, as Cypher only.
+
 ## Online delivery is a separate release step
 
 Merging sample source or updating the installer does not publish an online sample. `sample.yaml` declares package identity; the root `catalog.json` registers downloadable releases. The refresh action reads that catalog, not arbitrary sample directories in Git. Do not add sample-name branches to Studio or the installer.

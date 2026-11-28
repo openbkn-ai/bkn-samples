@@ -205,7 +205,27 @@ def scan_catalog(catalog: dict, expected_tables: int, openbkn, attempts: int = 3
     )
 
 
-def _hook_input(sample: str, version: str, database: dict, catalog_id: str, knowledge_network: dict, components: dict | None = None) -> dict:
+# Components that need the Professional edition: Execution Factory functions and mounts, Skills, and object metrics.
+PROFESSIONAL_COMPONENTS = ("functions", "skills", "metrics")
+
+
+def edition_components(components: dict | None, edition: str | None) -> tuple[dict, list[str]]:
+    """The components a platform of ``edition`` can take, and the ones the sample declares but it cannot.
+
+    From 0.2.2 the Community edition has no Execution Factory, action types, metrics or capability mounts, so
+    a component the sample enables that needs them is switched off for the hooks. Any other edition
+    (``None`` when it could not be told) leaves the components as declared."""
+    declared = dict(components or {})
+    if edition != "community":
+        return declared, []
+    skipped = [key for key in PROFESSIONAL_COMPONENTS if declared.get(key) is True]
+    for key in skipped:
+        declared[key] = False
+    return declared, skipped
+
+
+def _hook_input(sample: str, version: str, database: dict, catalog_id: str, knowledge_network: dict, components: dict | None = None,
+                edition: str | None = None) -> dict:
     return {
         "apiVersion": "samples.openbkn.ai/v1alpha1",
         "sample": sample,
@@ -217,6 +237,7 @@ def _hook_input(sample: str, version: str, database: dict, catalog_id: str, know
             "displayName": knowledge_network["displayName"],
         },
         "components": dict(components or {}),
+        **({"edition": edition} if edition else {}),
         "ownership": {
             "managedBy": OWNERSHIP_MANAGED_BY,
             "sample": sample,
@@ -253,6 +274,7 @@ def create_installation(
     knowledge_network: dict,
     components: dict | None = None,
     workshop_apps=None,
+    edition: str | None = None,
 ) -> dict:
     _require_admin(actor_role)
     current = _read_state(state_dir, sample)
@@ -274,6 +296,7 @@ def create_installation(
         knowledge_network=knowledge_network,
         components=components,
         workshop_apps=workshop_apps,
+        edition=edition,
     )
 
 
@@ -292,6 +315,7 @@ def retry_installation(
     components: dict | None = None,
     accepted: bool = False,
     workshop_apps=None,
+    edition: str | None = None,
 ) -> dict:
     _require_admin(actor_role)
     current = _read_state(state_dir, sample)
@@ -311,11 +335,12 @@ def retry_installation(
         knowledge_network=knowledge_network,
         components=components,
         workshop_apps=workshop_apps,
+        edition=edition,
     )
 
 
 def _advance(*, sample, version, database, state_dir, openbkn, hook_runner, current, expected_tables, knowledge_network, components=None,
-             workshop_apps=None) -> dict:
+             workshop_apps=None, edition=None) -> dict:
     diagnostics.remember_secrets([database.get("password")])
     record = current or {
         "id": f"inst-{sample}",
@@ -330,6 +355,7 @@ def _advance(*, sample, version, database, state_dir, openbkn, hook_runner, curr
     hook_was_started = (any(stage in record["stages"] for stage in ("knowledge", "capabilities", "verify"))
                         or bool((record.get("resources") or {}).get("knowledgeNetworkId")))
     record.pop("finishedAt", None)
+    components, skipped_for_edition = edition_components(components, edition)
     _checkpoint(state_dir, record, database="succeeded", discover="running")
     try:
         with diagnostics.context(stage="discover"), diagnostics.step("ensure-catalog"):
@@ -344,11 +370,21 @@ def _advance(*, sample, version, database, state_dir, openbkn, hook_runner, curr
         if components and components.get("functions") is False and components.get("skills") is False:
             resources.setdefault("ownedExecution", {"toolboxes": [], "skills": []})
         _checkpoint(state_dir, record, discover="succeeded", knowledge="running")
-        payload = _hook_input(sample, version, database, catalog["id"], knowledge_network, components)
+        payload = _hook_input(sample, version, database, catalog["id"], knowledge_network, components, edition)
         for component, enabled in (components or {}).items():
-            if enabled is False:
+            if component in skipped_for_edition:
+                diagnostics.emit("skipped", stage="capabilities", step=component,
+                                 reason="requires the Professional edition; this platform is the Community edition")
+            elif enabled is False:
                 diagnostics.emit("skipped", stage="capabilities", step=component,
                                  reason="component is not enabled by this sample")
+        if skipped_for_edition:
+            record["skippedForEdition"] = skipped_for_edition
+            diagnostics.emit("skipped", stage="capabilities", step="professional-steps",
+                             reason="skipped on the Community edition: " + ", ".join(skipped_for_edition)
+                                    + "; these need the Professional edition")
+        else:
+            record.pop("skippedForEdition", None)
         if record["stages"].get("knowledge") != "succeeded" or record["stages"].get("capabilities") != "succeeded":
             try:
                 network = openbkn(["bkn", "get", knowledge_network["id"]])

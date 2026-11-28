@@ -140,10 +140,14 @@ def main() -> int:
         check=False,
     )
     document = yaml.safe_load((SAMPLE_DIR / "sample.yaml").read_text(encoding="utf-8"))
+    components = dict(document["spec"]["components"])
+    if raw.get("edition") == "community":
+        # Functions, Skills and object metrics are Professional from 0.2.2; the sample is installed without them.
+        components.update(functions=False, skills=False, metrics=False)
     checks = build_checks(
         data_ok=smoke.returncode == 0,
         run_cli=_openbkn,
-        components=document["spec"]["components"],
+        components=components,
     )
     passed = all(item["ok"] for item in checks)
     body = {

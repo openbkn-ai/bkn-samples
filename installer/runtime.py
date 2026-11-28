@@ -155,6 +155,23 @@ def _record_database_image(state_dir, sample, version, deployed):
     write_json(state_dir / f"{sample}.json", current)
 
 
+def platform_edition(authorization: str | None) -> str | None:
+    """``"professional"`` or ``"community"``, or None when it cannot be told (the install then runs unchanged).
+
+    Workshop is part of the Professional edition and below it every Workshop route answers 404, the same
+    probe the Workshop apps step uses; the same line separates the editions for the other Professional
+    parts a sample brings: Execution Factory functions, capability mounts, Skills and object metrics."""
+    if not authorization:
+        return None
+    from installer.uninstall import platform_client
+    try:
+        return "professional" if apps_module.available(platform_client(authorization)) else "community"
+    except Exception as error:  # an unreachable or failing probe must not change what the install does
+        diagnostics.emit("progress", stage="capabilities", step="edition",
+                         reason=f"the edition could not be told ({type(error).__name__}); installing as declared")
+        return None
+
+
 def workshop_app_step(root: Path, sample: str, knowledge_network: dict, authorization: str | None):
     """The install step for the Workshop apps the sample brings, or None when it brings none."""
     sample_dir, _document = _sample(root, sample)
@@ -223,6 +240,7 @@ def install_sample(*, sample: str, actor_role: str, state_dir: Path, root: Path,
             knowledge_network=knowledge_network,
             components=components,
             workshop_apps=workshop_app_step(root, sample, knowledge_network, authorization),
+            edition=platform_edition(authorization),
         )
         record_experience_set(root, sample, state_dir)
     except DeployError as exc:
@@ -265,6 +283,7 @@ def retry_sample(*, sample: str, installation_id: str, actor_role: str, state_di
             components=components,
             accepted=accepted,
             workshop_apps=workshop_app_step(root, sample, knowledge_network, authorization),
+            edition=platform_edition(authorization),
         )
         record_experience_set(root, sample, state_dir)
     except (DeployError, ControlError) as exc:
