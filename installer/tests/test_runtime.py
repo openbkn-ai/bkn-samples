@@ -106,9 +106,6 @@ class RuntimeTest(unittest.TestCase):
         state_dir = Path(tempfile.mkdtemp())
         from installer.tests.test_workshop_apps import Workshop
         workshop = Workshop(boxes={"box-1": ("供应链原生计算函数", {"齐套检查": "tool-kit", "产线可生产": "tool-line"})})
-        # The platform hook created the sample's metrics; they have new IDs here.
-        from installer.workshop_apps import metric_codes
-        workshop.metrics = {code: (f"metric-{code}", 1) for code in metric_codes(ROOT / "samples" / "supply_ontology_hand").values()}
         with patch("installer.uninstall.platform_client", return_value=workshop) as client:
             view = install_sample(
                 sample="supply-chain",
@@ -121,18 +118,14 @@ class RuntimeTest(unittest.TestCase):
                 run=run,
                 authorization="Bearer admin-token",
             )
-        # The sample's Workshop apps are created with the caller's sign-in and recorded.
+        # The sample's Workshop app is created with the caller's sign-in and recorded.
         client.assert_called_once_with("Bearer admin-token")
-        self.assertEqual([app["name"] for app in workshop.apps.values()], ["供应链决策智能控制塔", "齐套排产"])
+        self.assertEqual([app["name"] for app in workshop.apps.values()], ["齐套排产"])
         self.assertEqual(json.loads((state_dir / "supply-chain.json").read_text(encoding="utf-8"))["workshopApps"],
-                         [{"id": "app-1", "name": "供应链决策智能控制塔"}, {"id": "app-2", "name": "齐套排产"}])
-        from installer.workshop_apps import metric_refs, rule_refs
-        self.assertEqual({(ref["box"], ref["tool"]) for _, ref in rule_refs(workshop.apps["app-2"]["draft"])},
+                         [{"id": "app-1", "name": "齐套排产"}])
+        from installer.workshop_apps import rule_refs
+        self.assertEqual({(ref["box"], ref["tool"]) for _, ref in rule_refs(workshop.apps["app-1"]["draft"])},
                          {("box-1", "tool-kit"), ("box-1", "tool-line")})
-        tower = workshop.apps["app-1"]
-        self.assertTrue({ref["id"] for _, ref in metric_refs(tower["draft"])} <= set(dict(workshop.metrics.values())))
-        self.assertEqual(len(tower["draft"]["components"]), 6)
-        self.assertTrue(all(item["package"] in workshop.packages for item in tower["draft"]["components"]))
         prepare.assert_called_once()
         self.assertEqual(seen["password"], PASSWORD)
         self.assertEqual(seen["network"], "supply_ontology_hand")
