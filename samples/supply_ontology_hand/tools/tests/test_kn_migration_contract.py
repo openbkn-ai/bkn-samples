@@ -18,13 +18,14 @@ def test_chinese_kn_keeps_only_objects_backed_by_data():
     kn = load_kn("supply_ontology_hand", "supply_ontology_hand.json")
     object_ids = {item["id"] for item in kn["object_types"]}
 
-    assert len(object_ids) == 14
-    assert len(kn["relation_types"]) == 21
+    assert len(object_ids) == 15
+    assert len(kn["relation_types"]) == 23
     assert "skills" not in object_ids
     mapping = yaml.safe_load((REPO_ROOT / "samples/supply_ontology_hand/tools/mapping/object_table_map.yaml").read_text())
-    # The kit-schedule plan is a dataset the sample writes, bound by setup_kit_plan_dataset.py, not a table.
+    # The kit-schedule plan and the date change order are datasets the sample writes, bound by
+    # setup_kit_plan_dataset.py, not tables.
     assert object_ids == {item["object_type_id"] for item in mapping["objects"] if item.get("bind", True)} | {
-        "supply_ontology_hand_kitplan"}
+        "supply_ontology_hand_kitplan", "supply_ontology_hand_datechange"}
     manifest = yaml.safe_load((REPO_ROOT / "samples/supply_ontology_hand/sample.yaml").read_text())
     assert manifest["spec"]["components"]["skills"] is True
     assert kn["action_types"] == []

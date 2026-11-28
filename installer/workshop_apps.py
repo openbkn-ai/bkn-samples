@@ -21,6 +21,13 @@ app, before it is published. Workshop keeps a package by the SHA-256 of its file
 ID an export names is the one the upload answers; where it is not, the draft is saved with the
 uploaded package. Packages stay stored after uninstalling: apps elsewhere may draw with the same
 one, and Workshop has no way to delete a package.
+
+An app may show object metrics (``metric: {id, version}`` on a card or a series). The platform gives a
+metric a new ID when it is created, so the IDs an export names are the sample's own names for its
+metrics: ``kn/object_metrics/`` holds one definition per metric with that ID and its ``code``, which is
+unique in a network. Installing finds each code among the published metrics of the sample's network
+and writes that metric's ID and version in; a metric that cannot be found fails the installation
+before any app is created.
 """
 
 from __future__ import annotations
@@ -39,6 +46,7 @@ API_VERSION = "workshop.openbkn.ai/v1"
 APPS = "/api/workshop/v1/apps"
 DIRECTORY = Path("workshop") / "apps"
 COMPONENTS = Path("workshop") / "components"
+METRICS = Path("kn") / "object_metrics"
 MAX_SPEC = 4 * 1024 * 1024
 MAX_PACKAGE = 5 * 1024 * 1024
 
@@ -131,11 +139,45 @@ def components(spec) -> list[dict]:
     return [item for item in listed if isinstance(item, dict)] if isinstance(listed, list) else []
 
 
-def validate(spec, network_id: str, component_types=None) -> list[str]:
+def metric_codes(sample_dir: Path) -> dict[str, str]:
+    """``{id: code}`` for the object metrics the sample defines in ``kn/object_metrics/``."""
+    folder = sample_dir / METRICS
+    found = {}
+    for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
+        try:
+            definition = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError) as error:
+            raise AppError("invalid_workshop_app", f"{path.name}: the metric definition is not JSON") from error
+        metric_id = definition.get("id") if isinstance(definition, dict) else None
+        code = definition.get("code") if isinstance(definition, dict) else None
+        if not isinstance(metric_id, str) or not isinstance(code, str) or not metric_id or not code:
+            raise AppError("invalid_workshop_app", f"{path.name}: a metric definition needs an id and a code")
+        found[metric_id] = code
+    return found
+
+
+def metric_refs(spec):
+    """``(where, ref)`` for every object metric the spec shows: each ``metric`` that names an ``id``."""
+    def walk(node, where):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "metric" and isinstance(value, dict) and "id" in value:
+                    yield f"{where}.metric", value
+                else:
+                    yield from walk(value, f"{where}.{key}")
+        elif isinstance(node, list):
+            for index, item in enumerate(node):
+                yield from walk(item, f"{where}[{index}]")
+    if isinstance(spec, dict):
+        yield from walk(spec.get("pages"), "pages")
+
+
+def validate(spec, network_id: str, component_types=None, metric_ids=None) -> list[str]:
     """Errors in one exported app spec for a sample whose knowledge network is ``network_id``.
 
     ``component_types`` are the types of the component packages the sample brings; when given, each
-    component the app draws with must be one of them."""
+    component the app draws with must be one of them. ``metric_ids`` are the IDs of the metrics the
+    sample defines; when given, each metric the app shows must be one of them."""
     if not isinstance(spec, dict):
         return ["the app spec must be a mapping"]
     errors = []
@@ -162,6 +204,10 @@ def validate(spec, network_id: str, component_types=None) -> list[str]:
         for index, item in enumerate(components(spec)):
             if item.get("type") not in component_types:
                 errors.append(f"components[{index}]: the sample brings no package of {item.get('type')} in workshop/components")
+    if metric_ids is not None:
+        for where, ref in metric_refs(spec):
+            if ref.get("id") not in metric_ids:
+                errors.append(f"{where}: the sample defines no metric {ref.get('id')} in kn/object_metrics")
     return errors
 
 
@@ -201,6 +247,24 @@ def functions(api, toolboxes) -> dict:
     return found
 
 
+def metrics(api, network_id: str) -> dict:
+    """``{code: (ID, version)}`` for the published object metrics of the network."""
+    found, offset = {}, 0
+    base = f"/api/bkn-backend/v1/knowledge-networks/{quote(network_id, safe='')}/object-metrics"
+    for _ in range(100):
+        page = api("GET", f"{base}?status=published&limit=500&offset={offset}")
+        entries = page.get("entries") if isinstance(page, dict) else None
+        for record in entries if isinstance(entries, list) else []:
+            definition = record.get("definition") if isinstance(record, dict) else None
+            if isinstance(definition, dict) and definition.get("code") and definition.get("id"):
+                if (definition.get("lifecycle") or {}).get("status", "published") == "published":
+                    found[definition["code"]] = (definition["id"], definition.get("version") or 1)
+        if not isinstance(entries, list) or len(entries) < 500:
+            return found
+        offset += 500
+    raise AppError("workshop_unavailable", "The metric list does not end")
+
+
 def resolve(spec: dict, catalog: dict) -> dict:
     """A copy of ``spec`` whose rule functions carry this installation's toolbox and tool IDs."""
     resolved = copy.deepcopy(spec)
@@ -218,13 +282,32 @@ def resolve(spec: dict, catalog: dict) -> dict:
     return resolved
 
 
+def resolve_metrics(spec: dict, metric_catalog: dict, codes: dict) -> dict:
+    """A copy of ``spec`` whose metrics, named by the sample's IDs (``codes``: ``{id: code}``), carry the IDs
+    and versions ``metric_catalog`` gives their codes on this installation's network."""
+    resolved = copy.deepcopy(spec)
+    absent = []
+    for _where, ref in metric_refs(resolved):
+        found = (metric_catalog or {}).get((codes or {}).get(ref.get("id")))
+        if found is None:
+            absent.append(str((codes or {}).get(ref.get("id")) or ref.get("id")))
+        else:
+            ref["id"], ref["version"] = found
+    if absent:
+        raise AppError("workshop_metric_missing",
+                       f"The app {spec['app']['name']} shows metrics the knowledge network does not have: "
+                       + ", ".join(sorted(set(absent))))
+    return resolved
+
+
 def specs(sample_dir: Path, network_id: str) -> list[dict]:
     loaded = []
     names = set()
     types = component_types(sample_dir)
+    metric_ids = set(metric_codes(sample_dir))
     for path in files(sample_dir):
         spec = load(path)
-        errors = validate(spec, network_id, types)
+        errors = validate(spec, network_id, types, metric_ids)
         if errors:
             raise AppError("invalid_workshop_app", f"{path.name}: {'; '.join(errors)}")
         if spec["app"]["name"] in names:
@@ -295,14 +378,15 @@ def upload_components(api, app_id: str, draft: dict, revision: int, packages: di
 
 
 def install(api, spec_list: list[dict], network: dict, recorded: list[dict], remember=lambda apps: None,
-            toolboxes=(), packages=None) -> list[dict]:
+            toolboxes=(), packages=None, codes=None) -> list[dict]:
     """Replaces the sample's apps with ``spec_list``; returns ``[{id, name}]`` for the record.
 
     ``recorded`` are the apps a previous attempt or installation created. ``network`` is
     ``{id, name}`` of the sample's knowledge network. ``remember`` receives the list after every
     change, so an interrupted attempt still leaves a receipt of what it created. ``toolboxes`` are the
     IDs of the toolboxes this installation created; rule functions are resolved in them first.
-    ``packages`` are ``{type: zip}`` of the component packages the sample brings.
+    ``packages`` are ``{type: zip}`` of the component packages the sample brings. ``codes`` are the
+    sample's metrics as ``{id: code}``.
     """
     packages = packages or {}
     missing = sorted({item.get("type") for spec in spec_list for item in components(spec)} - set(packages))
@@ -310,6 +394,8 @@ def install(api, spec_list: list[dict], network: dict, recorded: list[dict], rem
         raise AppError("invalid_workshop_app", "The sample brings no component package of " + ", ".join(map(str, missing)))
     catalog = functions(api, toolboxes) if any(True for spec in spec_list for _ in rule_refs(spec)) else {}
     spec_list = [resolve(spec, catalog) for spec in spec_list]
+    metric_catalog = metrics(api, network["id"]) if any(True for spec in spec_list for _ in metric_refs(spec)) else {}
+    spec_list = [resolve_metrics(spec, metric_catalog, codes or {}) for spec in spec_list]
     left = [item for item in recorded if isinstance(item, dict) and item.get("id")]
     for item in list(left):
         remove(api, str(item["id"]))

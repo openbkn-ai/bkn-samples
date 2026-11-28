@@ -1,0 +1,112 @@
+{
+  "id": "01a1e822-ea56-71ce-a74e-677a9e8626e2",
+  "version": 1,
+  "code": "mps_completion_rate",
+  "name": "完工率",
+  "description": "合格品入库数量 ÷ 计划生产数量",
+  "owner_object_type_id": "supply_ontology_hand_mps",
+  "metric_type": "composite",
+  "result_semantics": {
+    "statistical_grain": {
+      "group_by_dimensions": []
+    },
+    "value": {
+      "physical_type": "decimal",
+      "semantic_type": "ratio",
+      "precision": 18,
+      "scale": 4,
+      "rounding_mode": "half_up"
+    },
+    "no_data_policy": "zero",
+    "partial_data_policy": "reject"
+  },
+  "specification": {
+    "kind": "composite",
+    "dependencies": [
+      {
+        "alias": "num",
+        "metric_ref": {
+          "metric_id": "01a1e822-d57d-7328-8144-175a4ac800d9",
+          "version": 1
+        },
+        "object_alignment": {
+          "mode": "same_object",
+          "deduplication": "none"
+        },
+        "evaluation_context": {
+          "window": "inherited",
+          "filter_context": {
+            "mode": "inherit"
+          }
+        }
+      },
+      {
+        "alias": "den",
+        "metric_ref": {
+          "metric_id": "01a1e822-e8da-7542-ba49-7503943bd163",
+          "version": 1
+        },
+        "object_alignment": {
+          "mode": "same_object",
+          "deduplication": "none"
+        },
+        "evaluation_context": {
+          "window": "inherited",
+          "filter_context": {
+            "mode": "inherit"
+          }
+        }
+      }
+    ],
+    "expression": {
+      "node_type": "binary",
+      "operator": "divide",
+      "left": {
+        "node_type": "dependency",
+        "dependency_alias": "num"
+      },
+      "right": {
+        "node_type": "dependency",
+        "dependency_alias": "den"
+      }
+    },
+    "alignment": {
+      "result_owner_object_type_id": "supply_ontology_hand_mps",
+      "group_by_dimensions": [],
+      "grain_policy": "same_grain",
+      "result_set_policy": "intersection",
+      "time_alignment": "same_time_window"
+    },
+    "zero_division_policy": "null",
+    "null_policy": "propagate"
+  },
+  "query_capabilities": {
+    "analysis_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_mps",
+        "property_name": "material_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_mps",
+        "property_name": "taskstatus_title"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_mps",
+        "property_name": "pickstatus_title"
+      }
+    ],
+    "time_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_mps",
+        "property_name": "planbegintime"
+      }
+    ]
+  },
+  "lifecycle": {
+    "ontology_version": "current",
+    "expression_language_version": "1.0",
+    "function_registry_version": "1.0",
+    "aggregation_registry_version": "1.0",
+    "unit_registry_version": "1.0"
+  }
+}

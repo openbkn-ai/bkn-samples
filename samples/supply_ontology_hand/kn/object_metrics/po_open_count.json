@@ -1,0 +1,106 @@
+{
+  "id": "01a1e822-ebce-79c3-b80d-dd22fabe34a2",
+  "version": 1,
+  "code": "po_open_count",
+  "name": "未完结采购订单数",
+  "description": "关闭状态为正常且实际入库数量少于采购数量的采购订单数；按预计交货日期取基准日之前即为逾期未入库",
+  "owner_object_type_id": "supply_ontology_hand_po",
+  "metric_type": "derived",
+  "result_semantics": {
+    "statistical_grain": {
+      "group_by_dimensions": []
+    },
+    "value": {
+      "physical_type": "int64",
+      "semantic_type": "count"
+    },
+    "no_data_policy": "zero",
+    "partial_data_policy": "reject"
+  },
+  "specification": {
+    "kind": "derived",
+    "base_metric": {
+      "metric_id": "01a1e822-c436-7c43-acb3-093c87d5960f",
+      "version": 1
+    },
+    "business_qualifiers": {
+      "filters": {
+        "node_type": "group",
+        "boolean_operator": "and",
+        "children": [
+          {
+            "node_type": "predicate",
+            "left": {
+              "source": "property",
+              "property_ref": {
+                "object_type_id": "supply_ontology_hand_po",
+                "property_name": "rowclosestatus_title"
+              }
+            },
+            "comparison_operator": "eq",
+            "right": [
+              {
+                "source": "literal",
+                "value_type": "string",
+                "value": "正常"
+              }
+            ]
+          },
+          {
+            "node_type": "predicate",
+            "left": {
+              "source": "property",
+              "property_ref": {
+                "object_type_id": "supply_ontology_hand_po",
+                "property_name": "actqty"
+              }
+            },
+            "comparison_operator": "lt",
+            "right": [
+              {
+                "source": "property",
+                "property_ref": {
+                  "object_type_id": "supply_ontology_hand_po",
+                  "property_name": "qty"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "query_capabilities": {
+    "analysis_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "supplier_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "material_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "org_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "rowclosestatus_title"
+      }
+    ],
+    "time_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "biztime"
+      }
+    ]
+  },
+  "lifecycle": {
+    "ontology_version": "current",
+    "expression_language_version": "1.0",
+    "function_registry_version": "1.0",
+    "aggregation_registry_version": "1.0",
+    "unit_registry_version": "1.0"
+  }
+}

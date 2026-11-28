@@ -21,7 +21,8 @@ def test_catalog_publishes_exactly_the_two_calculations():
 
 def test_dry_run_lists_the_tools_without_calling_the_platform():
     preview = run(box_name="供应链原生计算函数", apply=False)
-    assert preview["operations"] == [*OPERATIONS, "kit_schedule", "kit_check_rule", "line_check_rule"]
+    assert preview["operations"] == [*OPERATIONS, "kit_schedule", "date_change", "alert_notice", "kit_check_rule",
+                                     "line_check_rule"]
     assert preview["needs_external_service"] is False
 
 
@@ -100,3 +101,56 @@ def test_three_plan_actions_are_object_actions_run_by_the_kit_schedule_tool():
                                      "comment": cancel["plan_status"]["comment"], "value": "已取消"}
     assert cancel["plan_id"]["value_from"] == "property"
     assert re.fullmatch(r"[\w一-鿿]{1,50}", KIT_SCHEDULE["name"]) and len(KIT_SCHEDULE["description"]) <= 255
+
+
+def test_bundled_date_change_writes_one_approved_change(monkeypatch):
+    from date_change import OT_CHANGE
+    sdk = types.ModuleType("sandbox_sdk")
+    sdk.tool = lambda fn: fn
+    calls = []
+
+    def call(path, method="GET", body=None):
+        calls.append((method, path, body))
+        if method == "GET":
+            return {"entries": [{"id": OT_CHANGE, "data_source": {"type": "resource", "id": "res-change"}}]}
+        return {"id": path.rsplit("/", 1)[1]}
+    osdk = types.ModuleType("bkn_osdk")
+    osdk.call = call
+    monkeypatch.setitem(sys.modules, "sandbox_sdk", sdk)
+    monkeypatch.setitem(sys.modules, "bkn_osdk", osdk)
+    for name in [m for m in sys.modules if m in ("fn", "managed_execution", "date_change") or m.startswith("fn.")]:
+        monkeypatch.delitem(sys.modules, name)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    namespace: dict = {}
+    exec(build_native_function_code(fixed_operation="date_change"), namespace)
+    result = namespace["date_change"](form_type="采购改期申请", object_type="采购订单", object_key="CGDD001",
+                                      item_code="M-1", field="交货日期", old_value="2027-03-01 00:00:00",
+                                      new_value="2027-03-05", reason="供应商产能")
+    method, path, body = calls[-1]
+    assert method == "PUT" and path == f"/api/vega-backend/v1/resources/res-change/data/{body['change_id']}"
+    assert body["approved_date"] == "2027-03-05" and body["old_date"] == "2027-03-01" and body["effective"] == "是"
+    assert result["change"] == body
+
+    namespace = {}
+    exec(build_native_function_code(fixed_operation="alert_notice"), namespace)
+    notice = namespace["alert_notice_tool"](to="a@x.com, b@x.com", alert_type="逾期欠货", object_type="销售订单",
+                                            object_key="SO-1", object_name="客户甲")
+    assert notice["sent"] is False and notice["to"] == ["a@x.com", "b@x.com"] and "SO-1" in notice["subject"]
+
+
+def test_five_date_and_alert_actions_match_the_control_tower():
+    from register_native_function_toolbox import action_tool_inputs, date_action_definitions
+    actions = {a["id"]: a for a in date_action_definitions("supply_ontology_hand", "box",
+                                                           {"date_change": "tool-dc", "alert_notice": "tool-al"})}
+    assert set(actions) == {f"supply_ontology_hand_{k}" for k in
+                            ("po_reschedule", "so_change_promise", "so_alert_email", "po_alert_email", "inv_alert_email")}
+    for action in actions.values():
+        tool = action["action_source"]["tool_id"]
+        inputs = {p["name"] for p in action_tool_inputs("date_change" if tool == "tool-dc" else "alert_notice")}
+        assert {p["name"] for p in action["parameters"]} <= inputs
+        assert action["operation_config"] == {"type": "object"} and action["action_type"] == "modify"
+    promise = {p["name"]: p for p in actions["supply_ontology_hand_so_change_promise"]["parameters"]}
+    assert promise["qty"]["type"] == "number" and promise["old_value"]["value"] == "promised_delivery_date"
+    assert {p["name"] for p in promise.values() if p["value_from"] == "input"} == {"new_value", "reason", "applicant"}
+    assert actions["supply_ontology_hand_po_reschedule"]["object_type_id"] == "supply_ontology_hand_po"
+    assert actions["supply_ontology_hand_inv_alert_email"]["action_source"]["tool_id"] == "tool-al"

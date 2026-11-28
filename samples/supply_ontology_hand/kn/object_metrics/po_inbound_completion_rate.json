@@ -1,0 +1,116 @@
+{
+  "id": "01a1e822-f04e-76fa-90d1-0d86a54bfec8",
+  "version": 1,
+  "code": "po_inbound_completion_rate",
+  "name": "入库完成率",
+  "description": "实际入库数量合计 ÷ 采购数量合计",
+  "owner_object_type_id": "supply_ontology_hand_po",
+  "metric_type": "composite",
+  "result_semantics": {
+    "statistical_grain": {
+      "group_by_dimensions": []
+    },
+    "value": {
+      "physical_type": "decimal",
+      "semantic_type": "ratio",
+      "precision": 18,
+      "scale": 4,
+      "rounding_mode": "half_up"
+    },
+    "no_data_policy": "zero",
+    "partial_data_policy": "reject"
+  },
+  "specification": {
+    "kind": "composite",
+    "dependencies": [
+      {
+        "alias": "num",
+        "metric_ref": {
+          "metric_id": "01a1e822-ed4e-75c6-85c9-5e2687062efa",
+          "version": 1
+        },
+        "object_alignment": {
+          "mode": "same_object",
+          "deduplication": "none"
+        },
+        "evaluation_context": {
+          "window": "inherited",
+          "filter_context": {
+            "mode": "inherit"
+          }
+        }
+      },
+      {
+        "alias": "den",
+        "metric_ref": {
+          "metric_id": "01a1e822-eed1-7d39-b423-78d8c5be1e19",
+          "version": 1
+        },
+        "object_alignment": {
+          "mode": "same_object",
+          "deduplication": "none"
+        },
+        "evaluation_context": {
+          "window": "inherited",
+          "filter_context": {
+            "mode": "inherit"
+          }
+        }
+      }
+    ],
+    "expression": {
+      "node_type": "binary",
+      "operator": "divide",
+      "left": {
+        "node_type": "dependency",
+        "dependency_alias": "num"
+      },
+      "right": {
+        "node_type": "dependency",
+        "dependency_alias": "den"
+      }
+    },
+    "alignment": {
+      "result_owner_object_type_id": "supply_ontology_hand_po",
+      "group_by_dimensions": [],
+      "grain_policy": "same_grain",
+      "result_set_policy": "intersection",
+      "time_alignment": "same_time_window"
+    },
+    "zero_division_policy": "null",
+    "null_policy": "propagate"
+  },
+  "query_capabilities": {
+    "analysis_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "supplier_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "material_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "org_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "rowclosestatus_title"
+      }
+    ],
+    "time_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "biztime"
+      }
+    ]
+  },
+  "lifecycle": {
+    "ontology_version": "current",
+    "expression_language_version": "1.0",
+    "function_registry_version": "1.0",
+    "aggregation_registry_version": "1.0",
+    "unit_registry_version": "1.0"
+  }
+}
