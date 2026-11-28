@@ -842,29 +842,6 @@ pages:
                 field: customer_name
               - variable: province
                 field: province
-        - id: rippleSim1
-          type: x-scm.rippleSim
-          config:
-            leadDays: 7
-            defaultDelay: 15
-            maxDelay: 60
-            maxDemandNodes: 48
-            visualStyle: neon
-            animate: true
-            source: so
-            fieldRoles:
-              source: sales_order_id
-              part: contract_number
-              partLabel: customer_id
-              due: signing_date
-              done: signing_quantity
-              plan: shipping_quantity
-              status: customer_name
-          frame:
-            x: 0
-            y: 33
-            w: 12
-            h: 15
     detail:
       id: soDetail
       type: objectDetail
