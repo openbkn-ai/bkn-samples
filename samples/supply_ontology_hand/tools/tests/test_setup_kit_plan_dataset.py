@@ -1,6 +1,7 @@
 import json
 
-from setup_kit_plan_dataset import DATASET_NAME, dataset_schema, history_rows, plan_object, run
+from setup_kit_plan_dataset import (CHANGE_DATASET, CHANGE_SUFFIX, DATASET_NAME, dataset_schema, history_rows,
+                                    plan_object, run)
 
 CONFIG = {"openbkn": {"kn_id": "supply_ontology_hand"}, "vega": {"catalog_id": "cat-1"}}
 
@@ -48,3 +49,16 @@ def test_rerun_reuses_the_dataset():
     cli = Cli(existing=[{"id": "res-old", "name": DATASET_NAME, "category": "dataset"}])
     assert run(CONFIG, cmd=cli)["resource_id"] == "res-old"
     assert not any(c[2] == "call" and c[5] == "POST" for c in cli.calls)
+
+
+def test_date_change_order_dataset_starts_empty():
+    change = plan_object("supply_ontology_hand", CHANGE_SUFFIX)
+    schema = {f["name"]: f["type"] for f in dataset_schema(change)}
+    assert schema["change_id"] == "string" and schema["approved_date"] == "date" and schema["approved_at"] == "datetime"
+    cli = Cli()
+    report = run(CONFIG, cmd=cli, suffix=CHANGE_SUFFIX, name=CHANGE_DATASET)
+    assert report == {"resource_id": "res-new", "created": True, "object_type_id": "supply_ontology_hand_datechange",
+                      "history_rows": 0}
+    body = json.loads(next(c for c in cli.calls if c[2] == "call" and c[5] == "POST")[7])
+    assert body["name"] == CHANGE_DATASET
+    assert not any(c[2] == "call" and c[5] == "PUT" for c in cli.calls)

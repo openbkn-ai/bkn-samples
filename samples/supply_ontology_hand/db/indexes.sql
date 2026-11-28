@@ -1,0 +1,31 @@
+-- Indexes for the joins and filters the control tower app and the sample's functions run often.
+-- Applied by load_supply.py to the loading database before its tables are renamed into place.
+CREATE INDEX IF NOT EXISTS idx_perf_bom_mat ON erp_material_bom (material_code);
+CREATE INDEX IF NOT EXISTS idx_perf_bom_pk ON erp_material_bom (bom_material_code, bom_version, seq_no);
+CREATE INDEX IF NOT EXISTS idx_perf_bom_root_alt ON erp_material_bom (bom_material_code, alt_priority);
+CREATE INDEX IF NOT EXISTS idx_perf_bom_root_mat ON erp_material_bom (bom_material_code, material_code);
+CREATE INDEX IF NOT EXISTS idx_perf_bom_root_parent ON erp_material_bom (bom_material_code, parent_material_code);
+CREATE INDEX IF NOT EXISTS idx_perf_fcst_bill ON erp_mds_forecast (billno);
+CREATE INDEX IF NOT EXISTS idx_perf_fcst_id ON erp_mds_forecast (id);
+CREATE INDEX IF NOT EXISTS idx_perf_fcst_mat ON erp_mds_forecast (material_number);
+CREATE INDEX IF NOT EXISTS idx_perf_inv_id ON erp_real_time_inventory (id);
+CREATE INDEX IF NOT EXISTS idx_perf_inv_mat ON erp_real_time_inventory (material_code);
+CREATE INDEX IF NOT EXISTS idx_perf_mat_code ON erp_material (material_code);
+CREATE INDEX IF NOT EXISTS idx_perf_mps_entry ON erp_production_work_order (entry_id);
+CREATE INDEX IF NOT EXISTS idx_perf_mps_mat ON erp_production_work_order (material_number);
+CREATE INDEX IF NOT EXISTS idx_perf_mps_src ON erp_production_work_order (sourcebillnumber);
+CREATE INDEX IF NOT EXISTS idx_perf_mrp_bill ON erp_mrp_plan_order (billno);
+CREATE INDEX IF NOT EXISTS idx_perf_mrp_mat ON erp_mrp_plan_order (materialplanid_number);
+CREATE INDEX IF NOT EXISTS idx_perf_mrp_root ON erp_mrp_plan_order (rootdemandbillno);
+CREATE INDEX IF NOT EXISTS idx_perf_po_bill_mat ON erp_purchase_order (billno, material_number);
+CREATE INDEX IF NOT EXISTS idx_perf_po_entry ON erp_purchase_order (entry_id);
+CREATE INDEX IF NOT EXISTS idx_perf_po_mat ON erp_purchase_order (material_number);
+CREATE INDEX IF NOT EXISTS idx_perf_po_src ON erp_purchase_order (srcbillentryid, material_number);
+CREATE INDEX IF NOT EXISTS idx_perf_po_sup ON erp_purchase_order (supplier_number);
+CREATE INDEX IF NOT EXISTS idx_perf_pr_entry ON erp_purchase_request (entry_id, material_number);
+CREATE INDEX IF NOT EXISTS idx_perf_pr_src ON erp_purchase_request (srcbillnumber);
+CREATE INDEX IF NOT EXISTS idx_perf_prod_code ON hd_product_view (material_code);
+CREATE INDEX IF NOT EXISTS idx_perf_prod_line ON hd_product_view (line_code);
+CREATE INDEX IF NOT EXISTS idx_perf_so_id ON sales_order (sales_order_id);
+CREATE INDEX IF NOT EXISTS idx_perf_so_prod ON sales_order (product_code);
+CREATE INDEX IF NOT EXISTS idx_perf_sup_code ON erp_supplier (supplier_code);

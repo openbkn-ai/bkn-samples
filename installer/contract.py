@@ -139,10 +139,16 @@ def validate_document(sample_dir: Path, document: dict) -> list[str]:
     except workshop_apps.AppError as error:
         errors.append(f"workshop/components/{error.message}")
         component_types = None
+    try:
+        metric_ids = set(workshop_apps.metric_codes(sample_dir))
+    except workshop_apps.AppError as error:
+        errors.append(f"kn/object_metrics/{error.message}")
+        metric_ids = None
     for app_path in workshop_apps.files(sample_dir):
         try:
             errors.extend(f"workshop/apps/{app_path.name}: {item}"
-                          for item in workshop_apps.validate(workshop_apps.load(app_path), network_id, component_types))
+                          for item in workshop_apps.validate(workshop_apps.load(app_path), network_id, component_types,
+                                                             metric_ids))
         except workshop_apps.AppError as error:
             errors.append(f"workshop/apps/{app_path.name}: {error.message}")
 

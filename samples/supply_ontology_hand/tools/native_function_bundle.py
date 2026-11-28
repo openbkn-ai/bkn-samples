@@ -86,6 +86,49 @@ def schedule_rule(tasks: list | None = None, scenario: dict | None = None, mode:
     return schedule_rules.line_check(tasks, read)
 '''
 
+CHANGE_ENTRY_SOURCE = r'''
+from sandbox_sdk import tool
+import bkn_osdk
+from date_change import OT_CHANGE, record_change
+from managed_execution import KN_ID
+
+@tool
+def date_change(
+    form_type: str | None = None, object_type: str | None = None, object_key: str | None = None,
+    item_code: str | None = None, object_name: str | None = None, extra: str | None = None,
+    field: str | None = None, old_value: str | None = None, new_value: str | None = None,
+    reason: str | None = None, applicant: str | None = None, qty: float | None = None, done_qty: float | None = None,
+) -> dict:
+    """Approve one date change request and write it into the date change order."""
+    params = {key: value for key, value in locals().items() if value is not None}
+    definition = bkn_osdk.call(f"/api/bkn-backend/v1/knowledge-networks/{KN_ID}/object-types/{OT_CHANGE}")
+    entries = definition.get("entries") if isinstance(definition, dict) else None
+    resource = ((entries[0] if entries else definition) or {}).get("data_source", {}).get("id")
+    if not resource:
+        raise ValueError("date change order object has no dataset")
+
+    def write(change_id: str, row: dict):
+        return bkn_osdk.call(f"/api/vega-backend/v1/resources/{resource}/data/{change_id}", method="PUT", body=row)
+
+    return record_change(params, write)
+'''
+
+
+ALERT_ENTRY_SOURCE = r'''
+from sandbox_sdk import tool
+from date_change import alert_notice
+
+@tool
+def alert_notice_tool(
+    to: str | None = None, alert_type: str | None = None, object_type: str | None = None,
+    object_key: str | None = None, object_name: str | None = None, extra: str | None = None, note: str | None = None,
+) -> dict:
+    """Record one alert notice; the sample sends no mail."""
+    return alert_notice({key: value for key, value in locals().items() if value is not None})
+'''
+
+ENTRIES = {"kit_schedule": KIT_ENTRY_SOURCE, "date_change": CHANGE_ENTRY_SOURCE, "alert_notice": ALERT_ENTRY_SOURCE}
+
 
 def _archive_source() -> str:
     buffer = io.BytesIO()
@@ -95,6 +138,7 @@ def _archive_source() -> str:
         archive.write(TOOLS / "managed_execution.py", "managed_execution.py")
         archive.write(TOOLS / "kit_schedule.py", "kit_schedule.py")
         archive.write(TOOLS / "schedule_rules.py", "schedule_rules.py")
+        archive.write(TOOLS / "date_change.py", "date_change.py")
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
@@ -116,6 +160,5 @@ def build_native_function_code(*, fixed_operation: str) -> str:
         sys.path.insert(0, root)
         '''
     )
-    entry = (KIT_ENTRY_SOURCE if fixed_operation == "kit_schedule"
-             else RULE_ENTRY_SOURCE if fixed_operation.endswith("_rule") else ENTRY_SOURCE)
+    entry = ENTRIES.get(fixed_operation) or (RULE_ENTRY_SOURCE if fixed_operation.endswith("_rule") else ENTRY_SOURCE)
     return bootstrap + "\n" + textwrap.dedent(entry).lstrip()

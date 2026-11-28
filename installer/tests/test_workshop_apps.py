@@ -54,6 +54,9 @@ class Workshop:
 
     def __call__(self, method, path, body=None):
         self.calls.append((method, path, body))
+        if "/object-metrics?" in path:
+            return {"entries": [{"definition": {"id": i, "code": c, "version": v, "lifecycle": {"status": "published"}}}
+                                for c, (i, v) in getattr(self, "metrics", {}).items()]}
         if path.startswith("/api/agent-operator-integration/v1/tool-box/"):
             box_id = path.rsplit("/", 1)[1]
             if box_id not in self.boxes:
@@ -474,3 +477,56 @@ class ExportedAppTest(unittest.TestCase):
                     # The package is built when the sample is packed; the installer writes in the ID Workshop gives it.
                     self.assertNotIn("package", item, path)
 
+
+
+def metric_spec():
+    spec_ = spec()
+    spec_["pages"][0]["regions"]["cells"].append({"config": {"items": [
+        {"label": "Orders", "metric": {"id": "sample-orders", "version": 1}},
+        {"label": "Late", "metric": {"id": "sample-late", "version": 1}}]}})
+    return spec_
+
+
+class MetricRefTest(unittest.TestCase):
+    network = {"id": "supply_ontology_hand", "name": "Supply"}
+    codes = {"sample-orders": "so_count", "sample-late": "so_late_count"}
+
+    def test_metrics_are_bound_to_this_installation_by_code(self):
+        platform = Workshop()
+        platform.metrics = {"so_count": ("m-new-1", 1), "so_late_count": ("m-new-2", 2)}
+        created = workshop_apps.install(platform, [metric_spec()], self.network, [], toolboxes=["box-1"], codes=self.codes)
+        draft = platform.apps[created[0]["id"]]["draft"]
+        self.assertEqual([ref for _, ref in workshop_apps.metric_refs(draft)],
+                         [{"id": "m-new-1", "version": 1}, {"id": "m-new-2", "version": 2}])
+
+    def test_a_missing_metric_fails_before_any_app_changes(self):
+        platform = Workshop()
+        platform.metrics = {"so_count": ("m-new-1", 1)}
+        with self.assertRaises(workshop_apps.AppError) as caught:
+            workshop_apps.install(platform, [metric_spec()], self.network, [], toolboxes=["box-1"], codes=self.codes)
+        self.assertEqual(caught.exception.code, "workshop_metric_missing")
+        self.assertIn("so_late_count", caught.exception.message)
+        self.assertEqual(platform.apps, {})
+
+    def test_an_app_may_show_only_metrics_the_sample_defines(self):
+        errors = workshop_apps.validate(metric_spec(), "supply_ontology_hand", metric_ids={"sample-orders"})
+        self.assertEqual(len(errors), 1)
+        self.assertIn("sample-late", errors[0])
+
+    def test_metric_codes_come_from_the_sample_definitions(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / "kn" / "object_metrics"
+            folder.mkdir(parents=True)
+            (folder / "so_count.json").write_text(json.dumps({"id": "sample-orders", "code": "so_count"}))
+            self.assertEqual(workshop_apps.metric_codes(Path(root)), {"sample-orders": "so_count"})
+            (folder / "bad.json").write_text(json.dumps({"code": "x"}))
+            with self.assertRaises(workshop_apps.AppError):
+                workshop_apps.metric_codes(Path(root))
+
+    def test_the_repository_apps_show_only_metrics_their_sample_defines(self):
+        root = Path(__file__).resolve().parents[2] / "samples"
+        for sample_dir in sorted({path.parents[2] for path in root.glob("*/workshop/apps/*.app.yaml")}):
+            ids = set(workshop_apps.metric_codes(sample_dir))
+            for path in workshop_apps.files(sample_dir):
+                for where, ref in workshop_apps.metric_refs(yaml.safe_load(path.read_text(encoding="utf-8"))):
+                    self.assertIn(ref["id"], ids, f"{path}: {where}")

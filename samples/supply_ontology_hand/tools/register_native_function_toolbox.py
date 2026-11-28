@@ -20,7 +20,8 @@ except ImportError:
 from typing import Any
 
 from ownership_receipt import require_owned, remember
-from function_catalog import FUNCTION_CATALOG, KIT_PLAN_ACTIONS, KIT_SCHEDULE, SCHEDULE_RULES
+from function_catalog import (ACTION_TOOLS, ALERT_INPUTS, CHANGE_INPUTS, CHANGE_NUMBER_INPUTS, DATE_ACTIONS,
+                              FUNCTION_CATALOG, KIT_PLAN_ACTIONS, KIT_SCHEDULE, SCHEDULE_RULES)
 from native_function_bundle import build_native_function_code
 
 
@@ -118,6 +119,36 @@ def kit_action_definitions(kn_id: str, box_id: str, tool_id: str) -> list[dict[s
     return actions
 
 
+def action_tool_inputs(operation: str) -> list[dict[str, Any]]:
+    if operation == "alert_notice":
+        return [_input(name, "string", description) for name, description in ALERT_INPUTS]
+    return ([_input(name, "string", description) for name, description in CHANGE_INPUTS]
+            + [_input(name, "number", description) for name, description in CHANGE_NUMBER_INPUTS])
+
+
+def date_action_definitions(kn_id: str, box_id: str, tool_ids: dict[str, str]) -> list[dict[str, Any]]:
+    """Five object actions on purchase orders, sales orders and inventory: date changes and alerts."""
+    actions = []
+    for key, (name, bound, tool, comment, parameters, overrides) in DATE_ACTIONS.items():
+        inputs = {item["name"]: item for item in action_tool_inputs(tool)}
+        items = []
+        for param, source in parameters.items():
+            kind, value = source if isinstance(source, tuple) else (source, None)
+            item = {"name": param, "type": inputs[param]["type"], "value_from": kind,
+                    "comment": overrides.get(param, inputs[param]["description"])}
+            if kind != "input":
+                item["value"] = value
+            items.append(item)
+        actions.append({
+            "id": f"{kn_id}_{key}", "name": name, "branch": "main",
+            "operation_config": {"type": "object"}, "object_type_id": f"{kn_id}_{bound}",
+            "action_type": "modify", "action_intent": "modify",
+            "action_source": {"type": "tool", "box_id": box_id, "tool_id": tool_ids[tool]},
+            "parameters": items, "comment": comment,
+        })
+    return actions
+
+
 def mounted_operations() -> list[str]:
     """Functions that only calculate are mounted on the network and run with execute_tool; only what
     changes objects (the plan actions) is an action."""
@@ -162,6 +193,12 @@ def _tool_inputs() -> dict[str, dict[str, Any]]:
         "outputs": [{"name": "result", "type": "object", "required": True,
                      "description": "写入的计划（计划号、齐套状态、齐套日、关键物料、缺料说明）与缺料明细。"}],
     }
+    for operation, spec in ACTION_TOOLS.items():
+        tools[operation] = {
+            "name": spec["name"], "description": spec["description"], "script_type": "python",
+            "code": build_native_function_code(fixed_operation=operation), "inputs": action_tool_inputs(operation),
+            "outputs": [{"name": "result", "type": "object", "required": True, "description": spec["output"]}],
+        }
     for operation, spec in SCHEDULE_RULES.items():
         tools[operation] = {
             "name": spec["name"], "description": spec["description"], "script_type": "python",
@@ -175,6 +212,8 @@ def _tool_inputs() -> dict[str, dict[str, Any]]:
 def _use_rule(operation: str) -> str:
     if operation in SCHEDULE_RULES:
         return SCHEDULE_RULES[operation]["use_rule"]
+    if operation in ACTION_TOOLS:
+        return ACTION_TOOLS[operation]["use_rule"]
     return KIT_SCHEDULE["use_rule"] if operation == "kit_schedule" else FUNCTION_CATALOG[operation]["use_rule"]
 
 
@@ -223,7 +262,7 @@ def run(*, box_name: str, apply: bool, kn_id: str | None = None) -> dict[str, An
                 json.dumps(
                     {
                         "box_name": box_name,
-                        "box_desc": "supply_ontology_hand 原生供应链计算与齐套排产函数；由 OpenBKN Function Runtime 执行。",
+                        "box_desc": "supply_ontology_hand 原生供应链计算、齐套排产、交期变更与告警函数；由 OpenBKN Function Runtime 执行。",
                         "box_category": "data_process",
                         "metadata_type": "function",
                         "source": "custom",
@@ -264,7 +303,8 @@ def run(*, box_name: str, apply: bool, kn_id: str | None = None) -> dict[str, An
     if kn_id:
         _call(["bkn", "capability", "attach", kn_id, "--box", box_id,
                "--tool", ",".join(tool_ids[operation] for operation in mounted_operations())])
-        actions = kit_action_definitions(kn_id, box_id, tool_ids["kit_schedule"])
+        actions = [*kit_action_definitions(kn_id, box_id, tool_ids["kit_schedule"]),
+                   *date_action_definitions(kn_id, box_id, tool_ids)]
         # Overwrite keeps a repeated install idempotent and follows re-created tool IDs.
         _call(["call", f"{BKN_API}/knowledge-networks/{kn_id}/action-types?import_mode=overwrite",
                "-X", "POST", "-d", json.dumps({"entries": actions}, ensure_ascii=False)])

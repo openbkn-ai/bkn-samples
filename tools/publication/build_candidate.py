@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 import yaml
 
+from installer import workshop_apps
 from installer.contract import read_version
 from installer.offline_image import file_sha, validate_layout, MAX_OFFLINE_ARCHIVE
 from installer.remote_bundle import MAX_ARCHIVE
@@ -183,6 +184,9 @@ def build(sample_dir, version, output, data_image_ref=None, image_layout=None, s
             capabilities.append("sample.workshop-apps")
         if any(path.startswith("workshop/components/") for path in by_path):
             capabilities.append("sample.workshop-components")
+        if any(True for path, data in by_path.items() if path.startswith("workshop/apps/") and path.endswith(".app.yaml")
+               for _ in workshop_apps.metric_refs(yaml.safe_load(data.decode("utf-8")))):
+            capabilities.append("sample.workshop-metrics")
         require(contract["spec"]["data"]["mode"] == "embedded", "offline packages require embedded data")
         if shared_database:
             architectures = ["amd64", "arm64"]

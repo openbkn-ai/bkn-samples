@@ -1,0 +1,55 @@
+{
+  "id": "01a1e822-e5eb-79ad-bb4d-e347a21df621",
+  "version": 1,
+  "code": "mps_order_count",
+  "name": "工单数",
+  "description": "生产工单的数量",
+  "owner_object_type_id": "supply_ontology_hand_mps",
+  "metric_type": "atomic",
+  "result_semantics": {
+    "statistical_grain": {
+      "group_by_dimensions": []
+    },
+    "value": {
+      "physical_type": "int64",
+      "semantic_type": "count"
+    },
+    "no_data_policy": "zero",
+    "partial_data_policy": "reject"
+  },
+  "specification": {
+    "kind": "atomic",
+    "measure": {
+      "aggregation": "count_rows"
+    }
+  },
+  "query_capabilities": {
+    "analysis_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_mps",
+        "property_name": "material_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_mps",
+        "property_name": "taskstatus_title"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_mps",
+        "property_name": "pickstatus_title"
+      }
+    ],
+    "time_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_mps",
+        "property_name": "planbegintime"
+      }
+    ]
+  },
+  "lifecycle": {
+    "ontology_version": "current",
+    "expression_language_version": "1.0",
+    "function_registry_version": "1.0",
+    "aggregation_registry_version": "1.0",
+    "unit_registry_version": "1.0"
+  }
+}

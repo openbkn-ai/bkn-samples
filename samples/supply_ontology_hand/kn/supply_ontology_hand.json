@@ -4796,6 +4796,232 @@
       "icon": "icon-dip-suanziguanli",
       "color": "#52C41A",
       "branch": "main"
+    },
+    {
+      "id": "supply_ontology_hand_datechange",
+      "name": "交期变更单",
+      "data_properties": [
+        {
+          "name": "change_id",
+          "display_name": "变更单号",
+          "type": "string",
+          "comment": "业务协同平台的单号，如 GQ20261120003。",
+          "mapped_field": {
+            "name": "change_id",
+            "type": "string",
+            "display_name": "变更单号"
+          }
+        },
+        {
+          "name": "change_type",
+          "display_name": "变更类型",
+          "type": "string",
+          "comment": "采购改期申请 或 订单交期变更。",
+          "mapped_field": {
+            "name": "change_type",
+            "type": "string",
+            "display_name": "变更类型"
+          }
+        },
+        {
+          "name": "target_type",
+          "display_name": "变更对象类型",
+          "type": "string",
+          "comment": "采购订单 或 销售订单。",
+          "mapped_field": {
+            "name": "target_type",
+            "type": "string",
+            "display_name": "变更对象类型"
+          }
+        },
+        {
+          "name": "material_number",
+          "display_name": "物料编码",
+          "type": "string",
+          "comment": "采购改期时为采购订单行的物料编码，与单号一起定位采购订单行（同一采购单同一物料的多行一起改）；否则为空。",
+          "mapped_field": {
+            "name": "material_number",
+            "type": "string",
+            "display_name": "物料编码"
+          }
+        },
+        {
+          "name": "sales_order_id",
+          "display_name": "销售订单号",
+          "type": "string",
+          "comment": "订单交期变更时为销售订单号，否则为空。",
+          "mapped_field": {
+            "name": "sales_order_id",
+            "type": "string",
+            "display_name": "销售订单号"
+          }
+        },
+        {
+          "name": "bill_no",
+          "display_name": "单号",
+          "type": "string",
+          "comment": "采购订单号或销售订单号。",
+          "mapped_field": {
+            "name": "bill_no",
+            "type": "string",
+            "display_name": "单号"
+          }
+        },
+        {
+          "name": "partner_name",
+          "display_name": "单位",
+          "type": "string",
+          "comment": "供应商或客户名称。",
+          "mapped_field": {
+            "name": "partner_name",
+            "type": "string",
+            "display_name": "单位"
+          }
+        },
+        {
+          "name": "item_name",
+          "display_name": "物料或产品",
+          "type": "string",
+          "comment": "",
+          "mapped_field": {
+            "name": "item_name",
+            "type": "string",
+            "display_name": "物料或产品"
+          }
+        },
+        {
+          "name": "field_name",
+          "display_name": "变更字段",
+          "type": "string",
+          "comment": "交货日期 或 承诺交期。",
+          "mapped_field": {
+            "name": "field_name",
+            "type": "string",
+            "display_name": "变更字段"
+          }
+        },
+        {
+          "name": "old_date",
+          "display_name": "原日期",
+          "type": "date",
+          "comment": "",
+          "mapped_field": {
+            "name": "old_date",
+            "type": "date",
+            "display_name": "原日期"
+          }
+        },
+        {
+          "name": "requested_date",
+          "display_name": "申请日期",
+          "type": "date",
+          "comment": "",
+          "mapped_field": {
+            "name": "requested_date",
+            "type": "date",
+            "display_name": "申请日期"
+          }
+        },
+        {
+          "name": "approved_date",
+          "display_name": "批准日期",
+          "type": "date",
+          "comment": "通过或调整后通过时的生效日期；驳回时为空。",
+          "mapped_field": {
+            "name": "approved_date",
+            "type": "date",
+            "display_name": "批准日期"
+          }
+        },
+        {
+          "name": "status",
+          "display_name": "处理结果",
+          "type": "string",
+          "comment": "已通过、调整后通过、已驳回。",
+          "mapped_field": {
+            "name": "status",
+            "type": "string",
+            "display_name": "处理结果"
+          }
+        },
+        {
+          "name": "effective",
+          "display_name": "是否生效",
+          "type": "string",
+          "comment": "是：批准日期已生效，计算交期时应以它替代原日期；否：未生效。",
+          "mapped_field": {
+            "name": "effective",
+            "type": "string",
+            "display_name": "是否生效"
+          }
+        },
+        {
+          "name": "reason",
+          "display_name": "变更原因",
+          "type": "text",
+          "comment": "",
+          "mapped_field": {
+            "name": "reason",
+            "type": "text",
+            "display_name": "变更原因"
+          }
+        },
+        {
+          "name": "applicant",
+          "display_name": "申请人",
+          "type": "string",
+          "comment": "",
+          "mapped_field": {
+            "name": "applicant",
+            "type": "string",
+            "display_name": "申请人"
+          }
+        },
+        {
+          "name": "approver",
+          "display_name": "处理人",
+          "type": "string",
+          "comment": "",
+          "mapped_field": {
+            "name": "approver",
+            "type": "string",
+            "display_name": "处理人"
+          }
+        },
+        {
+          "name": "submitted_at",
+          "display_name": "提交时间",
+          "type": "datetime",
+          "comment": "",
+          "mapped_field": {
+            "name": "submitted_at",
+            "type": "datetime",
+            "display_name": "提交时间"
+          }
+        },
+        {
+          "name": "approved_at",
+          "display_name": "处理时间",
+          "type": "datetime",
+          "comment": "",
+          "mapped_field": {
+            "name": "approved_at",
+            "type": "datetime",
+            "display_name": "处理时间"
+          }
+        }
+      ],
+      "logic_properties": [],
+      "primary_keys": [
+        "change_id"
+      ],
+      "display_key": "change_id",
+      "incremental_key": "",
+      "tags": [],
+      "comment": "采购改期申请、订单交期变更处理完后的结果，由“申请采购改期”“变更订单承诺交期”两个行动写入（样例里提交即批准），不修改采购订单与销售订单原始数据。是否生效为“是”时，批准日期就是新的交货日期（关联的采购订单行：同一采购单号、同一物料编码的行）或新的承诺交期（关联的销售订单），计算交期、齐套与倒计时应以它替代原日期；同一对象有多张生效的变更单时以处理时间最晚的为准。",
+      "icon": "icon-dip-suanziguanli",
+      "color": "#FA8C16",
+      "branch": "main"
     }
   ],
   "relation_types": [
@@ -5337,6 +5563,64 @@
       ],
       "tags": [],
       "comment": "计划排到的产线。",
+      "icon": "",
+      "color": "",
+      "branch": "main"
+    },
+    {
+      "id": "supply_ontology_hand_dc2po",
+      "name": "交期变更单关联采购订单行",
+      "source_object_type_id": "supply_ontology_hand_datechange",
+      "target_object_type_id": "supply_ontology_hand_po",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "bill_no",
+            "display_name": "单号"
+          },
+          "target_property": {
+            "name": "billno",
+            "display_name": "采购订单单号"
+          }
+        },
+        {
+          "source_property": {
+            "name": "material_number",
+            "display_name": "物料编码"
+          },
+          "target_property": {
+            "name": "material_number",
+            "display_name": "物料编码"
+          }
+        }
+      ],
+      "tags": [],
+      "comment": "采购改期申请对应的采购订单行：同一采购单号、同一物料编码。",
+      "icon": "",
+      "color": "",
+      "branch": "main"
+    },
+    {
+      "id": "supply_ontology_hand_dc2so",
+      "name": "交期变更单关联销售订单",
+      "source_object_type_id": "supply_ontology_hand_datechange",
+      "target_object_type_id": "supply_ontology_hand_salesorder",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "sales_order_id",
+            "display_name": "销售订单号"
+          },
+          "target_property": {
+            "name": "sales_order_id",
+            "display_name": "销售订单号"
+          }
+        }
+      ],
+      "tags": [],
+      "comment": "订单交期变更对应的销售订单。",
       "icon": "",
       "color": "",
       "branch": "main"

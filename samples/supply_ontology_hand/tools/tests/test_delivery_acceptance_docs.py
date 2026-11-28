@@ -13,4 +13,5 @@ def test_delivery_path_points_to_the_prd_and_the_v4_scenario_set():
     assert "业务场景 50 题评测" in guide
     assert "指标" not in guide
     assert "docs/PRD.zh-CN.md" in readme and V4 in readme
-    assert "指标、" not in readme
+    # The sample installs object metrics for the control tower app; the README says which editions have them.
+    assert "对象指标需要专业版及以上" in readme

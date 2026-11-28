@@ -32,11 +32,12 @@ PROFILE = "openbkn.ai/sample-install.v1"
 # `sample.experience-set` is this service recording and serving a package's
 # experience set; services without it reject such packages before download.
 # `sample.workshop-apps` is this service creating the Workshop apps a package brings, and
-# `sample.workshop-components` uploading the custom component packages those apps draw with.
+# `sample.workshop-components` uploading the custom component packages those apps draw with, and
+# `sample.workshop-metrics` binding the object metrics those apps show to this installation's metrics.
 CAPABILITIES = {"database.shared", "vega.catalog", "knowledge-network.import.kn-json",
                 "knowledge-network.import.bkn-directory",
                 "execution.function", "execution.skill", "sample.experience-set", "sample.workshop-apps",
-                "sample.workshop-components"}
+                "sample.workshop-components", "sample.workshop-metrics"}
 
 
 class UniqueLoader(yaml.SafeLoader):

@@ -1,0 +1,233 @@
+{
+  "type": "x-scm.riskFlow",
+  "kind": "component",
+  "version": "0.1.0",
+  "workshopApi": 1,
+  "element": "scm-risk-flow",
+  "entry": "index.js",
+  "label": {
+    "zh-CN": "风险传导流",
+    "en-US": "Risk Flow"
+  },
+  "description": "以一个锚点（如产品）为中心画四列流向图：上游来源 → 构成件 → 锚点 → 下游去向；逾期与风险用红色流量和光点标出，点节点追溯整条链路并可让 AI 分析根因",
+  "category": "relation",
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "riskValues": {
+        "type": "string",
+        "title": "下游风险列中算风险的取值",
+        "description": "数据源“风险”字段等于这些值的记录标红，多个用逗号分隔，如 逾期欠货",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "structureObjectType": {
+        "type": "string",
+        "title": "构成关系来自哪类对象",
+        "description": "如产品 BOM：每行是“锚点 由 构成件 组成”；不填只画锚点 → 下游",
+        "x-workshop": {
+          "widget": "objectType",
+          "tab": "data"
+        }
+      },
+      "structureRootField": {
+        "type": "string",
+        "title": "构成关系中的锚点编码属性",
+        "description": "取值须与数据源“锚点”字段一致",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "structurePartField": {
+        "type": "string",
+        "title": "构成关系中的构成件编码属性",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "structurePartLabelField": {
+        "type": "string",
+        "title": "构成件名称属性（可选）",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyObjectType": {
+        "type": "string",
+        "title": "上游记录来自哪类对象",
+        "description": "如采购订单：每行是“来源 供应 构成件”；不填只画到构成件",
+        "x-workshop": {
+          "widget": "objectType",
+          "tab": "data"
+        }
+      },
+      "supplySourceField": {
+        "type": "string",
+        "title": "上游记录中的来源属性",
+        "description": "如供应商名称",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyPartField": {
+        "type": "string",
+        "title": "上游记录中的构成件编码属性",
+        "description": "取值须与构成件编码一致",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyKeyField": {
+        "type": "string",
+        "title": "上游记录的主键属性（可选）",
+        "description": "填了才能把逾期记录交给 AI",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyDueField": {
+        "type": "string",
+        "title": "到期日期属性（可选）",
+        "description": "早于基准日期且未完成的记录算逾期",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyDoneField": {
+        "type": "string",
+        "title": "完成量属性（可选）",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyPlanField": {
+        "type": "string",
+        "title": "计划量属性（可选）",
+        "description": "完成量不小于计划量的记录不算逾期",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyOpenField": {
+        "type": "string",
+        "title": "状态属性（可选）",
+        "description": "配了只看状态在下面取值里的记录",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyOpenValues": {
+        "type": "string",
+        "title": "算作未关闭的状态取值",
+        "description": "多个用逗号分隔",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "titleSource": {
+        "type": "string",
+        "title": "上游来源列标题",
+        "default": "供应商",
+        "x-workshop": {
+          "tab": "display"
+        }
+      },
+      "titlePart": {
+        "type": "string",
+        "title": "构成件列标题",
+        "default": "物料",
+        "x-workshop": {
+          "tab": "display"
+        }
+      },
+      "titleAnchor": {
+        "type": "string",
+        "title": "锚点列标题",
+        "default": "产品",
+        "x-workshop": {
+          "tab": "display"
+        }
+      },
+      "titleTarget": {
+        "type": "string",
+        "title": "下游去向列标题",
+        "default": "客户",
+        "x-workshop": {
+          "tab": "display"
+        }
+      },
+      "topN": {
+        "type": "integer",
+        "title": "可切换的锚点数",
+        "description": "按下游数值合计排前几名",
+        "default": 6,
+        "minimum": 1,
+        "maximum": 12,
+        "x-workshop": {
+          "tab": "display"
+        }
+      },
+      "maxPerColumn": {
+        "type": "integer",
+        "title": "每列最多显示几个节点",
+        "description": "风险优先保留，其余合并为“其他”",
+        "default": 12,
+        "minimum": 4,
+        "maximum": 40,
+        "x-workshop": {
+          "tab": "display"
+        }
+      },
+      "animate": {
+        "type": "boolean",
+        "title": "流动光点动画",
+        "default": true,
+        "x-workshop": {
+          "tab": "display"
+        }
+      }
+    }
+  },
+  "data": {
+    "source": true,
+    "fields": [
+      {
+        "role": "anchor",
+        "type": "string"
+      },
+      {
+        "role": "anchorLabel",
+        "type": "string"
+      },
+      {
+        "role": "target",
+        "type": "string"
+      },
+      {
+        "role": "value",
+        "type": "number"
+      },
+      {
+        "role": "risk",
+        "type": "string"
+      }
+    ]
+  },
+  "follows": true,
+  "emits": [],
+  "capabilities": [
+    "query",
+    "ask"
+  ],
+  "describes": true,
+  "defaultSize": {
+    "w": 12,
+    "h": 13
+  },
+  "minSize": {
+    "w": 8,
+    "h": 8
+  },
+  "network": []
+}

@@ -1,0 +1,59 @@
+{
+  "id": "01a1e822-c436-7c43-acb3-093c87d5960f",
+  "version": 1,
+  "code": "po_count",
+  "name": "采购订单数",
+  "description": "采购订单的数量",
+  "owner_object_type_id": "supply_ontology_hand_po",
+  "metric_type": "atomic",
+  "result_semantics": {
+    "statistical_grain": {
+      "group_by_dimensions": []
+    },
+    "value": {
+      "physical_type": "int64",
+      "semantic_type": "count"
+    },
+    "no_data_policy": "zero",
+    "partial_data_policy": "reject"
+  },
+  "specification": {
+    "kind": "atomic",
+    "measure": {
+      "aggregation": "count_rows"
+    }
+  },
+  "query_capabilities": {
+    "analysis_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "supplier_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "material_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "org_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "rowclosestatus_title"
+      }
+    ],
+    "time_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "biztime"
+      }
+    ]
+  },
+  "lifecycle": {
+    "ontology_version": "current",
+    "expression_language_version": "1.0",
+    "function_registry_version": "1.0",
+    "aggregation_registry_version": "1.0",
+    "unit_registry_version": "1.0"
+  }
+}

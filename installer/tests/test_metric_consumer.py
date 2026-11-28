@@ -10,8 +10,10 @@ from jsonschema import Draft7Validator
 
 ROOT = Path(__file__).resolve().parents[2]
 from installer.contract import discover_sample_dirs, load_sample
+# Samples whose metrics agents query through the shared consumer ship it with query examples. A sample
+# whose metrics only Workshop apps show (kn/object_metrics/) has no consumer pack.
 SAMPLES = tuple(path.name for path in discover_sample_dirs(ROOT)
-                if load_sample(path)['spec']['components']['metrics'])
+                if load_sample(path)['spec']['components']['metrics'] and (path / 'tools/metric_consumer.py').exists())
 ARGS = {'kn_id': 'network', 'metric_id': 'metric', 'version': 1, 'query': {'page_size': 1}}
 
 
