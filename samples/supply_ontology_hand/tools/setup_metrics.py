@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import re
 import subprocess
 from pathlib import Path
 from typing import Any, Callable
@@ -38,8 +39,11 @@ CAPABILITIES = f"{BKN}/object-metrics/capabilities"
 
 
 def unavailable(error: Exception) -> bool:
-    """Whether a failed call is the platform having no object metrics (its routes answer 404)."""
-    return "404 page not found" in str(error)
+    """Whether a failed capabilities call is the platform having no object metrics: their routes answer 404.
+
+    The capabilities route names no network, so a 404 there can only mean the routes are absent, however
+    the gateway or the CLI words it ("404 page not found", "HTTP 404", a JSON error body)."""
+    return re.search(r"(?<!\d)404(?!\d)", str(error)) is not None
 
 
 def run_cmd(args: list[str]) -> str:

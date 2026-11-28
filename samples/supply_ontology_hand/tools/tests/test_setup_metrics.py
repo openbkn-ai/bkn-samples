@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from setup_metrics import definitions, ordered, references, run
+from setup_metrics import definitions, ordered, references, run, unavailable
 
 CONFIG = {"openbkn": {"kn_id": "supply_ontology_hand"}}
 
@@ -79,3 +79,14 @@ def test_a_platform_without_object_metrics_installs_without_them():
     report = run(CONFIG, cmd=platform)
     assert report["metrics"] == 0 and report["skipped"]
     assert [m for m, _p, _b in platform.calls] == ["GET"]
+
+
+@pytest.mark.parametrize("text", ["openbkn failed (1): 404 page not found", "HTTP 404 Not Found",
+                                  '{"code": 404, "message": "not found"}'])
+def test_a_404_in_any_wording_means_no_object_metrics(text):
+    assert unavailable(RuntimeError(text))
+
+
+@pytest.mark.parametrize("text", ["openbkn failed (1): 403 forbidden", "timed out after 4040 ms", "500 internal error"])
+def test_other_failures_are_not_taken_for_missing_metrics(text):
+    assert not unavailable(RuntimeError(text))
