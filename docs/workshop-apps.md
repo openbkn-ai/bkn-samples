@@ -48,7 +48,7 @@ Two apps of one sample cannot share a name.
 - Installing again, or retrying a failed installation, first deletes the recorded apps and any app of the same name on the sample's network, then creates them again.
 - Uninstalling deletes the recorded apps first, then the knowledge network they are built on. Component packages stay stored: Workshop has no way to delete one, and an app elsewhere may draw with the same package.
 - The installing administrator needs permission to create Workshop apps.
-- Workshop is part of the professional edition. On a platform without it, every Workshop route answers 404. The installer then installs the sample without its apps, and diagnostics record the skipped step.
+- Workshop is part of the enterprise edition. On a platform without it, every Workshop route answers 404. The installer then installs the sample without its apps, and diagnostics record the skipped step.
 
 ## Reusing an app in a customer environment (for FDEs)
 

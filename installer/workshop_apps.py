@@ -339,7 +339,7 @@ def _same_name(api, network_id: str, name: str) -> list[str]:
 
 
 def available(api) -> bool:
-    """Whether the platform has Workshop: it is part of the professional edition, and below it every
+    """Whether the platform has Workshop: it is part of the enterprise edition, and below it every
     Workshop route answers 404."""
     return api("GET", APPS + "?limit=1") is not None
 
