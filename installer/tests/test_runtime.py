@@ -123,7 +123,7 @@ class RuntimeTest(unittest.TestCase):
                 authorization="Bearer admin-token",
             )
         # The sample's Workshop apps are created with the caller's sign-in and recorded.
-        # One client tells the edition (Workshop is Professional), another creates the apps.
+        # One client tells the edition (by the object metrics route), another creates the apps.
         self.assertEqual(client.call_args_list, [call("Bearer admin-token")] * 2)
         self.assertEqual(seen["edition"], "professional")
         self.assertEqual([app["name"] for app in workshop.apps.values()], ["供应链决策智能控制塔", "齐套排产"])
@@ -308,13 +308,18 @@ class PlatformEditionTest(unittest.TestCase):
         with patch("installer.uninstall.platform_client", return_value=api):
             return platform_edition(authorization)
 
-    def test_a_platform_with_workshop_is_professional(self):
+    def test_a_platform_with_object_metrics_is_professional(self):
         from installer.tests.test_workshop_apps import Workshop
         self.assertEqual(self.edition(Workshop()), "professional")
 
-    def test_a_platform_whose_workshop_routes_answer_404_is_community(self):
+    def test_professional_without_workshop_is_still_professional(self):
+        # Workshop is Enterprise only: its routes answer 404 on Professional, which keeps its Professional steps.
         from installer.tests.test_workshop_apps import Workshop
-        self.assertEqual(self.edition(Workshop(edition=False)), "community")
+        self.assertEqual(self.edition(Workshop(edition=False)), "professional")
+
+    def test_a_platform_whose_object_metrics_route_answers_404_is_community(self):
+        from installer.tests.test_workshop_apps import Workshop
+        self.assertEqual(self.edition(Workshop(edition=False, object_metrics=False)), "community")
 
     def test_an_unreachable_platform_or_a_missing_sign_in_leaves_the_edition_unknown(self):
         def api(method, path, body=None):

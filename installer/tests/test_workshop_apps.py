@@ -42,18 +42,22 @@ def ids_of(draft):
 class Workshop:
     """Workshop's app API: list by network and name (substring), create, publish, get, delete."""
 
-    def __init__(self, apps=None, boxes=None, edition=True, package_ids=None):
+    def __init__(self, apps=None, boxes=None, edition=True, package_ids=None, object_metrics=True):
         self.apps = {app["id"]: app for app in (apps or [])}
         # Workshop keeps a package by the SHA-256 of its files; a test may have it answer another ID.
         self.package_ids = package_ids or {}
         self.packages = {}
         self.boxes = boxes if boxes is not None else {"box-1": ("Supply functions", {"Kit_Check": "tool-kit", "Line_Can_Build": "tool-line"})}
         self.edition = edition
+        # Professional and above have object metrics; Workshop (``edition``) is Enterprise only.
+        self.object_metrics = object_metrics
         self.calls = []
         self.count = 0
 
     def __call__(self, method, path, body=None):
         self.calls.append((method, path, body))
+        if path.endswith("/object-metrics/capabilities"):
+            return {} if self.object_metrics else None
         if "/object-metrics?" in path:
             return {"entries": [{"definition": {"id": i, "code": c, "version": v, "lifecycle": {"status": "published"}}}
                                 for c, (i, v) in getattr(self, "metrics", {}).items()]}

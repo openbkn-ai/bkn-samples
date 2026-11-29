@@ -155,17 +155,23 @@ def _record_database_image(state_dir, sample, version, deployed):
     write_json(state_dir / f"{sample}.json", current)
 
 
+# Object metrics are part of the Professional edition and above; below it this route answers 404.
+OBJECT_METRICS_CAPABILITIES = "/api/bkn-backend/v1/object-metrics/capabilities"
+
+
 def platform_edition(authorization: str | None) -> str | None:
     """``"professional"`` or ``"community"``, or None when it cannot be told (the install then runs unchanged).
 
-    Workshop is part of the Professional edition and below it every Workshop route answers 404, the same
-    probe the Workshop apps step uses; the same line separates the editions for the other Professional
-    parts a sample brings: Execution Factory functions, capability mounts, Skills and object metrics."""
+    The object metrics route draws the line: it answers on Professional and above (Enterprise included) and
+    404 on Community, the same line as the other Professional parts a sample brings: Execution Factory
+    functions, capability mounts and Skills. Workshop cannot tell it: it is Enterprise only, so a
+    Professional platform has no Workshop either."""
     if not authorization:
         return None
     from installer.uninstall import platform_client
     try:
-        return "professional" if apps_module.available(platform_client(authorization)) else "community"
+        found = platform_client(authorization)("GET", OBJECT_METRICS_CAPABILITIES) is not None
+        return "professional" if found else "community"
     except Exception as error:  # an unreachable or failing probe must not change what the install does
         diagnostics.emit("progress", stage="capabilities", step="edition",
                          reason=f"the edition could not be told ({type(error).__name__}); installing as declared")
