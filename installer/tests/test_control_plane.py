@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from installer.control_plane import ControlError, _table_count, create_installation, ownership_tags, retry_installation
+from installer.control_plane import ControlError, _table_count, create_installation, edition_components, ownership_tags, retry_installation
 
 _INSTALL_PATH = Path(__file__).resolve().parents[2] / "samples/supply_ontology_hand/platform/install_supply.py"
 _SPEC = importlib.util.spec_from_file_location("install_supply", _INSTALL_PATH)
@@ -460,6 +460,64 @@ class InstallSupplyTest(unittest.TestCase):
         self.assertEqual(body["code"], "ownership_conflict")
         self.assertFalse((directory / "config.yaml").exists())
         self.assertNotIn(DATABASE["password"], output.read_text(encoding="utf-8"))
+
+
+class EditionTest(unittest.TestCase):
+    declared = {"objects": True, "relations": True, "metrics": True, "functions": True, "skills": True}
+
+    def install(self, edition, components=None, events=None):
+        payloads = []
+
+        def hook(stage, payload):
+            payloads.append(payload)
+            return hooks(stage, payload)
+
+        with tempfile.TemporaryDirectory() as directory, \
+                patch("installer.diagnostics.emit", side_effect=lambda *a, **k: events is not None and events.append((a, k))):
+            record = create_installation(sample="supply-chain", version=VERSION, actor_role="admin", database=DATABASE,
+                state_dir=Path(directory), openbkn=OpenBKN(), hook_runner=hook, expected_tables=12,
+                knowledge_network=NETWORK, components=components or self.declared, edition=edition)
+            saved = json.loads((Path(directory) / "supply-chain.json").read_text())
+        return record, saved, payloads
+
+    def test_community_turns_the_professional_components_off_for_the_hooks(self):
+        events = []
+        record, saved, payloads = self.install("community", events=events)
+        self.assertEqual(record["status"], "installed")
+        for payload in payloads:
+            self.assertEqual(payload["edition"], "community")
+            self.assertEqual(payload["components"], {"objects": True, "relations": True, "metrics": False,
+                                                     "functions": False, "skills": False})
+        self.assertEqual(saved["skippedForEdition"], ["functions", "skills", "metrics"])
+        notes = [k.get("reason", "") for a, k in events if a and a[0] == "skipped"]
+        self.assertTrue(any("Professional edition" in n and "functions, skills, metrics" in n for n in notes), notes)
+
+    def test_community_keeps_what_the_sample_does_not_declare_off_without_a_professional_note(self):
+        _record, saved, payloads = self.install("community", {"objects": True, "relations": True, "metrics": False,
+                                                              "functions": False, "skills": False})
+        self.assertNotIn("skippedForEdition", saved)
+        self.assertEqual(payloads[0]["components"]["functions"], False)
+
+    def test_professional_and_unknown_editions_run_unchanged(self):
+        for edition in ("professional", None):
+            with self.subTest(edition=edition):
+                record, saved, payloads = self.install(edition)
+                self.assertEqual(record["status"], "installed")
+                self.assertEqual(payloads[0]["components"], self.declared)
+                self.assertNotIn("skippedForEdition", saved)
+                self.assertEqual("edition" in payloads[0], edition is not None)
+
+    def test_a_community_install_with_every_professional_component_off_has_an_empty_execution_receipt(self):
+        _record, saved, _payloads = self.install("community", {"objects": True, "functions": True, "skills": True})
+        self.assertEqual(saved["resources"].get("ownedExecution", {"toolboxes": [], "skills": []}),
+                         {"toolboxes": [], "skills": []})
+
+    def test_edition_components_is_pure(self):
+        original = dict(self.declared)
+        self.assertEqual(edition_components(original, "community")[1], ["functions", "skills", "metrics"])
+        self.assertEqual(original, self.declared)
+        self.assertEqual(edition_components(None, "community"), ({}, []))
+        self.assertEqual(edition_components(original, "professional"), (original, []))
 
 
 if __name__ == "__main__":

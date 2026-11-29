@@ -51,7 +51,8 @@ def main():
     for table,spec in specs.items():
         obj=single(cli('bkn','object-type','get',KN,table));require(obj['data_source']['id']==bindings[table],'binding differs')
         data=entries(cli('bkn','object-type','query',KN,table,'--body','{"limit":2}'));require(len(data)==2 and all(spec['primary_key'] in r for r in data),'live object query failed '+table)
-    capabilities=register_capabilities(KN,apply=sys.argv[1]=='install')
+    community=raw.get('edition')=='community'  # Execution Factory and Skills are Professional from 0.2.2
+    capabilities={'ownedExecution':{'toolboxes':[],'skills':[]},'skipped':'functions and Skills need the Professional edition'} if community else register_capabilities(KN,apply=sys.argv[1]=='install')
     result={'ok':True,'stage':'platform-'+sys.argv[1],'resources':{'catalogId':raw['catalog']['id'],'knowledgeNetworkId':KN,'ownedExecution':capabilities['ownedExecution'],'capabilitySummary':capabilities},'checks':[{'name':n,'ok':True} for n in ('ownership','20-object-types','29-relations','20-resource-bindings','20-live-object-queries')],'degrade':[],'message':''}
     Path(os.environ['BKN_SAMPLE_OUTPUT']).write_text(json.dumps(result));print(json.dumps(result))
 if __name__=='__main__':

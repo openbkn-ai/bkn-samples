@@ -92,7 +92,7 @@ def main() -> int:
 
         data_ok = verify_database() == 0
         document = yaml.safe_load((SAMPLE_DIR / "sample.yaml").read_text(encoding="utf-8"))
-        tool_ok = skills_ready(_openbkn) if document["spec"]["components"].get("skills") else None
+        tool_ok = skills_ready(_openbkn) if document["spec"]["components"].get("skills") and raw.get("edition") != "community" else None
     checks = build_checks(data_ok=data_ok, tool_ok=tool_ok)
     passed = all(item["ok"] for item in checks)
     degrade = []

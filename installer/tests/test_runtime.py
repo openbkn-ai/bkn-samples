@@ -3,7 +3,7 @@ import json
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 from pathlib import Path
 
 from installer.control_plane import ControlError
@@ -96,6 +96,7 @@ class RuntimeTest(unittest.TestCase):
             payload = json.loads(env["_BKN_HOOK_INPUT"])
             seen["password"] = payload["database"]["password"]
             seen["network"] = payload["knowledgeNetwork"]["id"]
+            seen["edition"] = payload.get("edition")
             seen["hook_token"] = env.get("BKN_TOKEN")
             seen.setdefault("configs", []).append(env.get("BKN_SAMPLE_CONFIG"))
             self.assertFalse((Path(env["BKN_SAMPLE_CONFIG"]).parents[1] / "supply-chain.json").exists())
@@ -122,7 +123,9 @@ class RuntimeTest(unittest.TestCase):
                 authorization="Bearer admin-token",
             )
         # The sample's Workshop apps are created with the caller's sign-in and recorded.
-        client.assert_called_once_with("Bearer admin-token")
+        # One client tells the edition (by the object metrics route), another creates the apps.
+        self.assertEqual(client.call_args_list, [call("Bearer admin-token")] * 2)
+        self.assertEqual(seen["edition"], "professional")
         self.assertEqual([app["name"] for app in workshop.apps.values()], ["供应链决策智能控制塔", "齐套排产"])
         self.assertEqual(json.loads((state_dir / "supply-chain.json").read_text(encoding="utf-8"))["workshopApps"],
                          [{"id": "app-1", "name": "供应链决策智能控制塔"}, {"id": "app-2", "name": "齐套排产"}])
@@ -297,6 +300,32 @@ class WorkshopAppStepTest(unittest.TestCase):
                 self.step()([], lambda apps: None, self.resources)
         self.assertEqual(caught.exception.code, "workshop_function_missing")
         self.assertIn("供应链原生计算函数 / 齐套检查", caught.exception.message)
+
+
+class PlatformEditionTest(unittest.TestCase):
+    def edition(self, api, authorization="Bearer admin-token"):
+        from installer.runtime import platform_edition
+        with patch("installer.uninstall.platform_client", return_value=api):
+            return platform_edition(authorization)
+
+    def test_a_platform_with_object_metrics_is_professional(self):
+        from installer.tests.test_workshop_apps import Workshop
+        self.assertEqual(self.edition(Workshop()), "professional")
+
+    def test_professional_without_workshop_is_still_professional(self):
+        # Workshop is Enterprise only: its routes answer 404 on Professional, which keeps its Professional steps.
+        from installer.tests.test_workshop_apps import Workshop
+        self.assertEqual(self.edition(Workshop(edition=False)), "professional")
+
+    def test_a_platform_whose_object_metrics_route_answers_404_is_community(self):
+        from installer.tests.test_workshop_apps import Workshop
+        self.assertEqual(self.edition(Workshop(edition=False, object_metrics=False)), "community")
+
+    def test_an_unreachable_platform_or_a_missing_sign_in_leaves_the_edition_unknown(self):
+        def api(method, path, body=None):
+            raise TimeoutError("timed out")
+        self.assertIsNone(self.edition(api))
+        self.assertIsNone(self.edition(api, authorization=None))
 
 
 if __name__ == "__main__":

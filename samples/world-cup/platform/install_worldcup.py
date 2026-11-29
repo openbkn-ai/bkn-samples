@@ -160,7 +160,11 @@ def main() -> int:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from register_skills import run as register_skills
 
-    register_skills(apply=True, kn_id=KN_ID)
+    if payload.get("edition") == "community":
+        # From 0.2.2 Skills are part of the Professional edition: the sample is installed without them.
+        print("skipped: Skill registration needs the Professional edition", file=sys.stderr)
+    else:
+        register_skills(apply=True, kn_id=KN_ID)
     write_output(payload, True)
     return 0
 

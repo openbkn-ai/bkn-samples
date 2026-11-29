@@ -64,8 +64,11 @@ def skills_ready(run_cli) -> bool:
     return True
 
 
-def build_checks(*, data_ok: bool, model_ok: bool, skills_ok: bool) -> list[dict]:
-    return [{"name": name, "ok": data_ok} for name in DATA_CHECKS] + [{"name": "model-imported", "ok": model_ok}, {"name": "skills-published", "ok": skills_ok}]
+def build_checks(*, data_ok: bool, model_ok: bool, skills_ok: bool | None) -> list[dict]:
+    checks = [{"name": name, "ok": data_ok} for name in DATA_CHECKS] + [{"name": "model-imported", "ok": model_ok}]
+    if skills_ok is not None:  # None: Skills are Professional from 0.2.2 and the platform is the Community edition
+        checks.append({"name": "skills-published", "ok": skills_ok})
+    return checks
 
 
 def _openbkn(args: list[str]) -> dict:
@@ -94,7 +97,7 @@ def main() -> int:
 
         data_ok = verify_database() == 0
         model_ok = model_ready(_openbkn)
-        skills_ok = skills_ready(_openbkn)
+        skills_ok = skills_ready(_openbkn) if raw.get("edition") != "community" else None
     checks = build_checks(data_ok=data_ok, model_ok=model_ok, skills_ok=skills_ok)
     passed = all(item["ok"] for item in checks)
     degrade = []
