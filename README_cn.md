@@ -26,7 +26,7 @@ OpenBKN 0.2.1 提供 **12 个标准样例**：供应链、世界杯、制造业�
 
 | 样例 | 语言 | 场景 | 可用版本 |
 | --- | --- | --- | --- |
-| [Order Basics](samples/order-basics/) | 中文 | A small starting point for orders, products and object relationships | 原始 020： 0.1.2；0.2.1 不提供 |
+| [Order Basics](samples/order-basics/) | 中文 | 已退役，仅保留历史制品识别和清理支持 | 原始 020：0.1.2；0.2.1、0.2.2 均不提供 |
 | [Supply Chain](samples/supply_ontology_hand/) | 中文 | PMC 生产计划与采购：欠货、可做与可承诺数量、缺料与跟进 | 原始 020： [0.1.16](https://github.com/openbkn-ai/bkn-samples/releases/tag/sample-supply-chain-v0.1.16)；0.2.1： [0.1.18](https://github.com/openbkn-ai/bkn-samples/releases/tag/sample-supply-chain-v0.1.18) |
 | [Supply Chain](samples/supply_ontology_en/) | 英文 | 英文版 PMC 与采购场景 | 原始 020： [0.1.1](https://github.com/openbkn-ai/bkn-samples/releases/tag/sample-supply-chain-en-v0.1.1)；0.2.1： [0.1.13](https://github.com/openbkn-ai/bkn-samples/releases/tag/sample-supply-chain-en-v0.1.13) |
 | [World Cup](samples/world-cup/) | 中文模型、英文数据 | 赛事、球队、球员和比赛事件 | 原始 020： 0.1.2；0.2.1： [0.1.8](https://github.com/openbkn-ai/bkn-samples/releases/tag/sample-world-cup-v0.1.8) |

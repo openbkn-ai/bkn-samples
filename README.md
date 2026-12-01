@@ -32,7 +32,7 @@ The twelve diagnostics releases are published and registered below; English Supp
 
 | Sample | Language | Scenarios | Availability |
 | --- | --- | --- | --- |
-| [Order Basics](samples/order-basics/) | Chinese | A small starting point for orders, products and object relationships | Original 020: 0.1.2; not offered on 0.2.1 |
+| [Order Basics](samples/order-basics/) | Chinese | Retired; retained only for historical artifacts and cleanup | Original 020: 0.1.2; not offered on 0.2.1 or 0.2.2 |
 | [Supply Chain](samples/supply_ontology_hand/) | Chinese | PMC planning and purchasing: backlog, buildable and promisable quantities, shortages and follow-up | Original 020: [0.1.16](https://github.com/openbkn-ai/bkn-samples/releases/tag/sample-supply-chain-v0.1.16); 0.2.1: [0.1.18](https://github.com/openbkn-ai/bkn-samples/releases/tag/sample-supply-chain-v0.1.18) |
 | [Supply Chain](samples/supply_ontology_en/) | English | The same PMC and purchasing scenarios in English | Original 020: [0.1.1](https://github.com/openbkn-ai/bkn-samples/releases/tag/sample-supply-chain-en-v0.1.1); 0.2.1: [0.1.13](https://github.com/openbkn-ai/bkn-samples/releases/tag/sample-supply-chain-en-v0.1.13) |
 | [World Cup](samples/world-cup/) | Chinese model; English data | Tournaments, teams, players and match events | Original 020: 0.1.2; 0.2.1: [0.1.8](https://github.com/openbkn-ai/bkn-samples/releases/tag/sample-world-cup-v0.1.8) |

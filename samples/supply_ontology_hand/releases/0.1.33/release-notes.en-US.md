@@ -6,6 +6,7 @@ The same package supports Community, Professional and Enterprise. Fixes #320, wh
 - Professional installs the declared computation and execution capabilities. When Workshop is absent, apps and their component packages are skipped and the base sample still installs.
 - Enterprise also installs any Workshop apps the sample carries. The actual applications and computation capabilities depend on this sample's contents.
 - Metrics follow the 0.2.2 lifecycle: validate before publishing, reusing validated or published versions on retry.
+- The control tower default date is a quoted string so its YAML draft can be submitted as JSON.
 - Unsupported capabilities are reported as skipped. Real errors in data, models or supported capabilities remain failures.
 
 Only installation compatibility changes; edition tiers share the same business data. Existing installations use the standard uninstall/install flow, which removes sample-owned data and resources; no in-place migration is provided.
