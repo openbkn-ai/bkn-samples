@@ -1,0 +1,43 @@
+{
+  "sampleId": "manufacturing-industry-en-us",
+  "version": "0.1.13",
+  "packageDigest": "sha256:bce46903803d8d4ea83ecfd953596c6c7e7058017adbdb50ff883ccda75aa38b",
+  "sourceCommit": "69ac559917dda217d6202a4a76f9181c3786ab59",
+  "platformVersion": "0.2.2",
+  "architectureTested": "arm64",
+  "freshInstallation": true,
+  "dataImageRef": null,
+  "databaseRuntime": "shared-mariadb",
+  "checks": [
+    {
+      "name": "database",
+      "passed": true,
+      "details": "Standard database preparation and verification hooks succeeded on Community, Professional and Enterprise."
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "details": "Standard model and source/dataset binding checks passed; audited object/relation counts agree on all three editions."
+    },
+    {
+      "name": "capabilities",
+      "passed": true,
+      "details": "Declared installation/verification hooks passed on all three editions; unsupported components are skipped. Ownership and published metric/app counts are recorded per edition. No full business-function execution claim."
+    },
+    {
+      "name": "scenario",
+      "passed": true,
+      "details": "Standard hook live-object/query smoke checks passed on all three editions, as recorded in the acceptance report. No full scenario bank, model-question or browser acceptance claim."
+    }
+  ],
+  "evidence": "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-manufacturing-industry-en-us-v0.1.13/acceptance.json",
+  "evidenceDigest": "sha256:bdff94d51fe6beae0f5361d4c150a6119016d4f798c2d9d6c73c073c662bbe14",
+  "modelQuestionsForThisArtifact": 0,
+  "retriedSameArtifacts": false,
+  "uninstalledWithoutPackageOrCatalog": false,
+  "limits": [
+    "Fixed offline-package standard hook installation and API resource audit only; no browser, LLM, full business-function or native amd64 execution certification.",
+    "Sample service sha79219f3 was used for acceptance; additional installer changes in PR321 have regression coverage and still require final image deployment smoke check.",
+    "Fresh Community environment used same-version locally built MinIO arm64 image because the release mirror lacks arm64."
+  ]
+}

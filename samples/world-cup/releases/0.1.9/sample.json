@@ -1,0 +1,105 @@
+{
+  "apiVersion": "samples.openbkn.ai/v1beta1",
+  "kind": "Sample",
+  "metadata": {
+    "sampleId": "world-cup",
+    "version": "0.1.9",
+    "displayName": "世界杯",
+    "summary": "用公开的世界杯历史数据查询赛事、球队、球员和比赛事件。",
+    "authors": [
+      "OpenBKN"
+    ],
+    "licenseNote": "CC-BY-SA 4.0 · Joshua C. Fjelstul"
+  },
+  "spec": {
+    "release": {
+      "publishedAt": "2026-12-01T12:18:19Z",
+      "defaultLocale": "zh-CN",
+      "releaseNotes": [
+        {
+          "locale": "en-US",
+          "path": "release-notes.en-US.md",
+          "digest": "sha256:28be9e9280c37b7c5227d080b82073ffb12b8406ea49c61950903393ef94e33b"
+        },
+        {
+          "locale": "zh-CN",
+          "path": "release-notes.zh-CN.md",
+          "digest": "sha256:13df5828e77a04d79b22151a5486127f89e565632b0f0d03644a2ff8352b0e91"
+        }
+      ]
+    },
+    "requires": {
+      "architectures": [
+        "amd64",
+        "arm64"
+      ],
+      "capabilities": [
+        "vega.catalog",
+        "knowledge-network.import.bkn-directory",
+        "execution.skill",
+        "sample.experience-set",
+        "database.shared"
+      ],
+      "installationProfiles": [
+        "openbkn.ai/sample-install.v1"
+      ],
+      "platformVersion": ">=0.2.2 <0.3.0",
+      "requiredExtensions": []
+    },
+    "artifacts": [
+      {
+        "id": "package",
+        "type": "archive",
+        "digest": "sha256:48d5451688a3d7bbf5c7240b9b23b2cd0a5820be7fcd6717df6dbe1b1d1d59b1",
+        "sizeBytes": 1876610,
+        "locations": [
+          "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-world-cup-v0.1.9/package.tar.gz"
+        ]
+      }
+    ],
+    "experience": [
+      {
+        "type": "openbkn.ai/knowledge-network-detail.v1",
+        "contentId": "worldcup-network",
+        "questions": [
+          "2022 年世界杯决赛是哪天、谁对谁？比分多少？点球大战比分多少？",
+          "梅西在 2014 年和 2022 年世界杯拿过哪些奖？",
+          "1950 年世界杯有决赛吗？冠军是怎么决出的？最后阶段踢了几场？"
+        ]
+      }
+    ],
+    "extensions": {},
+    "contents": {
+      "knowledgeNetworks": [
+        {
+          "artifactId": "package",
+          "directory": "kn",
+          "format": "bkn-directory",
+          "entrypoint": "network.bkn",
+          "contentId": "worldcup-network"
+        }
+      ],
+      "functionPackages": [],
+      "skillPackages": [
+        {
+          "artifactId": "package",
+          "directory": "skills",
+          "contentId": "world-cup-skills"
+        }
+      ]
+    },
+    "delivery": {
+      "profile": "openbkn.ai/sample-install.v1",
+      "dataDependencies": [
+        {
+          "id": "worldcup-data",
+          "artifactId": "package",
+          "engine": "mariadb",
+          "databaseName": "worldcup",
+          "expectedTables": 27
+        }
+      ],
+      "bindings": []
+    }
+  }
+}
