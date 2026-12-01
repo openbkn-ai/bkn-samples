@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 import yaml
 from pathlib import Path
 from unittest.mock import patch
@@ -62,7 +63,7 @@ class SupplyHooksTest(unittest.TestCase):
     def test_professional_and_unknown_editions_keep_every_step(self):
         module = load(SAMPLES / "supply_ontology_hand/platform/install_supply.py", "install_supply_hand_all")
         everything = module.commands(Path("c.yaml"))
-        for edition in ("professional", None):
+        for edition in ("professional", "enterprise", None):
             self.assertEqual(module.commands(Path("c.yaml"), edition), everything)
 
     def test_community_verify_checks_data_only(self):
@@ -92,6 +93,44 @@ class SupplyHooksTest(unittest.TestCase):
                         with self.assertRaises(RuntimeError):  # Professional still checks functions, so it asks the platform
                             module.main()
                         self.assertTrue(asked)
+
+    def test_disabled_components_are_not_registered_or_verified(self):
+        for name in ("supply_ontology_hand", "supply_ontology_en"):
+            module = load(SAMPLES / name / "platform/install_supply.py", "install_disabled_" + name)
+            with self.subTest(sample=name), contextlib.redirect_stderr(io.StringIO()):
+                kept = {Path(argv[1]).name for argv in module.commands(
+                    Path("c.yaml"), "professional", {"functions": False, "skills": False, "metrics": False})}
+                self.assertFalse(kept & self.PROFESSIONAL)
+            module = load(SAMPLES / name / "platform/verify_platform.py", "verify_disabled_" + name)
+            checks = module.build_checks(data_ok=True, run_cli=lambda args: self.fail(str(args)),
+                                         components={"functions": False, "skills": False, "metrics": False})
+            self.assertTrue(all(check["ok"] for check in checks))
+
+    def test_bilingual_install_hooks_keep_data_and_skip_professional_commands(self):
+        for name in ("supply_ontology_hand", "supply_ontology_en"):
+            module = load(SAMPLES / name / "platform/install_supply.py", "install_full_" + name)
+            for edition in ("community", "professional", "enterprise"):
+                with self.subTest(sample=name, edition=edition), tempfile.TemporaryDirectory() as tmp:
+                    directory = Path(tmp)
+                    payload = hook_input(SAMPLES / name, edition)
+                    manifest = yaml.safe_load((SAMPLES / name / "sample.yaml").read_text())
+                    payload["knowledgeNetwork"]["displayName"] = manifest["spec"]["knowledgeNetwork"]["displayName"]
+                    payload["database"].update(host="db", port=3306, user="sample", password="test")
+                    payload["catalog"]["name"] = "sample"
+                    payload["components"] = manifest["spec"]["components"]
+                    (directory / "input.json").write_text(json.dumps(payload))
+                    env = {"BKN_SAMPLE_INPUT": str(directory / "input.json"),
+                           "BKN_SAMPLE_OUTPUT": str(directory / "output.json"),
+                           "BKN_SAMPLE_CONFIG": str(directory / "config.yaml"),
+                           "BKN_SAMPLE_RECEIPT": str(directory / "receipt.json")}
+                    with patch.dict(os.environ, env), patch.object(module, "run_sample_command",
+                            return_value=subprocess.CompletedProcess([], 0)) as run, contextlib.redirect_stderr(io.StringIO()):
+                        self.assertEqual(module.main(), 0)
+                    called = {Path(call.args[0][1]).name for call in run.call_args_list}
+                    self.assertIn("import_kn.py", called)
+                    self.assertIn("bind_kn_resources.py", called)
+                    self.assertEqual(bool(called & self.PROFESSIONAL), edition != "community")
+                    self.assertTrue(json.loads((directory / "output.json").read_text())["ok"])
 
 
 class ManufacturingHooksTest(unittest.TestCase):
@@ -124,6 +163,46 @@ class ManufacturingHooksTest(unittest.TestCase):
         with self.assertRaises(ValueError):  # apply=False and no owned toolbox yet
             module.run(cli, "kn", apply=False, catalog_id="cat-1")
         self.assertTrue(any(call[0] == "toolbox" for call in asked))
+
+    def test_bilingual_platform_hooks_keep_dataset_bindings_in_both_phases(self):
+        for language in ("zh-cn", "en-us"):
+            sample = SAMPLES / f"manufacturing-industry-{language}"
+            module = load(sample / "platform/sample_platform.py", "manufacturing_platform_" + language)
+            specs = json.loads((sample / "model-contract.json").read_text())["object_types"]
+            for stage in ("install", "verify"):
+                with self.subTest(language=language, stage=stage), tempfile.TemporaryDirectory() as tmp:
+                    directory = Path(tmp)
+                    payload = hook_input(sample, "community")
+                    tags = ["bkn-samples", "bkn-sample-" + module.SAMPLE,
+                            "bkn-samples-version-" + payload["version"].replace(".", "-")]
+                    (directory / "input.json").write_text(json.dumps(payload))
+                    def cli(*args):
+                        if args[:2] == ("vega", "resource") or args[:3] == ("vega", "catalog", "resources"):
+                            return {"entries": [{"name": name, "id": "res-" + name} for name in specs]}
+                        if args[0] == "call" and args[1].endswith("/data"):
+                            rows = json.loads(args[args.index("-d") + 1])["entries"]
+                            return {"entries": [{"status": 200} for _ in rows]}
+                        if args[:3] == ("bkn", "object-type", "get"):
+                            return {"data_source": {"type": "resource", "id": "res-" + args[4]}}
+                        if args[:3] == ("bkn", "object-type", "query"):
+                            return {"entries": [{specs[args[4]]["primary_key"]: n} for n in (1, 2)]}
+                        if args[:2] == ("bkn", "get"):
+                            return {"tags": tags, "object_types": [
+                                {"id": name, "data_source": {"type": "resource", "id": "res-" + name}}
+                                for name in specs], "relation_types": [{}] * module.RELATIONS}
+                        self.fail(str(args))
+                    env = {"BKN_SAMPLE_INPUT": str(directory / "input.json"),
+                           "BKN_SAMPLE_OUTPUT": str(directory / "output.json"),
+                           "BKN_SAMPLE_RECEIPT": str(directory / "receipt.json")}
+                    with patch.dict(os.environ, env), patch("sys.argv", ["hook", stage]), \
+                         patch.object(module, "cli", side_effect=cli), \
+                         patch.object(module, "run_sample_command", return_value=subprocess.CompletedProcess([], 0, json.dumps({"tags": tags}))), \
+                         patch.object(module, "register_skills", side_effect=AssertionError("must skip Skills")), \
+                         contextlib.redirect_stdout(io.StringIO()):
+                        module.main()
+                    result = json.loads((directory / "output.json").read_text())
+                    self.assertTrue(result["ok"])
+                    self.assertEqual(result["resources"]["ownedExecution"], {"toolboxes": [], "skills": []})
 
 
 class NetworkHooksTest(unittest.TestCase):
@@ -169,7 +248,7 @@ class NetworkHooksTest(unittest.TestCase):
             return json.loads((directory / "out.json").read_text()), registered
 
     def test_community_registers_no_functions_or_skills_and_records_an_empty_receipt(self):
-        for sample in ("retail-gs1-zh-cn", "retail-gs1-en-us", "energy-saref4ener-zh-cn", "financial-fibo-en-us"):
+        for sample in ("retail-gs1-zh-cn", "retail-gs1-en-us", "energy-saref4ener-zh-cn", "energy-saref4ener-en-us", "financial-fibo-en-us", "financial-fibo-zh-cn"):
             for stage in ("install", "verify"):
                 with self.subTest(sample=sample, stage=stage):
                     result, registered = self.run_hook(sample, "community", stage)
@@ -178,11 +257,14 @@ class NetworkHooksTest(unittest.TestCase):
                     self.assertEqual(result["resources"]["ownedExecution"], {"toolboxes": [], "skills": []})
 
     def test_professional_registers_functions_and_skills_as_before(self):
-        for edition in ("professional", None):
-            with self.subTest(edition=edition):
-                result, registered = self.run_hook("retail-gs1-zh-cn", edition)
-                self.assertEqual(registered, [True])
-                self.assertEqual(result["resources"]["ownedExecution"], {"toolboxes": ["box"], "skills": ["skill"]})
+        for sample in ("retail-gs1-zh-cn", "retail-gs1-en-us", "energy-saref4ener-zh-cn",
+                       "energy-saref4ener-en-us", "financial-fibo-en-us", "financial-fibo-zh-cn"):
+            for edition in ("professional", "enterprise", None):
+                for stage in ("install", "verify"):
+                    with self.subTest(sample=sample, edition=edition, stage=stage):
+                        result, registered = self.run_hook(sample, edition, stage)
+                        self.assertEqual(registered, [stage == "install"])
+                        self.assertEqual(result["resources"]["ownedExecution"], {"toolboxes": ["box"], "skills": ["skill"]})
 
 
 class WorldCupHooksTest(unittest.TestCase):
@@ -191,6 +273,40 @@ class WorldCupHooksTest(unittest.TestCase):
         names = lambda checks: {item["name"] for item in checks}
         self.assertIn("skills-published", names(module.build_checks(data_ok=True, model_ok=True, skills_ok=True)))
         self.assertNotIn("skills-published", names(module.build_checks(data_ok=True, model_ok=True, skills_ok=None)))
+
+    def test_bilingual_install_and_verify_skip_unavailable_skills(self):
+        for sample_name in ("world-cup", "world-cup-en"):
+            sample = SAMPLES / sample_name
+            for phase in ("install", "verify"):
+                module = load(sample / ("platform/install_worldcup.py" if phase == "install"
+                                        else "platform/verify_worldcup.py"), "worldcup_" + sample_name + phase)
+                with self.subTest(sample=sample_name, phase=phase), tempfile.TemporaryDirectory() as tmp:
+                    directory = Path(tmp)
+                    payload = hook_input(sample, "community")
+                    payload["database"].update(host="db", port=3306, user="sample", password="test")
+                    payload["catalog"]["name"] = "sample"
+                    (directory / "input.json").write_text(json.dumps(payload))
+                    env = {"BKN_SAMPLE_INPUT": str(directory / "input.json"),
+                           "BKN_SAMPLE_OUTPUT": str(directory / "output.json"),
+                           "BKN_SAMPLE_RECEIPT": str(directory / "receipt.json")}
+                    with contextlib.ExitStack() as stack:
+                        stack.enter_context(patch.dict(os.environ, env))
+                        stack.enter_context(patch.dict(sys.modules, {
+                            "register_skills": SimpleNamespace(run=lambda **kwargs: self.fail("must skip Skill registration")),
+                            "db.verify_worldcup": SimpleNamespace(main=lambda: 0)}))
+                        stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+                        stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
+                        if phase == "install":
+                            stack.enter_context(patch.object(module, "_unclaimed_network", return_value=False))
+                            stack.enter_context(patch.object(module, "run_sample_command", return_value=subprocess.CompletedProcess([], 0)))
+                        else:
+                            stack.enter_context(patch.object(module, "skills_ready", side_effect=AssertionError("must skip Skill verification")))
+                            if hasattr(module, "model_ready"):
+                                stack.enter_context(patch.object(module, "model_ready", return_value=True))
+                        self.assertEqual(module.main(), 0)
+                    result = json.loads((directory / "output.json").read_text())
+                    self.assertTrue(result["ok"])
+                    self.assertFalse(any("skill" in item["name"] for item in result["checks"]))
 
 
 if __name__ == "__main__":

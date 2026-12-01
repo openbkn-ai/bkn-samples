@@ -1,0 +1,43 @@
+{
+  "sampleId": "energy-saref4ener-zh-cn",
+  "version": "0.1.10",
+  "packageDigest": "sha256:87633c15af900f36751b9a29e7c39c034762d6cddcfbfe593fbee1e0afa84214",
+  "sourceCommit": "69ac559917dda217d6202a4a76f9181c3786ab59",
+  "platformVersion": "0.2.2",
+  "architectureTested": "arm64",
+  "freshInstallation": true,
+  "dataImageRef": null,
+  "databaseRuntime": "shared-mariadb",
+  "checks": [
+    {
+      "name": "database",
+      "passed": true,
+      "details": "Standard database preparation and verification hooks succeeded on Community, Professional and Enterprise."
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "details": "Standard model and source/dataset binding checks passed; audited object/relation counts agree on all three editions."
+    },
+    {
+      "name": "capabilities",
+      "passed": true,
+      "details": "Declared installation/verification hooks passed on all three editions; unsupported components are skipped. Ownership and published metric/app counts are recorded per edition. No full business-function execution claim."
+    },
+    {
+      "name": "scenario",
+      "passed": true,
+      "details": "Standard hook live-object/query smoke checks passed on all three editions, as recorded in the acceptance report. No full scenario bank, model-question or browser acceptance claim."
+    }
+  ],
+  "evidence": "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-energy-saref4ener-zh-cn-v0.1.10/acceptance.json",
+  "evidenceDigest": "sha256:6af179e9ca068fab90de37a47dada2f05f62e52038fcdf016d7ace19ed4326b0",
+  "modelQuestionsForThisArtifact": 0,
+  "retriedSameArtifacts": false,
+  "uninstalledWithoutPackageOrCatalog": false,
+  "limits": [
+    "Fixed offline-package standard hook installation and API resource audit only; no browser, LLM, full business-function or native amd64 execution certification.",
+    "Sample service sha79219f3 was used for acceptance; additional installer changes in PR321 have regression coverage and still require final image deployment smoke check.",
+    "Fresh Community environment used same-version locally built MinIO arm64 image because the release mirror lacks arm64."
+  ]
+}

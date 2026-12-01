@@ -30,6 +30,10 @@ class Platform:
             return json.dumps({"definition": record})
         metric = path.split("/object-metrics/")[1].split("/")[0]
         record = next(d for d in self.records.values() if d["id"] == metric)
+        if "/validate?" in path:
+            record["lifecycle"] = {"status": "validated"}
+            return json.dumps({"definition": record})
+        assert record["lifecycle"]["status"] == "validated", "publish requires a validated version"
         record["lifecycle"] = {"status": "published"}
         return json.dumps({"definition": record})
 
@@ -62,6 +66,29 @@ def test_rerun_reuses_metrics_by_code_and_publishes_drafts():
     platform.calls.clear()
     report = run(CONFIG, cmd=platform)
     assert report["created"] == [] and report["published"] == ["po_count"]
+
+
+def test_rerun_publishes_an_already_validated_metric_without_revalidating():
+    platform = Platform()
+    run(CONFIG, cmd=platform)
+    platform.records["po_count"]["lifecycle"] = {"status": "validated"}
+    platform.calls.clear()
+    report = run(CONFIG, cmd=platform)
+    assert report["created"] == [] and report["published"] == ["po_count"]
+    assert not any("/validate?" in path for _, path, _ in platform.calls)
+
+
+def test_failed_validation_does_not_publish_the_metric():
+    platform = Platform()
+
+    def fail_validation(args):
+        if "/validate?" in args[3]:
+            raise RuntimeError("invalid metric definition")
+        return platform(args)
+
+    with pytest.raises(RuntimeError, match="invalid metric definition"):
+        run(CONFIG, cmd=fail_validation)
+    assert not any("/publish?" in path for _, path, _ in platform.calls)
 
 
 def test_a_cycle_or_unknown_dependency_is_refused():
