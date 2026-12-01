@@ -6,6 +6,12 @@ Official OpenBKN samples for exploring knowledge networks with data, object rela
 
 Each sample is an independent package with its own database, knowledge network and release versions. Functions, metrics and Skills are included where the sample declares them.
 
+For OpenBKN 0.2.2, one sample package supports all editions. Community keeps data
+and the knowledge network; Professional adds declared metrics, functions, actions
+and Skills; Enterprise also installs bundled Workshop apps. Unsupported components
+and their checks are skipped. See the [compatibility and release checklist](docs/sample-editions-0.2.2.md)
+for the new candidate set; older published packages require replacement after acceptance.
+
 ## Try a sample
 
 Use an OpenBKN 0.2.x environment with the standard sample installation service enabled and an account authorized to install samples. The manufacturing, financial FIBO and retail GS1 samples require **OpenBKN 0.2.1 or later**; their current manifest compatibility range is `>=0.2.1 <0.3.0`.

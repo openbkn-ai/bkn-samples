@@ -97,7 +97,7 @@ def main() -> int:
 
         data_ok = verify_database() == 0
         model_ok = model_ready(_openbkn)
-        skills_ok = skills_ready(_openbkn) if raw.get("edition") != "community" else None
+        skills_ok = skills_ready(_openbkn) if raw.get("edition") != "community" and (raw.get("components") or {}).get("skills") is not False else None
     checks = build_checks(data_ok=data_ok, model_ok=model_ok, skills_ok=skills_ok)
     passed = all(item["ok"] for item in checks)
     degrade = []
