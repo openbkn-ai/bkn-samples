@@ -131,13 +131,21 @@ def run_platform_hook(root: Path, stage: str, payload: dict, run, env: dict | No
                 except json.JSONDecodeError:
                     result = None
                 if isinstance(result, dict) and (completed.returncode == 0 or result.get("ok") is False or result.get("code")):
+                    # Older sample hooks report only the failed script name. Keep
+                    # the subprocess cause in the installation record as well.
+                    if completed.returncode and completed.stderr:
+                        detail = diagnostics.command_failure(completed)
+                        message = result.get("message") or "platform hook failed"
+                        if detail and detail not in message:
+                            result["message"] = f"{message}: {detail}"
                     if isinstance(result.get("message"), str):
                         result["message"] = diagnostics.redact(result["message"])
                     outcome["ok"] = completed.returncode == 0 and result.get("ok") is True
                     if not outcome["ok"]:
                         outcome["reason"] = result.get("message") or "platform hook failed"
                     return result
-            return {"ok": False, "message": "platform hook failed"}
+            detail = diagnostics.command_failure(completed) if completed.returncode else ""
+            return {"ok": False, "message": "platform hook failed" + (f": {detail}" if detail else "")}
 
 
 def _record_database_image(state_dir, sample, version, deployed):
@@ -188,7 +196,6 @@ def workshop_app_step(root: Path, sample: str, knowledge_network: dict, authoriz
     def step(recorded, remember, resources):
         from installer.uninstall import platform_client
         try:
-            specs = apps_module.specs(sample_dir, network["id"])
             if not authorization:
                 raise apps_module.AppError("workshop_unavailable", "Creating the sample's Workshop apps needs the caller's sign-in.")
             api = platform_client(authorization)
@@ -197,6 +204,7 @@ def workshop_app_step(root: Path, sample: str, knowledge_network: dict, authoriz
                                  reason="the platform has no Workshop; the sample is installed without its apps")
                 remember([])
                 return
+            specs = apps_module.specs(sample_dir, network["id"])
             toolboxes = ((resources.get("ownedExecution") or {}).get("toolboxes") or []) if isinstance(resources, dict) else []
             apps_module.install(api, specs, network, recorded, remember, toolboxes, apps_module.packages(sample_dir),
                                 apps_module.metric_codes(sample_dir))

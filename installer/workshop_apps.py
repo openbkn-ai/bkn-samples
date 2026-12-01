@@ -181,6 +181,10 @@ def validate(spec, network_id: str, component_types=None, metric_ids=None) -> li
     if not isinstance(spec, dict):
         return ["the app spec must be a mapping"]
     errors = []
+    try:
+        json.dumps(spec, allow_nan=False)
+    except (TypeError, ValueError):
+        errors.append("the app spec must contain only JSON values; quote YAML date values")
     if spec.get("apiVersion") != API_VERSION:
         errors.append(f"apiVersion must be {API_VERSION}")
     app = spec.get("app")

@@ -143,7 +143,11 @@ def run(config: dict, *, cmd: Callable[[list[str]], str] = run_cmd, folder: Path
             found = record.get("definition") or record
             created.append(item["code"])
         if (found.get("lifecycle") or {}).get("status") != "published":
-            call(f"{base}/{quote(found['id'], safe='')}/publish?version={int(found.get('version') or 1)}", "POST")
+            metric = f"{base}/{quote(found['id'], safe='')}"
+            version = int(found.get("version") or 1)
+            if (found.get("lifecycle") or {}).get("status") != "validated":
+                call(f"{metric}/validate?version={version}", "POST")
+            call(f"{metric}/publish?version={version}", "POST")
             published.append(item["code"])
         ids[item["id"]] = found["id"]
     return {"metrics": len(ids), "created": created, "published": published}

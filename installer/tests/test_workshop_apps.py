@@ -109,6 +109,12 @@ class Workshop:
 
 
 class AppSpecTest(unittest.TestCase):
+    def test_unquoted_yaml_dates_are_rejected_before_platform_writes(self):
+        draft = spec()
+        draft["parameters"] = yaml.safe_load("asOf: 2027-02-25")
+        self.assertIn("the app spec must contain only JSON values; quote YAML date values",
+                      workshop_apps.validate(draft, "supply_ontology_hand"))
+
     def test_an_exported_spec_must_belong_to_the_sample_network(self):
         self.assertEqual(workshop_apps.validate(spec(), "supply_ontology_hand"), [])
         self.assertTrue(workshop_apps.validate(spec(network="other"), "supply_ontology_hand"))

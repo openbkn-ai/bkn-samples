@@ -66,6 +66,26 @@ class RuntimeTest(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["message"], "import_kn.py failed")
 
+    def test_hook_failure_preserves_the_cause_and_redacts_credentials(self):
+        for structured in (False, True):
+            with self.subTest(structured=structured):
+                def run(_argv, env):
+                    if structured:
+                        Path(env["BKN_SAMPLE_OUTPUT"]).write_text(json.dumps({
+                            "ok": False, "code": "", "message": "register_native_function_toolbox.py failed"}))
+                    return subprocess.CompletedProcess([], 1, "",
+                        "toolbox list: 404 page not found; Bearer admin-token; database=" + PASSWORD)
+
+                result = run_platform_hook(ROOT, "platform-install", {
+                    "sample": "supply-chain", "database": {"password": PASSWORD}}, run,
+                    env={"BKN_TOKEN": "admin-token"})
+                self.assertFalse(result["ok"])
+                self.assertIn("toolbox list: 404 page not found", result["message"])
+                self.assertNotIn("admin-token", result["message"])
+                self.assertNotIn(PASSWORD, result["message"])
+                if structured:
+                    self.assertIn("register_native_function_toolbox.py failed", result["message"])
+
     @patch("installer.runtime.shared_database.configured", return_value=True)
     @patch("installer.runtime.shared_database.prepare", return_value={"name": "supply_demo_hand", "host": "shared-db", "port": 3306, "user": "sample-user", "password": PASSWORD})
     def test_install_passes_the_secret_to_the_hook_and_hides_it(self, prepare, configured):
@@ -281,7 +301,8 @@ class WorkshopAppStepTest(unittest.TestCase):
     def test_without_workshop_the_sample_installs_without_its_apps(self):
         from installer.tests.test_workshop_apps import Workshop
         remembered = []
-        with patch("installer.uninstall.platform_client", return_value=Workshop(edition=False)):
+        with patch("installer.uninstall.platform_client", return_value=Workshop(edition=False)), \
+             patch("installer.workshop_apps.specs", side_effect=AssertionError("must skip app dependencies")):
             self.step()([], remembered.append, self.resources)
         self.assertEqual(remembered, [[]])
 
