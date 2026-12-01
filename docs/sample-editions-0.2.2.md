@@ -51,3 +51,10 @@ new versions from the fixed source and deploy the matching sample service.
    acceptance receipts. Do not change the 0.2.0/0.2.1 catalogs.
 
 Component upgrades and in-place sample migration are outside this release fix.
+
+## Fixed-package result
+
+All twelve candidates passed on Community, Professional and Enterprise using
+identical package bytes (36 installations). See the [acceptance record](acceptance/sample-editions-0.2.2-320.md)
+for exact digests, resource counts, deployment prerequisites and limits. New
+service/package publication and catalog promotion are still pending.
