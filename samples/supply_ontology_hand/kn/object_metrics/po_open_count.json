@@ -3,7 +3,7 @@
   "version": 1,
   "code": "po_open_count",
   "name": "未完结采购订单数",
-  "description": "关闭状态为正常且实际入库数量少于采购数量的采购订单数；按预计交货日期取基准日之前即为逾期未入库",
+  "description": "关闭状态和终止状态都为正常、且实际入库数量少于采购数量的采购订单行数，即在途采购；可按预计交货日期筛选，交期早于业务日期的为逾期在途",
   "owner_object_type_id": "supply_ontology_hand_po",
   "metric_type": "derived",
   "result_semantics": {
@@ -52,6 +52,24 @@
               "source": "property",
               "property_ref": {
                 "object_type_id": "supply_ontology_hand_po",
+                "property_name": "rowterminatestatus_title"
+              }
+            },
+            "comparison_operator": "eq",
+            "right": [
+              {
+                "source": "literal",
+                "value_type": "string",
+                "value": "正常"
+              }
+            ]
+          },
+          {
+            "node_type": "predicate",
+            "left": {
+              "source": "property",
+              "property_ref": {
+                "object_type_id": "supply_ontology_hand_po",
                 "property_name": "actqty"
               }
             },
@@ -82,11 +100,19 @@
       },
       {
         "object_type_id": "supply_ontology_hand_po",
+        "property_name": "material_number"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_po",
         "property_name": "org_name"
       },
       {
         "object_type_id": "supply_ontology_hand_po",
         "property_name": "rowclosestatus_title"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_po",
+        "property_name": "deliverdate"
       }
     ],
     "time_dimensions": [
