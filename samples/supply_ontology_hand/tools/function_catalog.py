@@ -38,12 +38,20 @@ FUNCTION_CATALOG = {
         "需求齐套与缺料",
         "demand_coverage",
         "按数组顺序在同一库存池上逐条评估需求：先用成品，再按 BOM 逐层净扣，返回每条需求能否满足、"
-        "需生产套数和最底层缺料数量。reserve_signed_backlog=true 先按承诺交期扣掉这些产品的已签约欠货；"
+        "需生产套数和最底层缺料数量。reserve_signed_backlog 默认 false，仅明确要求先保已签欠货时传 true；"
         "use_finished_goods=false 表示排生产工单、不用成品。在途与替代料参数同可做数量函数。",
         use_when="问一张或几张需求（新单、欠单、计划工单）够不够、缺什么料、缺多少，或多单同时来时怎么分库存。",
         do_not_use_when="只问最多能做多少套时用可做数量函数。",
         minimum_business_inputs=["demands"],
     ),
+}
+
+
+PURCHASE_TRANSIT_QUERY = {
+    "name": "在途采购明细查询",
+    "description": "按交货日期查询在途采购订单行。适用于今天应到但还没到齐的采购、某日应到哪些采购，或一段日期内的在途明细。"
+                   "返回采购单号、采购行号、供应商、物料编码、未到数量及范围合计。按 PO 的在途标记筛选，供货范围不含关闭和终止行。",
+    "use_rule": "查询某天或起止日期内的在途采购明细时使用。date 与 start_date、end_date 两种传参方式选一；起止日期均包含。",
 }
 
 

@@ -2269,7 +2269,7 @@
           "name": "billno",
           "display_name": "采购订单单号",
           "type": "string",
-          "comment": "采购订单单号",
+          "comment": "采购订单单据编号。同一单号包含多条采购行，同一物料也可能出现多行。",
           "mapped_field": {
             "name": "billno",
             "type": "string",
@@ -2775,7 +2775,7 @@
           "name": "deliverdate",
           "display_name": "预计交货日期",
           "type": "date",
-          "comment": "交货日期。早于业务日期且未到齐即为逾期在途。",
+          "comment": "交货日期。早于业务日期且未到齐即为逾期在途。“今天应到”是交货日期等于业务日期。",
           "mapped_field": {
             "name": "deliverdate",
             "type": "date",
@@ -2877,7 +2877,7 @@
           "name": "actqty",
           "display_name": "实际入库数量",
           "type": "decimal",
-          "comment": "实际入库数量（入库数量 − 退库数量）；qty − actqty 为未到数量。",
+          "comment": "该采购行的实收量（入库数量减退库数量）。与同一行的采购量相减得到该行未到量。",
           "mapped_field": {
             "name": "actqty",
             "type": "decimal",
@@ -2885,10 +2885,32 @@
           }
         },
         {
+          "name": "open_qty",
+          "display_name": "未到数量",
+          "type": "decimal",
+          "comment": "该行采购量减实收量。统计在途未到数量时筛选是否在途为 1。",
+          "mapped_field": {
+            "name": "open_qty",
+            "type": "decimal",
+            "display_name": "open_qty"
+          }
+        },
+        {
+          "name": "is_in_transit",
+          "display_name": "是否在途",
+          "type": "integer",
+          "comment": "1 表示有效未到采购行，行关闭状态和行终止状态均为正常且未到数量大于零；其他情况为 0。查应到未到或逾期在途时按 1 筛选，再按交货日期限定时间范围。",
+          "mapped_field": {
+            "name": "is_in_transit",
+            "type": "integer",
+            "display_name": "is_in_transit"
+          }
+        },
+        {
           "name": "entry_id",
-          "display_name": "entry_id",
+          "display_name": "采购订单行号",
           "type": "string",
-          "comment": "",
+          "comment": "采购订单明细行的唯一标识。逐行列示采购明细时以此区分同单同料的不同记录。",
           "mapped_field": {
             "name": "entry_id",
             "type": "string",
@@ -3054,7 +3076,7 @@
       "tags": [
         "已审核"
       ],
-      "comment": "发给供应商的正式采购订单，一行一个物料。在途 = 关闭状态和终止状态都是“正常”，且 qty − actqty > 0。交期不早于业务日期的在途按交期计入供给；交期早于业务日期的是逾期在途，交期已失信，要催货但不算确定能到。 “接下来 N 天”应到货指交期在业务日期次日至第 N 天（含）之间，不含今天。",
+      "comment": "发给供应商的正式采购订单明细，每条记录对应一条采购行，行号 entry_id 唯一。同一采购订单单号和物料编码可对应多条独立采购行，其采购量、实收量和到货状态分别归属各自行号。应到未到明细以行号区分；有效在途用 is_in_transit = 1 筛选，未到量取 open_qty。交期不早于业务日期的在途按交期计入供给；交期早于业务日期的是逾期在途，交期已失信，要催货但不算确定能到。 “接下来 N 天”应到货指交期在业务日期次日至第 N 天（含）之间，不含今天。",
       "icon": "icon-dip-suanziguanli",
       "color": "#52C41A",
       "branch": "main"

@@ -22,6 +22,7 @@ from load_sample_data import load_all, resolve_load_order  # noqa: E402
 EXPECTED_SAMPLE = "supply-chain"
 ROW_COUNTS = Path(__file__).resolve().parent / "row_counts.json"
 INDEXES = Path(__file__).resolve().parent / "indexes.sql"
+PO_DERIVED_COLUMNS = Path(__file__).resolve().parent / "po_derived_columns.sql"
 
 
 def _env(name: str) -> str:
@@ -158,6 +159,15 @@ def _create_indexes(database: str) -> None:
     engine.dispose()
 
 
+def _ensure_po_derived_columns(database: str) -> None:
+    engine = _engine(database)
+    try:
+        with engine.begin() as conn:
+            conn.execute(text(PO_DERIVED_COLUMNS.read_text(encoding="utf-8")))
+    finally:
+        engine.dispose()
+
+
 def load_supply() -> None:
     sample_id = _env("BKN_SAMPLE_ID")
     if sample_id != EXPECTED_SAMPLE:
@@ -166,6 +176,7 @@ def load_supply() -> None:
     version = _version()
     _create_database(database)
     if _ready(database, version):
+        _ensure_po_derived_columns(database)
         print(f"{database} already ready at {version}")
         return
 
@@ -183,6 +194,7 @@ def load_supply() -> None:
         _drop_database(loading)
         raise SystemExit(f"row counts do not match the published list: {report}")
     _create_indexes(loading)
+    _ensure_po_derived_columns(loading)
     _create_database(database)
     admin = _engine(_admin_database())
     tables = resolve_load_order(mapping)

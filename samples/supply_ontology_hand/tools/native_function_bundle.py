@@ -127,7 +127,20 @@ def alert_notice_tool(
     return alert_notice({key: value for key, value in locals().items() if value is not None})
 '''
 
-ENTRIES = {"kit_schedule": KIT_ENTRY_SOURCE, "date_change": CHANGE_ENTRY_SOURCE, "alert_notice": ALERT_ENTRY_SOURCE}
+PURCHASE_TRANSIT_ENTRY_SOURCE = r'''
+from sandbox_sdk import bkn, tool
+from managed_execution import purchase_transit_details
+
+@tool
+def purchase_transit_query(date: str | None = None, start_date: str | None = None,
+                           end_date: str | None = None, offset: int = 0, limit: int = 50) -> dict:
+    """Query currently in-transit PO lines by scheduled delivery date."""
+    return purchase_transit_details(bkn.query_object_instance, delivery_date=date,
+                                    start_date=start_date, end_date=end_date, offset=offset, limit=limit)
+'''
+
+ENTRIES = {"kit_schedule": KIT_ENTRY_SOURCE, "date_change": CHANGE_ENTRY_SOURCE, "alert_notice": ALERT_ENTRY_SOURCE,
+           "purchase_transit_query": PURCHASE_TRANSIT_ENTRY_SOURCE}
 
 
 def _archive_source() -> str:

@@ -22,7 +22,7 @@ def test_catalog_publishes_exactly_the_two_calculations():
 def test_dry_run_lists_the_tools_without_calling_the_platform():
     preview = run(box_name="供应链原生计算函数", apply=False)
     assert preview["operations"] == [*OPERATIONS, "kit_schedule", "date_change", "alert_notice", "kit_check_rule",
-                                     "line_check_rule"]
+                                     "line_check_rule", "purchase_transit_query"]
     assert preview["needs_external_service"] is False
 
 
