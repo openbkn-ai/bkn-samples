@@ -21,7 +21,7 @@ from typing import Any
 
 from ownership_receipt import require_owned, remember
 from function_catalog import (ACTION_TOOLS, ALERT_INPUTS, CHANGE_INPUTS, CHANGE_NUMBER_INPUTS, DATE_ACTIONS,
-                              FUNCTION_CATALOG, KIT_PLAN_ACTIONS, KIT_SCHEDULE, SCHEDULE_RULES)
+                              FUNCTION_CATALOG, KIT_PLAN_ACTIONS, KIT_SCHEDULE, PURCHASE_TRANSIT_QUERY, SCHEDULE_RULES)
 from native_function_bundle import build_native_function_code
 
 
@@ -53,7 +53,7 @@ def _operation_inputs(operation: str) -> list[dict[str, Any]]:
         "sub_parameters": [product, _input("qty", "number", "需求套数。", required=True)],
     }]
     return [demands, *common,
-            _input("reserve_signed_backlog", "boolean", "是否先按承诺交期扣掉这些产品的已签约欠货；评估新单且要先保欠货时传 true，评估欠单本身时不传。"),
+            _input("reserve_signed_backlog", "boolean", "是否先按承诺交期扣减这些产品的已签约欠货。默认 false；只有明确要求先保已签约欠货时才传 true。只核算指定生产工单或评估欠单本身时，省略或传 false。"),
             _input("use_finished_goods", "boolean", "是否先用成品库存；默认 true，排生产工单时传 false。")]
 
 
@@ -152,7 +152,7 @@ def date_action_definitions(kn_id: str, box_id: str, tool_ids: dict[str, str]) -
 def mounted_operations() -> list[str]:
     """Functions that only calculate are mounted on the network and run with execute_tool; only what
     changes objects (the plan actions) is an action."""
-    return [*FUNCTION_CATALOG, *SCHEDULE_RULES]
+    return [*FUNCTION_CATALOG, *SCHEDULE_RULES, "purchase_transit_query"]
 
 
 def _call(args: list[str]) -> Any:
@@ -206,10 +206,25 @@ def _tool_inputs() -> dict[str, dict[str, Any]]:
             "outputs": [{"name": "results", "type": "array", "required": False,
                          "description": "检查：每条任务一个结果（key、pass、severity、text、related、at、counts、detail）；明细调用返回明细表。"}],
         }
+    tools["purchase_transit_query"] = {
+        "name": PURCHASE_TRANSIT_QUERY["name"], "description": PURCHASE_TRANSIT_QUERY["description"],
+        "script_type": "python", "code": build_native_function_code(fixed_operation="purchase_transit_query"),
+        "inputs": [
+            _input("date", "string", "单个交货日期 YYYY-MM-DD；与起止日期二选一。"),
+            _input("start_date", "string", "起始交货日期 YYYY-MM-DD，包含当天。"),
+            _input("end_date", "string", "结束交货日期 YYYY-MM-DD，包含当天。"),
+            _input("offset", "number", "起始记录偏移量，默认 0；按结果的 next_offset 翻页。"),
+            _input("limit", "number", "最多返回多少条明细，默认 50，最大 100。"),
+        ],
+        "outputs": [{"name": "result", "type": "object", "required": True,
+                     "description": "在途采购行明细、整个日期范围的行数、供应商数、未到总量及下一页偏移量。"}],
+    }
     return tools
 
 
 def _use_rule(operation: str) -> str:
+    if operation == "purchase_transit_query":
+        return PURCHASE_TRANSIT_QUERY["use_rule"]
     if operation in SCHEDULE_RULES:
         return SCHEDULE_RULES[operation]["use_rule"]
     if operation in ACTION_TOOLS:

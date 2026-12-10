@@ -40,16 +40,16 @@ class SupplyVerifyTest(unittest.TestCase):
 
         sys.path.insert(0, str(VERIFY.SAMPLE_DIR / "tools"))
         from register_skills import local_skills
-        from function_catalog import ACTION_TOOLS, DATE_ACTIONS, FUNCTION_CATALOG, KIT_PLAN_ACTIONS, KIT_SCHEDULE, SCHEDULE_RULES
+        from function_catalog import ACTION_TOOLS, DATE_ACTIONS, FUNCTION_CATALOG, KIT_PLAN_ACTIONS, KIT_SCHEDULE, PURCHASE_TRANSIT_QUERY, SCHEDULE_RULES
         from setup_metrics import definitions
 
         names = [{"name": name, "skill_id": name, "status": "published"} for name, _path in local_skills()]
         tools = [{"name": spec["name"], "tool_id": operation, "status": "enabled"}
                  for operation, spec in [*FUNCTION_CATALOG.items(), ("kit_schedule", KIT_SCHEDULE), *SCHEDULE_RULES.items(),
-                                         *ACTION_TOOLS.items()]]
+                                         ("purchase_transit_query", PURCHASE_TRANSIT_QUERY), *ACTION_TOOLS.items()]]
         bindings = [{"capability_type": "skill", "capability_id": item["skill_id"]} for item in names]
         bindings += [{"id": f"binding-{operation}", "capability_type": "function", "box_id": "box-1", "capability_id": operation}
-                     for operation in [*FUNCTION_CATALOG, *SCHEDULE_RULES]]
+                     for operation in [*FUNCTION_CATALOG, *SCHEDULE_RULES, "purchase_transit_query"]]
         actions = [{"id": f"supply_ontology_hand_kitplan_{key}", "operation_config": {"type": "object"},
                      "action_source": {"type": "tool", "box_id": "box-1", "tool_id": "kit_schedule"}} for key in KIT_PLAN_ACTIONS]
         actions += [{"id": f"supply_ontology_hand_{key}", "operation_config": {"type": "object"},
@@ -77,13 +77,13 @@ class SupplyVerifyTest(unittest.TestCase):
     def test_a_date_action_bound_to_another_tool_or_a_missing_metric_fails(self):
         import sys
         sys.path.insert(0, str(VERIFY.SAMPLE_DIR / "tools"))
-        from function_catalog import ACTION_TOOLS, DATE_ACTIONS, FUNCTION_CATALOG, KIT_PLAN_ACTIONS, KIT_SCHEDULE, SCHEDULE_RULES
+        from function_catalog import ACTION_TOOLS, DATE_ACTIONS, FUNCTION_CATALOG, KIT_PLAN_ACTIONS, KIT_SCHEDULE, PURCHASE_TRANSIT_QUERY, SCHEDULE_RULES
         from setup_metrics import definitions
         tools = [{"name": spec["name"], "tool_id": operation, "status": "enabled"}
                  for operation, spec in [*FUNCTION_CATALOG.items(), ("kit_schedule", KIT_SCHEDULE), *SCHEDULE_RULES.items(),
-                                         *ACTION_TOOLS.items()]]
+                                         ("purchase_transit_query", PURCHASE_TRANSIT_QUERY), *ACTION_TOOLS.items()]]
         bindings = [{"id": f"binding-{operation}", "capability_type": "function", "box_id": "box-1", "capability_id": operation}
-                    for operation in [*FUNCTION_CATALOG, *SCHEDULE_RULES]]
+                    for operation in [*FUNCTION_CATALOG, *SCHEDULE_RULES, "purchase_transit_query"]]
         actions = [{"id": f"supply_ontology_hand_kitplan_{key}", "operation_config": {"type": "object"},
                     "action_source": {"type": "tool", "box_id": "box-1", "tool_id": "kit_schedule"}} for key in KIT_PLAN_ACTIONS]
         actions += [{"id": f"supply_ontology_hand_{key}", "operation_config": {"type": "object"},
@@ -143,11 +143,12 @@ class SupplyMountedFunctionTest(unittest.TestCase):
     def test_an_entry_derived_from_an_action_is_not_a_mount(self):
         import sys
         sys.path.insert(0, str(VERIFY.SAMPLE_DIR / "tools"))
-        from function_catalog import FUNCTION_CATALOG, KIT_PLAN_ACTIONS, KIT_SCHEDULE, SCHEDULE_RULES
+        from function_catalog import FUNCTION_CATALOG, KIT_PLAN_ACTIONS, KIT_SCHEDULE, PURCHASE_TRANSIT_QUERY, SCHEDULE_RULES
         tools = [{"name": spec["name"], "tool_id": operation, "status": "enabled"}
-                 for operation, spec in [*FUNCTION_CATALOG.items(), ("kit_schedule", KIT_SCHEDULE), *SCHEDULE_RULES.items()]]
+                 for operation, spec in [*FUNCTION_CATALOG.items(), ("kit_schedule", KIT_SCHEDULE), *SCHEDULE_RULES.items(),
+                                         ("purchase_transit_query", PURCHASE_TRANSIT_QUERY)]]
         derived = [{"id": "", "capability_type": "function", "box_id": "box-1", "capability_id": operation,
-                    "sources": [{"kind": "action_type"}]} for operation in [*FUNCTION_CATALOG, *SCHEDULE_RULES]]
+                    "sources": [{"kind": "action_type"}]} for operation in [*FUNCTION_CATALOG, *SCHEDULE_RULES, "purchase_transit_query"]]
         actions = [{"id": f"supply_ontology_hand_kitplan_{key}", "operation_config": {"type": "object"},
                     "action_source": {"type": "tool", "box_id": "box-1", "tool_id": "kit_schedule"}} for key in KIT_PLAN_ACTIONS]
         ready = VERIFY.capability_ready(_cli({

@@ -34,9 +34,10 @@ def capability_ready(run_cli) -> bool:
     """Calculation and schedule-rule tools are mounted on the network; the kit-schedule tool backs the three plan
     actions, and the date change and alert tools the five actions on orders and stock."""
     sys.path.insert(0, str(SAMPLE_DIR / "tools"))
-    from function_catalog import ACTION_TOOLS, DATE_ACTIONS, FUNCTION_CATALOG, KIT_PLAN_ACTIONS, KIT_SCHEDULE, SCHEDULE_RULES
+    from function_catalog import (ACTION_TOOLS, DATE_ACTIONS, FUNCTION_CATALOG, KIT_PLAN_ACTIONS, KIT_SCHEDULE,
+                                  PURCHASE_TRANSIT_QUERY, SCHEDULE_RULES)
 
-    calculations = {spec["name"] for spec in [*FUNCTION_CATALOG.values(), *SCHEDULE_RULES.values()]}
+    calculations = {spec["name"] for spec in [*FUNCTION_CATALOG.values(), *SCHEDULE_RULES.values(), PURCHASE_TRANSIT_QUERY]}
     if not calculations:
         return False
     listing = run_cli(["toolbox", "list", "--keyword", BOX_NAME, "--limit", "100"])
