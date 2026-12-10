@@ -1,8 +1,11 @@
 import json
+from decimal import Decimal
 
 import pytest
 
-from setup_metrics import definitions, ordered, references, run, unavailable
+from fn.planning import is_open_po
+from setup_metrics import SAMPLE_DIR, definitions, ordered, references, run, unavailable
+from support_bkn_rows import table
 
 CONFIG = {"openbkn": {"kn_id": "supply_ontology_hand"}}
 
@@ -117,3 +120,49 @@ def test_a_404_in_any_wording_means_no_object_metrics(text):
 @pytest.mark.parametrize("text", ["openbkn failed (1): 403 forbidden", "timed out after 4040 ms", "500 internal error"])
 def test_other_failures_are_not_taken_for_missing_metrics(text):
     assert not unavailable(RuntimeError(text))
+
+
+def _holds(row, condition):
+    """Evaluate a metric filter on a CSV row: the and-groups and eq/lt predicates the sample metrics use."""
+    if condition["node_type"] == "group":
+        assert condition["boolean_operator"] == "and"
+        return all(_holds(row, child) for child in condition["children"])
+    left = row[condition["left"]["property_ref"]["property_name"]]
+    (right,) = condition["right"]
+    right = right["value"] if right["source"] == "literal" else row[right["property_ref"]["property_name"]]
+    if condition["comparison_operator"] == "eq":
+        return left == right
+    if condition["comparison_operator"] == "lt":
+        return Decimal(left) < Decimal(right)
+    raise AssertionError(condition["comparison_operator"])
+
+
+def test_open_purchase_orders_are_the_lines_in_transit():
+    """未完结采购订单数 counts the Skill's in-transit lines: open, not terminated and not fully received."""
+    metric = next(item for item in definitions() if item["code"] == "po_open_count")
+    rows = table("erp_purchase_order")
+    counted = [row for row in rows if _holds(row, metric["specification"]["business_qualifiers"]["filters"])]
+    assert counted == [row for row in rows if is_open_po(row)]
+    assert (len(counted), len({row["billno"] for row in counted})) == (517, 337)
+    # Overdue lines are filtered by delivery date; a line is named by its material code.
+    dimensions = [ref["property_name"] for ref in metric["query_capabilities"]["analysis_dimensions"]]
+    assert {"deliverdate", "material_number"} <= set(dimensions)
+
+
+def test_metric_dimensions_are_ones_the_platform_accepts():
+    """A derived metric only exposes its base's dimensions, and a time range needs one time dimension or an
+    event time: with more, the platform refuses time ranges and Workshop cards lose the as-of date and comparisons."""
+    items = {item["id"]: item for item in definitions()}
+    kn = json.loads((SAMPLE_DIR / "kn" / "supply_ontology_hand.json").read_text(encoding="utf-8"))
+    types = {(o["id"], p["name"]): p["type"] for o in kn["object_types"] for p in o["data_properties"]}
+    for item in items.values():
+        capabilities = item["query_capabilities"]
+        for ref in capabilities["time_dimensions"]:
+            assert types[(ref["object_type_id"], ref["property_name"])] in {"date", "datetime", "timestamp"}, item["code"]
+        event_time = (item["specification"].get("business_qualifiers") or {}).get("event_time")
+        assert len(capabilities["time_dimensions"]) == 1 or event_time, item["code"]
+        base = item["specification"].get("base_metric")
+        if base:
+            supported = items[base["metric_id"]]["query_capabilities"]
+            for kind in ("analysis_dimensions", "time_dimensions"):
+                assert all(ref in supported[kind] for ref in capabilities[kind]), (item["code"], kind)
