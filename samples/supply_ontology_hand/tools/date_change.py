@@ -15,9 +15,9 @@ from typing import Any
 
 from fn import CannotCompute
 from fn.kitplan import day
-from managed_execution import KN_ID
+from managed_execution import OBJECT_ID_PREFIX
 
-OT_CHANGE = f"{KN_ID}_datechange"
+OT_CHANGE = f"{OBJECT_ID_PREFIX}datechange"
 FORMS = ("采购改期申请", "订单交期变更")
 APPROVED, EFFECTIVE = "已通过", "是"
 APPROVER = "样例自动批准"

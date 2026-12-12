@@ -23,14 +23,14 @@ from typing import Any
 from fn import DEFAULT_BUSINESS_DATE
 from fn.kitrules import CANCELLED, SCHEDULED, _labels, assess, check_tasks, demands_of, kit_detail, kit_rule, line_rule, overlay, record, task_fields
 from fn.read_complete import read_complete
-from managed_execution import KN_ID, _in, _page_rows, load_bkn_rows
+from managed_execution import OBJECT_ID_PREFIX, _in, _page_rows, load_bkn_rows, resolve_network_id
 
-OT_FORECAST = f"{KN_ID}_forecast"
-OT_MATERIAL = f"{KN_ID}_material"
-OT_LINE = f"{KN_ID}_line"
-OT_PLAN = f"{KN_ID}_kitplan"
-OT_PRODUCT = f"{KN_ID}_product"
-OT_WORK = f"{KN_ID}_mps"
+OT_FORECAST = f"{OBJECT_ID_PREFIX}forecast"
+OT_MATERIAL = f"{OBJECT_ID_PREFIX}material"
+OT_LINE = f"{OBJECT_ID_PREFIX}line"
+OT_PLAN = f"{OBJECT_ID_PREFIX}kitplan"
+OT_PRODUCT = f"{OBJECT_ID_PREFIX}product"
+OT_WORK = f"{OBJECT_ID_PREFIX}mps"
 PLAN_FIELDS = ("bill_no", "product_code", "line_code", "planned_start", "planned_finish", "plan_status")
 # A scenario's edit names the operation's parameters; the app's operations take these and set the plan fields.
 OPERATION_FIELDS = {"start": "planned_start", "end": "planned_finish", "resource": "line_code"}
@@ -94,9 +94,9 @@ def tool_query(sdk_query: Callable[..., Mapping[str, Any]] | None, call: Callabl
     return query
 
 
-def _reader(query: Callable[..., Mapping[str, Any]]):
+def _reader(query: Callable[..., Mapping[str, Any]], kn_id: str):
     def read(ot_id: str, field: str | None = None, values: list[str] | None = None) -> list[dict[str, Any]]:
-        base = {"kn_id": KN_ID, "ot_id": ot_id, **({"properties": FIELDS[ot_id]} if ot_id in FIELDS else {})}
+        base = {"kn_id": kn_id, "ot_id": ot_id, **({"properties": FIELDS[ot_id]} if ot_id in FIELDS else {})}
         if field is None:
             return read_complete(query, base, _page_rows, page_size=PAGE, max_rows=50_000)
         chunks = [values[at:at + CHUNK] for at in range(0, len(values or []), CHUNK)]
@@ -115,7 +115,7 @@ def _forecasts(read, tasks) -> list[dict[str, Any]]:
     return read(OT_FORECAST, "billno", bills) if bills else []
 
 
-def _facts(read, query, tasks, business_date):
+def _facts(read, query, tasks, business_date, kn_id):
     forecasts = _forecasts(read, tasks)
     demands = [d for t in tasks for d in demands_of(task_fields(t), forecasts)]
     bills = sorted({str(r.get("billno")) for r in forecasts})
@@ -127,19 +127,20 @@ def _facts(read, query, tasks, business_date):
         starts = [task_fields(t)["start"] for t in tasks if task_fields(t)["start"]]
         found = load_bkn_rows("demand_coverage", query, {"demands": demands, "need_by": max(starts or [business_date]),
                                                          "reserve_signed_backlog": True},
-                              extra={"materials": lambda codes: read(OT_MATERIAL, "material_code", codes)})
+                              extra={"materials": lambda codes: read(OT_MATERIAL, "material_code", codes)}, kn_id=kn_id)
         materials = {str(m["material_code"]): m for m in found.pop("materials")}
         rows.update(found)
     return rows, materials
 
 
 def kit_check(tasks: Any, query: Callable[..., Mapping[str, Any]], *, scenario: Any = None,
-              business_date: str = DEFAULT_BUSINESS_DATE, locale: str | None = None) -> dict[str, Any]:
+              business_date: str = DEFAULT_BUSINESS_DATE, locale: str | None = None, kn_id: str | None = None) -> dict[str, Any]:
     """The tasks sent, checked with the network's other active plans, as the detail is."""
     tasks = check_tasks(tasks, locale)
-    read = _reader(query)
+    network_id = resolve_network_id(kn_id)
+    read = _reader(query, network_id)
     others = _active_plans(read, scenario)
-    rows, materials = _facts(read, query, overlay(others, tasks), business_date)
+    rows, materials = _facts(read, query, overlay(others, tasks), business_date, network_id)
     return {"results": kit_rule(tasks, rows, materials=materials, business_date=business_date, locale=locale,
                                 others=others)}
 
@@ -189,32 +190,35 @@ def _active_plans(read, scenario: Any) -> list[dict[str, Any]]:
 
 
 def kit_record(task: Mapping[str, Any], query: Callable[..., Mapping[str, Any]], *,
-               business_date: str = DEFAULT_BUSINESS_DATE) -> dict[str, Any]:
+               business_date: str = DEFAULT_BUSINESS_DATE, kn_id: str | None = None) -> dict[str, Any]:
     """The kit result a plan records when it is written: the same analysis as the check, with the network's
     other active plans, so what is stored is what the schedule Gantt shows for it."""
-    read = _reader(query)
+    network_id = resolve_network_id(kn_id)
+    read = _reader(query, network_id)
     others = _active_plans(read, None)
-    rows, materials = _facts(read, query, overlay(others, [task]), business_date)
+    rows, materials = _facts(read, query, overlay(others, [task]), business_date, network_id)
     return record(assess(others, [task], rows, materials=materials, business_date=business_date)[str(task["key"])], materials)
 
 
 def kit_check_detail(task: Any, query: Callable[..., Mapping[str, Any]], *, scenario: Any = None, locale: str | None = None,
-                     page: Mapping[str, Any] | None = None, business_date: str = DEFAULT_BUSINESS_DATE) -> dict[str, Any]:
+                     page: Mapping[str, Any] | None = None, business_date: str = DEFAULT_BUSINESS_DATE, kn_id: str | None = None) -> dict[str, Any]:
     if not isinstance(task, Mapping) or not task.get("key"):
         raise ValueError(_labels(locale)["bad_task"])
-    read = _reader(query)
+    network_id = resolve_network_id(kn_id)
+    read = _reader(query, network_id)
     others = _active_plans(read, scenario)
-    rows, materials = _facts(read, query, overlay(others, [task]), business_date)
+    rows, materials = _facts(read, query, overlay(others, [task]), business_date, network_id)
     product = task_fields(task)["product"]
     names = {str(p.get("material_number")): str(p.get("material_name") or "")
              for p in (read(OT_PRODUCT, "material_number", [product]) if product else [])}
     return kit_detail(task, others, rows, materials=materials, products=names, business_date=business_date,
-                      locale=locale, query=page, kn_id=KN_ID)
+                      locale=locale, query=page, object_type_prefix=OBJECT_ID_PREFIX)
 
 
-def line_check(tasks: Any, query: Callable[..., Mapping[str, Any]]) -> dict[str, Any]:
+def line_check(tasks: Any, query: Callable[..., Mapping[str, Any]], *, kn_id: str | None = None) -> dict[str, Any]:
     tasks = check_tasks(tasks)
-    read = _reader(query)
+    network_id = resolve_network_id(kn_id)
+    read = _reader(query, network_id)
     forecasts = _forecasts(read, tasks)
     products = sorted({str(r["material_number"]) for r in forecasts} | {task_fields(t)["product"] for t in tasks} - {""})
     product_lines = {str(m["material_code"]): str(m.get("huid_productline_name") or "")

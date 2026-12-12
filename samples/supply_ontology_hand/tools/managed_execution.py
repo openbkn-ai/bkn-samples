@@ -9,6 +9,7 @@ purchase lines and signed sales orders through ``sandbox_sdk.bkn``; then it runs
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from decimal import Decimal
@@ -17,7 +18,19 @@ from typing import Any
 from fn import CannotCompute, build_capacity, demand_coverage, resolve_warehouse_scope
 from fn.read_complete import read_complete
 
-KN_ID = "supply_ontology_hand"
+OBJECT_ID_PREFIX = "supply_ontology_hand_"
+# Existing callers that omit kn_id still target the original, unversioned sample.
+LEGACY_NETWORK_ID = OBJECT_ID_PREFIX.removesuffix("_")
+KN_ID = LEGACY_NETWORK_ID  # Compatibility for sample scripts that import the old name.
+
+
+def resolve_network_id(kn_id: str | None) -> str:
+    if kn_id is None or kn_id == "":
+        return LEGACY_NETWORK_ID
+    if not isinstance(kn_id, str) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_-]*", kn_id):
+        raise CannotCompute("Invalid knowledge network ID")
+    return kn_id
+
 OPERATIONS = ("build_capacity", "demand_coverage")
 _OBJECT_TYPES = {
     "bom": "supply_ontology_hand_bom",
@@ -79,18 +92,20 @@ def _products(operation: str, params: Mapping[str, Any]) -> list[str]:
 
 def load_bkn_rows(operation: str, query_object_instance: Callable[..., Mapping[str, Any]],
                   parameters: Mapping[str, Any] | None = None,
-                  extra: Mapping[str, Callable[[list[str]], Any]] | None = None) -> dict[str, Any]:
+                  extra: Mapping[str, Callable[[list[str]], Any]] | None = None, *,
+                  kn_id: str | None = None) -> dict[str, Any]:
     """Read only the facts the question needs, filtered on the server.
 
     ``extra`` reads that need the BOM's material codes run in parallel with stock and purchases;
     their results are returned under their own names."""
     if operation not in OPERATIONS:
         raise CannotCompute(f"未知函数：{operation}")
+    network_id = resolve_network_id(kn_id)
     params = dict(parameters or {})
     products = _products(operation, params)
 
     def read(dataset: str, condition: dict[str, Any]) -> list[dict[str, Any]]:
-        return read_complete(query_object_instance, {"kn_id": KN_ID, "ot_id": _OBJECT_TYPES[dataset], "condition": condition,
+        return read_complete(query_object_instance, {"kn_id": network_id, "ot_id": _OBJECT_TYPES[dataset], "condition": condition,
                                                      "properties": PROPERTIES[dataset]},
                              _page_rows, page_size=_PAGE_SIZE, max_rows=_MAX_ROWS_PER_DATASET)
 
@@ -132,6 +147,7 @@ def execute_from_bkn_rows(operation: str, rows: Mapping[str, list[dict[str, Any]
 
 
 def purchase_transit_details(query_object_instance: Callable[..., Mapping[str, Any]], *,
+                             kn_id: str | None = None,
                              delivery_date: str | None = None, start_date: str | None = None,
                              end_date: str | None = None, offset: int = 0, limit: int = 50) -> dict:
     """Read currently open PO lines for an inclusive range of scheduled delivery dates."""
@@ -159,7 +175,7 @@ def purchase_transit_details(query_object_instance: Callable[..., Mapping[str, A
     properties = ["entry_id", "billno", "supplier_number", "supplier_name", "material_number",
                   "material_name", "deliverdate", "open_qty"]
     rows = read_complete(query_object_instance, {
-        "kn_id": KN_ID, "ot_id": _OBJECT_TYPES["purchase_order"], "condition": condition, "properties": properties,
+        "kn_id": resolve_network_id(kn_id), "ot_id": _OBJECT_TYPES["purchase_order"], "condition": condition, "properties": properties,
     }, _page_rows, page_size=500, max_rows=_MAX_ROWS_PER_DATASET)
     rows.sort(key=lambda row: (row["deliverdate"], row["billno"], str(row["entry_id"])))
     total = sum((Decimal(str(row["open_qty"])) for row in rows), Decimal(0))

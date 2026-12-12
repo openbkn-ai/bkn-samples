@@ -125,6 +125,27 @@ def test_detail_lists_short_materials_latest_ready_first_with_groups_and_links()
     assert readies == sorted(readies, reverse=True)
 
 
+def test_detail_uses_current_network_for_reads_and_stable_object_type_for_links():
+    from managed_execution import OBJECT_ID_PREFIX
+    from schedule_rules import kit_check_detail
+
+    prefix = OBJECT_ID_PREFIX
+    query = FakeObjectQuery({
+        f"{prefix}kitplan": [],
+        f"{prefix}forecast": MANY["forecast"],
+        f"{prefix}bom": MANY["bom"],
+        f"{prefix}inventory": MANY["inventory"],
+        f"{prefix}mps": [],
+        f"{prefix}po": MANY["purchase_order"],
+        f"{prefix}salesorder": [],
+        f"{prefix}material": [dict(material_code=code, **row) for code, row in MANY_MATERIALS.items()],
+    })
+    network_id = "published-supply-network"
+    result = kit_check_detail(task("d", "B4", "2027-03-01"), query, business_date=BD, kn_id=network_id)
+    assert query.calls and {call["kn_id"] for call in query.calls} == {network_id}
+    assert result["rows"][0]["links"]["source"] == {"objectType": f"{prefix}po", "key": "E-L"}
+
+
 def test_detail_pages_filters_by_group_key_and_search():
     page = detail({"offset": 5, "limit": 5})
     assert page["total"] == 12 and [r["id"] for r in page["rows"]] == [r["id"] for r in detail()["rows"][5:10]]
