@@ -212,7 +212,7 @@ def kit_check_detail(task: Any, query: Callable[..., Mapping[str, Any]], *, scen
     names = {str(p.get("material_number")): str(p.get("material_name") or "")
              for p in (read(OT_PRODUCT, "material_number", [product]) if product else [])}
     return kit_detail(task, others, rows, materials=materials, products=names, business_date=business_date,
-                      locale=locale, query=page, kn_id=network_id)
+                      locale=locale, query=page, object_type_prefix=OBJECT_ID_PREFIX)
 
 
 def line_check(tasks: Any, query: Callable[..., Mapping[str, Any]], *, kn_id: str | None = None) -> dict[str, Any]:
