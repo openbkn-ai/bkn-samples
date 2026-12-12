@@ -30,12 +30,15 @@ overrides:
     bizorderqty: {type: DECIMAL, precision: 18, scale: 6}
     bizdropqty: {type: DECIMAL, precision: 18, scale: 6}
   erp_production_work_order:
+    entry_id: {type: VARCHAR, length: 64}
     billno: {type: VARCHAR, length: 64}
     material_number: {type: VARCHAR, length: 64}
     sourcebillnumber: {type: VARCHAR, length: 64}
     qty: {type: DECIMAL, precision: 18, scale: 6}
     xkquainwaqty: {type: DECIMAL, precision: 18, scale: 6}
   erp_purchase_order:
+    entry_id: {type: VARCHAR, length: 64}
+    srcbillentryid: {type: VARCHAR, length: 64}
     billno: {type: VARCHAR, length: 64}
     supplier_number: {type: VARCHAR, length: 64}
     material_number: {type: VARCHAR, length: 64}
@@ -47,12 +50,14 @@ overrides:
     returnqty: {type: DECIMAL, precision: 18, scale: 6}
     actqty: {type: DECIMAL, precision: 18, scale: 6}
   erp_purchase_request:
+    entry_id: {type: VARCHAR, length: 64}
     billno: {type: VARCHAR, length: 64}
     material_number: {type: VARCHAR, length: 64}
     srcbillnumber: {type: VARCHAR, length: 64}
     qty: {type: DECIMAL, precision: 18, scale: 6}
     joinqty: {type: DECIMAL, precision: 18, scale: 6}
   erp_real_time_inventory:
+    id: {type: VARCHAR, length: 64}
     material_code: {type: VARCHAR, length: 64}
     batch_no: {type: VARCHAR, length: 64}
     batch_master: {type: VARCHAR, length: 64}

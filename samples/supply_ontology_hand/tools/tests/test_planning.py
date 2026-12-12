@@ -6,6 +6,8 @@ import pytest
 import yaml
 
 from fn import CannotCompute, build_capacity, demand_coverage
+from fn.kitrules import prepare
+from fn.planning import Plan
 from support_bkn_rows import csv_rows
 
 V4 = Path(__file__).resolve().parents[2] / "bkn-eval" / "baselines" / "2026-10-30-business-scenarios-v4"
@@ -81,3 +83,26 @@ def test_work_order_does_not_use_finished_goods():
 def test_product_without_bom_cannot_be_computed():
     with pytest.raises(CannotCompute):
         capacity("101-000002")
+
+def test_purchase_datetime_uses_the_inclusive_business_day():
+    def line(material, due, quantity):
+        return {"material_number": material, "deliverdate": due, "qty": quantity, "actqty": 0,
+                "rowclosestatus_title": "正常", "rowterminatestatus_title": "正常"}
+
+    rows = {"purchase_order": [
+        line("start", "2027-02-25", 2),
+        line("deadline", "2027-03-15T23:45:00+08:00", 3),
+        line("future", "2027-03-16T00:00:00+08:00", 5),
+        line("overdue", "2027-02-24 23:59:00", 7),
+        line("undated", None, 11),
+    ]}
+    assert Plan(rows, need_by="2027-03-15").in_transit == {"start": 2, "deadline": 3}
+    assert Plan(rows, need_by="2027-03-15", chase_overdue_po=True).in_transit == {
+        "start": 2, "deadline": 3, "overdue": 7,
+    }
+    assert Plan(rows, chase_overdue_po=True).in_transit == {"overdue": 7}
+    facts = prepare(rows)
+    assert [(day, material) for day, material, *_ in facts["arrivals"]] == [
+        ("2027-02-25", "start"), ("2027-03-15", "deadline"), ("2027-03-16", "future"),
+    ]
+    assert list(facts["overdue"]) == ["overdue"]
