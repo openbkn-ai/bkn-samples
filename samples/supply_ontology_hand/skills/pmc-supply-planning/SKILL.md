@@ -1,7 +1,7 @@
 ---
 name: pmc-supply-planning
 description: >
-  Use for PMC production-planning questions on knowledge network supply_ontology_hand:
+  Use for PMC production-planning questions on the currently bound knowledge network:
   sales backlog and overdue orders, finished-goods stock, forecasts, BOM structure and
   where-used, how many sets can be built or promised, whether new orders or work orders
   are covered, which materials block them, and kit-schedule plans (which demand is
@@ -29,7 +29,7 @@ description: >
 
 ## 什么时候调用计算函数
 
-计算函数已挂载到知识网络，用 Context Loader 的 `execute_tool` 直接调用：从发现结果原样复制 `toolbox_id`（owner_id）和 `tool_id`（capability_id）。替代料（默认 false）、仓范围（默认 all）、需求日期、是否计入逾期在途（默认 false）等是业务假设，用户没说时按默认值显式传入，并在回答里说明按什么假设算的。检查 `body.exit_code` 和 `result`，HTTP 200 不等于计算成功。
+计算函数已挂载到知识网络。用当前绑定的知识网络 ID 作为查询范围，并在函数声明了 `kn_id` 时把同一个 ID 放入 `arguments.kn_id`。用 Context Loader 的 `execute_tool` 直接调用：从发现结果原样复制 `toolbox_id`（owner_id）和 `tool_id`（capability_id）。替代料（默认 false）、仓范围（默认 all）、需求日期、是否计入逾期在途（默认 false）等是业务假设，用户没说时按默认值显式传入，并在回答里说明按什么假设算的。检查 `body.exit_code` 和 `result`，HTTP 200 不等于计算成功。
 
 - **产品可做数量与可承诺量**（`build_capacity`）：某产品现在最多还能做多少、可承诺多少、还能接多少新单、被哪颗料卡住；允许替代料、只用某几个仓、某日前在途到货、逾期在途催回后能多做多少。`products` 传产品编码列表，各产品独立计算；几个产品要一起看时一次传完，不要逐个调用。
   - 哪些产品的欠货靠现货和生产都补不上：先用 Cypher 找出欠货超过成品库存的产品，再把这些产品一次传给本函数，`finished_goods_qty + buildable_qty < signed_backlog_qty` 的就是补不上的，差额是 `signed_backlog_qty − finished_goods_qty − buildable_qty`（`available_to_promise` 最小为 0，不能用来判断）。

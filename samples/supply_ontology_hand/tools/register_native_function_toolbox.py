@@ -22,6 +22,7 @@ from typing import Any
 from ownership_receipt import require_owned, remember
 from function_catalog import (ACTION_TOOLS, ALERT_INPUTS, CHANGE_INPUTS, CHANGE_NUMBER_INPUTS, DATE_ACTIONS,
                               FUNCTION_CATALOG, KIT_PLAN_ACTIONS, KIT_SCHEDULE, PURCHASE_TRANSIT_QUERY, SCHEDULE_RULES)
+from managed_execution import OBJECT_ID_PREFIX
 from native_function_bundle import build_native_function_code
 
 
@@ -33,9 +34,19 @@ def _input(name: str, type_: str, description: str, *, required: bool = False) -
     return {"name": name, "type": type_, "required": required, "description": description}
 
 
+def _network_input() -> dict[str, Any]:
+    return _input("kn_id", "string", "当前绑定的知识网络 ID；旧调用可省略。")
+
+
+def _network_parameter(kn_id: str) -> dict[str, Any]:
+    return {"name": "kn_id", "type": "string", "value_from": "const", "value": kn_id,
+            "comment": _network_input()["description"]}
+
+
 def _operation_inputs(operation: str) -> list[dict[str, Any]]:
     product = _input("product", "string", "产品编码。", required=True)
     common = [
+        _network_input(),
         _input("substitute_enabled", "boolean", "是否允许替代料；默认 false，用户允许时才传 true。"),
         _input("warehouse_scope", "string", "仓范围：all（默认，全公司）、finished_goods（三个成品仓）、production_available（苏州工厂生产七仓）。"),
         _input("need_by", "string", "需求日期 YYYY-MM-DD；传入后计入业务日期至该日（含）按交期到货的在途。不传只用现有库存。"),
@@ -86,7 +97,7 @@ def rule_tool_inputs() -> list[dict[str, Any]]:
     task = {"name": "items", "type": "object", "required": True, "description": "一条任务：key、start、end、resource、values。"}
     tasks = _input("tasks", "array", "要检查的任务，一次最多 200 条；values 里有 bill_no、product_code、line_code、planned_start、plan_status。")
     tasks["sub_parameters"] = [task]
-    return [tasks, _input("scenario", "object", "方案改动（edits）；任务里已经是改动后的值，可不传。"),
+    return [_network_input(), tasks, _input("scenario", "object", "方案改动（edits）；任务里已经是改动后的值，可不传。"),
             _input("mode", "string", "传 detail 取一条任务的明细（仅齐套检查）；不传为批量检查。"),
             _input("task", "object", "明细调用的那条任务，格式同 tasks 的一条。"),
             _input("locale", "string", "明细标签的语言：zh-CN 或 en-US。"),
@@ -94,7 +105,7 @@ def rule_tool_inputs() -> list[dict[str, Any]]:
 
 
 def kit_tool_inputs() -> list[dict[str, Any]]:
-    return [_input(name, "string", description) for name, description in KIT_INPUTS]
+    return [_network_input(), *(_input(name, "string", description) for name, description in KIT_INPUTS)]
 
 
 def kit_action_definitions(kn_id: str, box_id: str, tool_id: str) -> list[dict[str, Any]]:
@@ -102,7 +113,7 @@ def kit_action_definitions(kn_id: str, box_id: str, tool_id: str) -> list[dict[s
     descriptions = dict(KIT_INPUTS)
     actions = []
     for key, (name, action_type, comment) in KIT_PLAN_ACTIONS.items():
-        parameters = []
+        parameters = [_network_parameter(kn_id)]
         for param, source in KIT_ACTION_PARAMETERS[key].items():
             kind, value = source if isinstance(source, tuple) else (source, param)
             item = {"name": param, "type": "string", "value_from": kind, "comment": descriptions[param]}
@@ -110,8 +121,8 @@ def kit_action_definitions(kn_id: str, box_id: str, tool_id: str) -> list[dict[s
                 item["value"] = value
             parameters.append(item)
         actions.append({
-            "id": f"{kn_id}_kitplan_{key}", "name": name, "branch": "main",
-            "operation_config": {"type": "object"}, "object_type_id": f"{kn_id}_kitplan",
+            "id": f"{OBJECT_ID_PREFIX}kitplan_{key}", "name": name, "branch": "main",
+            "operation_config": {"type": "object"}, "object_type_id": f"{OBJECT_ID_PREFIX}kitplan",
             "action_type": action_type, "action_intent": action_type,
             "action_source": {"type": "tool", "box_id": box_id, "tool_id": tool_id},
             "parameters": parameters, "comment": comment,
@@ -122,7 +133,7 @@ def kit_action_definitions(kn_id: str, box_id: str, tool_id: str) -> list[dict[s
 def action_tool_inputs(operation: str) -> list[dict[str, Any]]:
     if operation == "alert_notice":
         return [_input(name, "string", description) for name, description in ALERT_INPUTS]
-    return ([_input(name, "string", description) for name, description in CHANGE_INPUTS]
+    return ([_network_input(), *(_input(name, "string", description) for name, description in CHANGE_INPUTS)]
             + [_input(name, "number", description) for name, description in CHANGE_NUMBER_INPUTS])
 
 
@@ -131,7 +142,7 @@ def date_action_definitions(kn_id: str, box_id: str, tool_ids: dict[str, str]) -
     actions = []
     for key, (name, bound, tool, comment, parameters, overrides) in DATE_ACTIONS.items():
         inputs = {item["name"]: item for item in action_tool_inputs(tool)}
-        items = []
+        items = [_network_parameter(kn_id)] if tool == "date_change" else []
         for param, source in parameters.items():
             kind, value = source if isinstance(source, tuple) else (source, None)
             item = {"name": param, "type": inputs[param]["type"], "value_from": kind,
@@ -140,8 +151,8 @@ def date_action_definitions(kn_id: str, box_id: str, tool_ids: dict[str, str]) -
                 item["value"] = value
             items.append(item)
         actions.append({
-            "id": f"{kn_id}_{key}", "name": name, "branch": "main",
-            "operation_config": {"type": "object"}, "object_type_id": f"{kn_id}_{bound}",
+            "id": f"{OBJECT_ID_PREFIX}{key}", "name": name, "branch": "main",
+            "operation_config": {"type": "object"}, "object_type_id": f"{OBJECT_ID_PREFIX}{bound}",
             "action_type": "modify", "action_intent": "modify",
             "action_source": {"type": "tool", "box_id": box_id, "tool_id": tool_ids[tool]},
             "parameters": items, "comment": comment,
@@ -210,6 +221,7 @@ def _tool_inputs() -> dict[str, dict[str, Any]]:
         "name": PURCHASE_TRANSIT_QUERY["name"], "description": PURCHASE_TRANSIT_QUERY["description"],
         "script_type": "python", "code": build_native_function_code(fixed_operation="purchase_transit_query"),
         "inputs": [
+            _network_input(),
             _input("date", "string", "单个交货日期 YYYY-MM-DD；与起止日期二选一。"),
             _input("start_date", "string", "起始交货日期 YYYY-MM-DD，包含当天。"),
             _input("end_date", "string", "结束交货日期 YYYY-MM-DD，包含当天。"),
@@ -277,7 +289,7 @@ def run(*, box_name: str, apply: bool, kn_id: str | None = None) -> dict[str, An
                 json.dumps(
                     {
                         "box_name": box_name,
-                        "box_desc": "supply_ontology_hand 原生供应链计算、齐套排产、交期变更与告警函数；由 OpenBKN Function Runtime 执行。",
+                        "box_desc": "原生供应链计算、齐套排产、交期变更与告警函数；由 OpenBKN Function Runtime 执行。",
                         "box_category": "data_process",
                         "metadata_type": "function",
                         "source": "custom",
