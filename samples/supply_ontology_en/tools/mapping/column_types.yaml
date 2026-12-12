@@ -9,6 +9,7 @@ overrides:
     material_code: {type: VARCHAR, length: 64}
     material_standard_price: {type: DECIMAL, precision: 18, scale: 6}
   erp_material_bom:
+    alt_group_no: {type: VARCHAR, length: 64}
     material_code: {type: VARCHAR, length: 64}
     bom_material_code: {type: VARCHAR, length: 64}
     parent_material_code: {type: VARCHAR, length: 64}
@@ -30,6 +31,7 @@ overrides:
     bizorderqty: {type: DECIMAL, precision: 18, scale: 6}
     bizdropqty: {type: DECIMAL, precision: 18, scale: 6}
   erp_production_work_order:
+    id: {type: VARCHAR, length: 64}
     entry_id: {type: VARCHAR, length: 64}
     billno: {type: VARCHAR, length: 64}
     material_number: {type: VARCHAR, length: 64}
@@ -37,6 +39,8 @@ overrides:
     qty: {type: DECIMAL, precision: 18, scale: 6}
     xkquainwaqty: {type: DECIMAL, precision: 18, scale: 6}
   erp_purchase_order:
+    id: {type: VARCHAR, length: 64}
+    srcbillid: {type: VARCHAR, length: 64}
     entry_id: {type: VARCHAR, length: 64}
     srcbillentryid: {type: VARCHAR, length: 64}
     billno: {type: VARCHAR, length: 64}
@@ -50,6 +54,9 @@ overrides:
     returnqty: {type: DECIMAL, precision: 18, scale: 6}
     actqty: {type: DECIMAL, precision: 18, scale: 6}
   erp_purchase_request:
+    id: {type: VARCHAR, length: 64}
+    srcbillid: {type: VARCHAR, length: 64}
+    srcbillentryid: {type: VARCHAR, length: 64}
     entry_id: {type: VARCHAR, length: 64}
     billno: {type: VARCHAR, length: 64}
     material_number: {type: VARCHAR, length: 64}
@@ -57,6 +64,7 @@ overrides:
     qty: {type: DECIMAL, precision: 18, scale: 6}
     joinqty: {type: DECIMAL, precision: 18, scale: 6}
   erp_real_time_inventory:
+    purchase_qty: {type: DECIMAL, precision: 18, scale: 6}
     id: {type: VARCHAR, length: 64}
     material_code: {type: VARCHAR, length: 64}
     batch_no: {type: VARCHAR, length: 64}
@@ -74,6 +82,7 @@ overrides:
     material_code: {type: VARCHAR, length: 64}
     line_code: {type: VARCHAR, length: 32}
   sales_order:
+    customer_id: {type: VARCHAR, length: 64}
     sales_order_id: {type: VARCHAR, length: 64}
     contract_number: {type: VARCHAR, length: 64}
     product_code: {type: VARCHAR, length: 64}
