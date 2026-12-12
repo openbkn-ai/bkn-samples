@@ -36,7 +36,7 @@ from decimal import Decimal
 from typing import Any
 
 from .kitplan import KIT_COVERED, KIT_PENDING, KIT_SHORT
-from .planning import DEFAULT_BUSINESS_DATE, Plan, is_open_po, unshipped
+from .planning import DEFAULT_BUSINESS_DATE, Plan, is_open_po, purchase_due_day, unshipped
 
 HARD, SOFT = "hard", "soft"
 SCHEDULED, CONFIRMED, CANCELLED = "已排", "已确认", "已取消"
@@ -149,14 +149,21 @@ def prepare(rows: Mapping[str, Iterable[Mapping[str, Any]]], business_date: str 
     allocated on the same facts."""
     forecasts = list(rows.get("forecast", ()))
     plan = Plan(rows, business_date=business_date)
-    open_lines = [r for r in rows.get("purchase_order", ()) if is_open_po(r)]
-    arrivals = sorted((str(r.get("deliverdate") or "")[:10], str(r["material_number"]), _d(r.get("qty")) - _d(r.get("actqty")),
-                       str(r.get("billno") or ""), str(r.get("entry_id") or "")) for r in open_lines
-                      if str(r.get("deliverdate") or "")[:10] >= business_date)
+    arrivals = []
     overdue = defaultdict(list)
-    for r in sorted(open_lines, key=lambda r: str(r.get("deliverdate") or "")):
-        if str(r.get("deliverdate") or "")[:10] < business_date:
-            overdue[str(r["material_number"])].append((str(r.get("billno") or ""), str(r.get("entry_id") or "")))
+    open_lines = (row for row in rows.get("purchase_order", ()) if is_open_po(row))
+    for row in sorted(open_lines, key=lambda row: str(row.get("deliverdate") or "")):
+        due = purchase_due_day(row.get("deliverdate"))
+        if due is None:
+            continue
+        material = str(row["material_number"])
+        order = str(row.get("billno") or "")
+        entry = str(row.get("entry_id") or "")
+        if due >= business_date:
+            arrivals.append((due, material, _d(row.get("qty")) - _d(row.get("actqty")), order, entry))
+        else:
+            overdue[material].append((order, entry))
+    arrivals.sort()
     bom_by_product: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
     for r in rows.get("bom", ()):
         bom_by_product[str(r.get("bom_material_code"))].append(r)

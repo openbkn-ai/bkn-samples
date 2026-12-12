@@ -61,3 +61,18 @@ def test_explicit_schema_uses_decimal_for_prices_and_quantities():
     assert column_schema("erp_purchase_order", "qty", ["0"], "mysql") == (
         "qty", "DECIMAL(18,6)"
     )
+
+
+def test_sample_action_and_relation_keys_keep_the_model_string_type():
+    from load_sample_data import column_schema
+
+    columns = {
+        "erp_real_time_inventory": ("id",),
+        "erp_production_work_order": ("entry_id",),
+        "erp_purchase_request": ("entry_id",),
+        "erp_purchase_order": ("entry_id", "srcbillentryid"),
+    }
+    for engine in ("mysql", "postgres", "sqlite"):
+        for table, names in columns.items():
+            for name in names:
+                assert column_schema(table, name, ["0001", "42"], engine) == (name, "VARCHAR(64)")
