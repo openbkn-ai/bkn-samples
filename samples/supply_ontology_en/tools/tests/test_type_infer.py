@@ -76,3 +76,21 @@ def test_sample_action_and_relation_keys_keep_the_model_string_type():
         for table, names in columns.items():
             for name in names:
                 assert column_schema(table, name, ["0001", "42"], engine) == (name, "VARCHAR(64)")
+
+
+def test_secondary_identifiers_and_inventory_purchase_quantity_use_business_types():
+    from load_sample_data import column_schema
+
+    identifiers = {
+        "erp_material_bom": ("alt_group_no",),
+        "erp_production_work_order": ("id",),
+        "erp_purchase_order": ("id", "srcbillid"),
+        "erp_purchase_request": ("id", "srcbillid", "srcbillentryid"),
+        "sales_order": ("customer_id",),
+    }
+    for table, columns in identifiers.items():
+        for column in columns:
+            assert column_schema(table, column, ["0001", "2"], "mysql") == (column, "VARCHAR(64)")
+    assert column_schema("erp_real_time_inventory", "purchase_qty", ["", "1.250000"], "mysql") == (
+        "purchase_qty", "DECIMAL(18,6)"
+    )
