@@ -1,4 +1,3 @@
-# 维修工单属于它的设备：调整操作只改计划开始日和结束日，不改设备，甘特上只能在本行左右拖动（“调整维修工单”行动也只写这两个日期）。
 apiVersion: workshop.openbkn.ai/v1
 app:
   name: 机台排产
@@ -47,6 +46,15 @@ sources:
     fromField: planned_end_date
     gapDays: 1
     keepDuration: planned_end_date
+  computed:
+  - name: orderDue
+    label: 工单交期
+    kind: related
+    path:
+    - manufacturing_operations_production_order_id_to_production_orders
+    aggregate: one
+    field: due_date
+    type: date
 - id: scheduleTask2
   label: 维护工单
   objectType: maintenance_work_orders
@@ -134,97 +142,95 @@ pages:
         rangeField: planned_start_date
         step: day
         writes: asOf
-    - id: scheduleGantt
-      type: scheduleGantt
+    - id: operationPlan
+      type: x-openbkn.resourceSchedulingGantt
       frame:
         x: 0
         y: 3
-        w: 8
-        h: 28
+        w: 12
+        h: 32
       config:
-        title: 排程（按生产设备）
-        source: scheduleResource
-        titleField: machine_name
-        groupField: groupName
-        layers:
-        - label: 制造操作
-          style: standard
-          source: scheduleTask1
-          resourceField: planned_machine_id
-          startField: planned_start_date
-          endField: planned_end_date
-          barFields:
-          - production_order_id
-          - operation_name
-          popoverFields:
-          - operation_name
-          - status
-          color: static
-          tone: info
-          exclusive: true
-          adjust: adjust
-          snap: day
-          targetFrom:
-          - objectType: production_orders
-            path:
-            - manufacturing_operations_production_order_id_to_production_orders
-            field: due_date
-          doneWhen:
-          - field: status
-            op: eq
-            value: 已完成
-          predecessorPath:
-          - manufacturing_operations_predecessor_operation_id_to_manufacturing_operations
-          predecessorReaches: predecessors
-          ruleTools:
-          - name: 工单齐套
-            tool:
-              boxName: 制造业排程规则
-              toolName: 工单齐套
-          - name: 设备能力
-            tool:
-              boxName: 制造业排程规则
-              toolName: 设备能力
-          - name: 人员资质与班次
-            tool:
-              boxName: 制造业排程规则
-              toolName: 人员资质与班次
-          - name: 换型提示
-            tool:
-              boxName: 制造业排程规则
-              toolName: 换型提示
-        - label: 维护工单
-          style: standard
-          source: scheduleTask2
-          resourceField: machine_id
-          startField: planned_start_date
-          endField: planned_end_date
-          barFields:
-          - maintenance_work_order_id
-          popoverFields:
-          - planName
-          - status
-          color: static
-          tone: success
-          exclusive: true
-          adjust: adjust
-          snap: day
-          targetField: planned_date
-          doneWhen:
-          - field: status
-            op: eq
-            value: 已完成
-        daysBefore: 1
-        daysAfter: 8
-        tick: auto
-        timeZone: local
+        title: 制造操作
+        source: scheduleTask1
+        taskName: operation_name
+        resourceKey: planned_machine_id
+        start: planned_start_date
+        end: planned_end_date
+        statusField: status
+        finishedValue: 已完成
+        target: orderDue
+        lineSource: scheduleResource
+        lineKey: machine_id
+        lineName: machine_name
+        exclusive: true
+        useBaseDate: true
+        calendarSource: scheduleTask2
+        downtimeResource: machine_id
+        downtimeStart: planned_start_date
+        downtimeEnd: planned_end_date
+        downtimeName: maintenance_work_order_id
+        adjustOperation: adjust
+        planBill: production_order_id
+        predecessorKey: predecessor_operation_id
+        resourceRuleTools:
+        - name: 工单齐套
+          tool:
+            boxName: 制造业排程规则
+            toolName: 工单齐套
+          severity: hard
+        - name: 设备能力
+          tool:
+            boxName: 制造业排程规则
+            toolName: 设备能力
+          severity: hard
+        - name: 人员资质与班次
+          tool:
+            boxName: 制造业排程规则
+            toolName: 人员资质与班次
+          severity: hard
+        - name: 换型提示
+          tool:
+            boxName: 制造业排程规则
+            toolName: 换型提示
+          severity: soft
+    - id: maintenancePlan
+      type: x-openbkn.resourceSchedulingGantt
+      frame:
+        x: 0
+        y: 35
+        w: 12
+        h: 32
+      config:
+        title: 维护工单
+        source: scheduleTask2
+        taskName: maintenance_work_order_id
+        resourceKey: machine_id
+        start: planned_start_date
+        end: planned_end_date
+        statusField: status
+        finishedValue: 已完成
+        target: planned_date
+        lineSource: scheduleResource
+        lineKey: machine_id
+        lineName: machine_name
+        exclusive: true
+        useBaseDate: true
+        calendarSource: scheduleTask1
+        downtimeResource: planned_machine_id
+        downtimeStart: planned_start_date
+        downtimeEnd: planned_end_date
+        downtimeName: operation_id
+        adjustOperation: adjust
+        fixedResource: true
+        constraintStatus: status
+        evidence: planName
     - id: scheduleEdits
       type: scenarioBar
       frame:
-        x: 8
-        y: 3
-        w: 4
-        h: 28
+        x: 0
+        y: 67
+        w: 12
+        h: 10
       config:
         title: 方案改动
         style: assumptions
@@ -256,58 +262,6 @@ theme:
   radius: 8
   shadow: subtle
   density: comfortable
-scheduleModel:
-  result: self
-  tasks:
-  - objectType: manufacturing_operations
-    assignField: planned_machine_id
-    start: planned_start_date
-    end: planned_end_date
-    status: status
-    doneWhen:
-    - field: status
-      op: eq
-      value: 已完成
-    target:
-      path:
-      - manufacturing_operations_production_order_id_to_production_orders
-      field: due_date
-    predecessors:
-      path:
-      - manufacturing_operations_predecessor_operation_id_to_manufacturing_operations
-    modify:
-      action: manufacturing_industry_zh_cn_adjust_operation_schedule
-    rules:
-    - name: 工单齐套
-      tool:
-        boxName: 制造业排程规则
-        toolName: 工单齐套
-    - name: 设备能力
-      tool:
-        boxName: 制造业排程规则
-        toolName: 设备能力
-    - name: 人员资质与班次
-      tool:
-        boxName: 制造业排程规则
-        toolName: 人员资质与班次
-    - name: 换型提示
-      tool:
-        boxName: 制造业排程规则
-        toolName: 换型提示
-  - objectType: maintenance_work_orders
-    assignField: machine_id
-    start: planned_start_date
-    end: planned_end_date
-    status: status
-    doneWhen:
-    - field: status
-      op: eq
-      value: 已完成
-    target:
-      field: planned_date
-    modify:
-      action: manufacturing_industry_zh_cn_adjust_maintenance_work_order
-  resource:
-    objectType: production_machines
-    titleField: machine_name
-    groupField: work_center_id
+components:
+- type: x-openbkn.resourceSchedulingGantt
+  source: upload

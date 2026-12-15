@@ -501,8 +501,14 @@ def check_kit(f: Facts, tasks: list[Mapping[str, Any]], lang: str) -> list[dict[
     for task in tasks:
         key, op = str(task["key"]), f.task_op(task)
         why = not_applicable(f, op)
-        if why or op not in carriers:
-            out.append(result(key, None, WORDS[lang]["detail.na"].format(why=WORDS[lang][why or "na.not_first"])))
+        if not why and op not in carriers:
+            # The kit check belongs to the first open operation only.
+            # Return an explicit advisory, distinct from an unchecked task.
+            out.append({**result(key, None, WORDS[lang]["detail.na"].format(why=WORDS[lang]["na.not_first"])),
+                        "reason": "not_first"})
+            continue
+        if why:
+            out.append(result(key, None, WORDS[lang]["detail.na"].format(why=WORDS[lang][why])))
             continue
         order = carriers[op]
         item = runs[order]
