@@ -3,6 +3,7 @@ import csv
 import json
 import shutil
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -42,8 +43,12 @@ class MachineAppTest(unittest.TestCase):
                 self.assertTrue(plans[1]["fixedResource"])
                 self.assertEqual(sources[plans[0]["source"]]["follows"][0]["gapDays"], 1)
                 if shutil.which("node"):
-                    subprocess.run(["node", "--experimental-default-type=module", "--input-type=module", "-e", ENGINE],
-                                   cwd=types[KIND], input=json.dumps([plans, rows]), text=True, check=True)
+                    # Declare ESM for the test copy without changing the uploaded package.
+                    with tempfile.TemporaryDirectory() as tmp:
+                        module = shutil.copytree(types[KIND], Path(tmp) / "component")
+                        (module / "package.json").write_text('{"type":"module"}', encoding="utf-8")
+                        subprocess.run(["node", "--input-type=module", "-e", ENGINE],
+                                       cwd=module, input=json.dumps([plans, rows]), text=True, check=True)
 
 
 ENGINE = """
