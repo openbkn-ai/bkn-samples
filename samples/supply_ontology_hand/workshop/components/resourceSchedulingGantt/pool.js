@@ -21,7 +21,7 @@ export function poolFor(tasks, catalog, c, week) {
   function entry(id,row,title){
     if(!id||pool.has(id))throw Error("任务主键为空或重复，请检查任务对象");
     const progress=numeric(row[c.catalogProgress]);
-    const item={id,title:title||id,parts:[],done:progress===100,progress,
+    const item={id,title:title||id,parts:[],done:progress===100 || Boolean(!c.taskSource && c.statusField && c.finishedValue && str(row[c.statusField])===c.finishedValue),progress,
       effort:numeric(row[c.catalogEffort]),covered:numeric(row[c.catalogCovered])};
     pool.set(id,item);
     return item;

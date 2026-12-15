@@ -128,7 +128,14 @@ def rule(name: str, query: Callable[..., Any], *, call: Callable[..., Any] | Non
     tables = load(reader(query, call), ms.tables_for(name))
     if str(mode or "").strip() == "detail":
         return ms.detail(name, tables, task, scenario, language=LANGUAGE, locale=locale, query=detail_query)
-    return ms.check(name, tables, tasks, scenario, language=LANGUAGE, locale=locale)
+    answer = ms.check(name, tables, tasks, scenario, language=LANGUAGE, locale=locale)
+    # A later operation has no kit check of its own. Show why as an advisory
+    # without turning missing verdicts or unknown operations into passes.
+    if name == "work_order_kit":
+        for item in answer["results"]:
+            if item.pop("reason", None) == "not_first":
+                item.update({"pass": False, "severity": ms.SOFT})
+    return answer
 
 
 def typed(table: str, row: Mapping[str, Any]) -> dict[str, Any]:

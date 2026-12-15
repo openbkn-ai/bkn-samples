@@ -132,6 +132,7 @@ export class Board {
   pick(id, line, day) {
     const t = this.model.byId.get(id);
     if (!t||t.done) return;
+    if (this.host.settings.fixedResource && !t.create && line && line !== t.resource) return;
     if(this.scope){this.scope="";this.tab="all";this.open=false;}
     this.clear();
     const win = t.project?.trial_window;
@@ -146,7 +147,7 @@ export class Board {
       kind: "resourceCandidate",
       key: t.key,
       create: t.create,
-      resource: line ?? t.resource ?? "",
+      resource: this.host.settings.fixedResource && !t.create ? t.resource : line ?? t.resource ?? "",
       start: from == null ? "" : date(from),
       end: from != null && days != null ? date(from + days * DAY) : "",
     };
@@ -167,6 +168,12 @@ export class Board {
       endOf(d.end),
     );
     const c=this.host.settings,g=this.model.groups.get(d.resource);
+    const task=this.model.byId.get(this.id);
+    if(c.fixedResource && !task.create && task.resource!==d.resource) issues.push("只可在原资源调整日期");
+    if(c.predecessorKey && task.row[c.predecessorKey]){
+      const prev=this.model.tasks.find(x=>!x.create && x.key===String(task.row[c.predecessorKey]));
+      if(!prev?.knownTiming || prev.end>stamp(d.start)) issues.push("前序任务未结束或日期未知 · "+task.row[c.predecessorKey]);
+    }
     if(c.lineDailyCapacity && (c.dailyLoad||c.loadPercent)&&g&&d.start&&d.end){
       const a=stamp(d.start),b=endOf(d.end);
       if(b-a>3660*DAY)issues.push("试排范围过长，无法核对每日容量");
@@ -369,10 +376,11 @@ export class Board {
    <div class="tools"><strong>${t.create ? "首次排程" : "调整试排"} · ${h(label(t))}</strong><small>${h(t.bill || t.key)}　${h(t.name)}　${t.create ? "待排" : h(t.resource) + " " + fmt(t.start) + " — " + fmt(t.end == null ? null : t.end - 1)}</small>
     <button class="right" name="close">收起</button></div>
    ${!t.create && t.row[c.constraintStatus] ? "<small>原计划 · " + h(t.row[c.constraintStatus]) + " " + h(t.row[c.evidence]) + "</small>" : ""}
+   ${t.target!=null ? '<small class="'+(d.end>date(t.target)?"warn":"")+'">目标日期 '+h(date(t.target))+(d.end>date(t.target)?" · 预计超期":"")+'</small>' : ""}
    ${c.projectPage?'<small>试排仅在本页预览。加入方案后点击上方「计算」，再查看项目交期。</small>':''}
    ${compressed ? '<div class="warn">试排时长短于目标工期，需核实产能和实际生产周期。</div>' : ""}
    ${impact ? '<div class="note ' + (risk ? "warn" : "") + '">' + h(impact) + "</div>" : ""}
-   <div class="tools"><label>安排到<select name="resource"><option value="">选择资源</option>${options}</select></label>
+   <div class="tools"><label>安排到<select name="resource" ${c.fixedResource && !t.create ? "disabled" : ""}><option value="">选择资源</option>${options}</select></label>
    <label>计划开始<input name="start" type="date" value="${h(d.start)}"></label>
    <label>计划结束<input name="end" type="date" value="${h(d.end)}"></label>
    <button name="retry">重新检查</button>${this.host.runtime?.ask?'<button name="ask">问助手</button>':""}
@@ -384,7 +392,7 @@ export class Board {
    ${this.allowed()&&this.results?.some(x=>x.severity==="warn")?'<div class="warn">有业务提醒，可加入推演。请先核实以下条件，再决定是否执行。</div>':""}
    ${this.busy ? "正在检查…" : findings}${this.results && !this.results.length ? (c.resourceRuleTools?.length ? "<small>业务规则未返回结果</small>" : "<small>未配置业务规则，仅检查已接入的资源约束</small>") : ""}
    ${review(this.info(),this.model.groups,d,"本次调整后",this.baseline?.length?this.baseline:this.original?.impact||[])}
-   ${this.busy?"":comparison(compare(this.model.groups,t,d,c,this.info()||this.calendar,this.results,this.incomplete,this.compared),c)}
+   ${this.busy || (c.fixedResource && !t.create)?"":comparison(compare(this.model.groups,t,d,c,this.info()||this.calendar,this.results,this.incomplete,this.compared),c)}
    ${this.feedback ? '<div role="status">' + h(this.feedback) + "</div>" : ""}</div>`;
   }
   render() {
@@ -406,9 +414,10 @@ export class Board {
       catch(e){return host.empty(false,e.message)}
       this.signature=signature;
       this.clear();
-      if (this.link !== JSON.stringify([bill, product])) {
+      if (this.link !== JSON.stringify([bill, product]) || (c.useBaseDate && this.baseDate!==data.asOf)) {
+        this.baseDate=data.asOf;
         this.link = JSON.stringify([bill, product]);
-        this.tab = bill ? "link" : "todo";this.scope="";this.open=undefined;
+        this.tab = bill ? "link" : c.useBaseDate ? "all" : "todo";this.scope="";this.open=undefined;
         this.search = "";
         this.first = null;
       }
@@ -454,7 +463,7 @@ export class Board {
     if (this.first == null)
       this.first =
         Math.floor(
-          (stamp(firstRelated?.project?.trial_window?.start) ??
+          ((c.useBaseDate ? stamp(data.asOf) : null) ?? stamp(firstRelated?.project?.trial_window?.start) ??
             firstRelated?.start ??
             firstRelated?.target ??
             stamp(data.asOf) ??

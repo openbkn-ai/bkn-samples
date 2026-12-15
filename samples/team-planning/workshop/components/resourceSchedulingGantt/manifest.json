@@ -1,7 +1,7 @@
 {
   "type": "x-openbkn.resourceSchedulingGantt",
   "kind": "component",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "workshopApi": 1,
   "element": "openbkn-resource-scheduling-gantt",
   "entry": "index.js",
@@ -625,6 +625,57 @@
       "requestEvent": {
         "type": "string",
         "title": "首次分配申请事件（通用资源排产向导选择）",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "exclusive": {
+        "type": "boolean",
+        "title": "每项任务独占资源",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "fixedResource": {
+        "type": "boolean",
+        "title": "已排任务只允许调整日期",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "useBaseDate": {
+        "type": "boolean",
+        "title": "按基准日期打开时间轴",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "statusField": {
+        "type": "string",
+        "title": "任务状态",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "string"
+          ]
+        }
+      },
+      "predecessorKey": {
+        "type": "string",
+        "title": "前序任务编号",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "string"
+          ]
+        }
+      },
+      "finishedValue": {
+        "type": "string",
+        "title": "已完成状态值",
+        "maxLength": 120,
         "x-workshop": {
           "tab": "data"
         }

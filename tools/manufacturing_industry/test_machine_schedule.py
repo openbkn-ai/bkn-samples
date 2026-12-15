@@ -265,6 +265,14 @@ class RuntimeTest(Base):
             return {"datas": rows[offset:offset + limit], "total_count": len(rows)}
         return query
 
+    def test_kit_advisory_only_for_later_steps(self):
+        rt = self.m["schedule_runtime"]
+        rt.KN_ID, rt.LANGUAGE = KN[self.lang], self.lang
+        results = by_key(rt.rule("work_order_kit", self.query(),
+                                 tasks=[{"key": "OP-2703-04-20"}, {"key": "OP-404"}]))
+        self.assertEqual(results["OP-2703-04-20"]["severity"], "soft")
+        self.assertIsNone(results["OP-404"]["pass"])
+
     def test_rule_reads_every_page_and_answers(self):
         rt = self.m["schedule_runtime"]
         rt.KN_ID, rt.LANGUAGE, rt.PAGE_SIZE = KN[self.lang], self.lang, 50
@@ -396,6 +404,12 @@ class RuntimeTest(Base):
         self.assertEqual((doc["_id"], doc["planned_machine_id"], doc["sequence_number"], doc["standard_duration_days"]),
                          ("OP-2703-09-10", "MACH-MILL-02", 10, 2))
         self.assertEqual(out["operation"]["planned_end_date"], "2027-03-16")
+        maintenance = rt.adjust_maintenance(self.query(), call, {"maintenance_work_order_id": "MWO-042",
+                                                                 "planned_end_date": "2027-03-14"})
+        updated = maintenance["maintenance_work_order"]
+        self.assertEqual(updated["machine_id"], "MACH-MILL-04")
+        self.assertEqual(updated["planned_date"], "2027-03-10")
+        self.assertEqual(sent[-1][1]["entries"][0]["planned_end_date"], "2027-03-14")
         with self.assertRaises(ValueError):
             rt.adjust_maintenance(self.query(), lambda *a, **k: {"entries": [{"status": 500}]} if k.get("method") == "PUT" else
                                   {"data_source": {"type": "resource", "id": "ds-2"}},

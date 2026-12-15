@@ -117,6 +117,43 @@ sources:
     otherwise:
       value: 未完成
       tone: info
+  - name: deliveryStatus
+    label: 交付状态
+    kind: classify
+    cases:
+    - when:
+      - field: closestatus_title
+        op: eq
+        value: 已关闭
+      value: 已关闭
+      tone: neutral
+    - when:
+      - field: planned
+        op: eq
+        value: 待排
+      value: 待排
+      tone: warning
+    - when:
+      - field: planKit
+        op: eq
+        value: 齐套
+      value: 齐套
+      tone: success
+    - when:
+      - field: planKit
+        op: eq
+        value: 缺料
+      value: 缺料
+      tone: warning
+    - when:
+      - field: planKit
+        op: eq
+        value: 齐套（待下单）
+      value: 齐套（待下单）
+      tone: warning
+    otherwise:
+      value: 齐套待核实
+      tone: neutral
   operations:
   - id: create
     label: 新建计划
@@ -270,6 +307,13 @@ variables:
   label: 基准日期
   kind: asOf
   default: '2027-02-16'
+- kind: value
+  name: activeBill
+  label: 当前预测单
+  default: YCD2026100200000061
+- kind: value
+  name: activeItem
+  label: 聚焦产品
 pages:
 - id: scheduleDemand
   title: 产品需求预测单视角
@@ -281,6 +325,7 @@ pages:
     sideWidth: 300
     asideWidth: 0
     gap: normal
+    grid: fine
   regions:
     cells:
     - id: scheduleBar
@@ -288,73 +333,57 @@ pages:
       frame:
         x: 0
         y: 0
-        w: 7
-        h: 3
+        w: 24
+        h: 4
       config:
         title: 方案
         style: compact
-    - id: scheduleAsOf
-      type: asOfSlider
-      frame:
-        x: 7
-        y: 0
-        w: 5
-        h: 3
-      config:
-        title: 基准日期
-        source: scheduleTask1
-        rangeField: startdate
-        step: day
-        writes: asOf
-    - id: scheduleGantt
-      type: scheduleGantt
+    - id: demandScope
+      type: x-openbkn.demandScope
       frame:
         x: 0
-        y: 3
-        w: 12
-        h: 16
+        y: 4
+        w: 6
+        h: 30
       config:
-        title: 产品需求预测单（只读）
+        title: 需求范围
         source: scheduleTask1
-        titleField: material_name
-        groupField: billno
-        layers:
-        - label: 计划
-          style: standard
-          source: scheduleTask1
-          resourceField: $key
-          startField: planStart
-          endField: planEnd
-          barFields:
-          - planKit
-          - planLine
-          popoverFields:
-          - planned
-          - planKit
-          - planLine
-          - planResource
-          - planStart
-          - planEnd
-          - planCount
-          color: static
-          tone: success
-          targetField: startdate
-          doneWhen:
-          - field: closestatus_title
-            op: eq
-            value: 已关闭
-        - label: 目标
-          style: event
-          source: scheduleTask1
-          resourceField: $key
-          startField: startdate
-          color: static
-          tone: danger
-        tray: count
-        daysBefore: 7
-        daysAfter: 28
-        tick: auto
-        timeZone: local
+        navigator: true
+        groupLabel: 预测单
+        itemLabel: 产品
+        bill: billno
+        product: material_number
+        name: material_name
+        due: startdate
+        qty: qty
+        billOutput: activeBill
+        productOutput: activeItem
+    - id: deliveryPlan
+      type: x-openbkn.programSchedulingGantt
+      frame:
+        x: 6
+        y: 4
+        w: 18
+        h: 30
+      config:
+        title: 产品交期与计划齐套状态
+        source: scheduleTask1
+        taskName: material_name
+        taskCode: material_number
+        taskKey: id
+        scopeKey: billno
+        scopeBill: activeBill
+        scopeProduct: activeItem
+        productCode: material_number
+        start: planStart
+        end: planEnd
+        target: startdate
+        status: deliveryStatus
+        readyValues: 齐套
+        riskValues: 缺料,齐套（待下单）
+        evidence: planLine
+        reason: planned
+  linking: manual
 - id: scheduleResources
   title: 产线视角
   icon: calendar
@@ -390,84 +419,71 @@ pages:
         rangeField: startdate
         step: day
         writes: asOf
-    - id: scheduleGantt
-      type: scheduleGantt
+    - id: productionPlan
+      type: x-openbkn.resourceSchedulingGantt
       frame:
         x: 0
         y: 3
         w: 12
-        h: 16
+        h: 30
       config:
         title: 排程（按产线）
-        source: scheduleResource
-        titleField: line_name
-        parentField: parent_code
-        capacityField: max_parallel
-        layers:
-        - label: 齐套排产计划
-          style: standard
-          source: schedulePlanActive
-          resourceField: line_code
-          startField: planned_start
-          endField: planned_finish
-          barFields:
-          - productName
-          - bill_no
-          popoverFields:
-          - planScope
-          - product_code
-          - plan_status
-          - kit_status
-          - kit_date
-          - key_material
-          - shortage_note
-          - planner
-          - source_scenario
-          color: static
-          tone: info
-          exclusive: true
-          adjust: adjust
-          snap: day
-          create:
-          - source: scheduleUnplanned
-            operation: create
-            days: 5
-            fields:
-            - billno
-            - qty
-            - startdate
-          ruleTools:
-          - name: 产线可生产
-            tool:
-              boxName: 供应链原生计算函数
-              toolName: 产线可生产
-          - name: 齐套检查
-            tool:
-              boxName: 供应链原生计算函数
-              toolName: 齐套检查
-        - label: 停线窗口
-          style: background
-          source: scheduleCalendar1
-          resourceField: resource_code
-          startField: start_time
-          endField: end_time
-          color: static
-          tone: neutral
-          blocks: true
-        daysBefore: 7
-        daysAfter: 28
-        tick: auto
-        timeZone: local
+        source: schedulePlanActive
+        resourceKey: line_code
+        taskName: plan_id
+        start: planned_start
+        end: planned_finish
+        planBill: bill_no
+        planProduct: product_code
+        planQuantity: quantity
+        constraintStatus: kit_status
+        evidence: shortage_note
+        lineSource: scheduleResource
+        lineKey: line_code
+        lineName: line_name
+        lineKind: line_kind
+        groupValue: 工厂
+        lineCapacity: max_parallel
+        lineParent: parent_code
+        calendarSource: scheduleCalendar1
+        downtimeResource: resource_code
+        downtimeStart: start_time
+        downtimeEnd: end_time
+        downtimeName: reason
+        backlogSource: scheduleUnplanned
+        demandBill: billno
+        demandProduct: material_number
+        demandName: material_name
+        demandTarget: startdate
+        demandQuantity: qty
+        matchDemand: true
+        adjustOperation: adjust
+        createOperation: create
+        useBaseDate: true
+        resourceRuleTools:
+        - name: 产线可生产
+          tool:
+            boxName: 供应链原生计算函数
+            toolName: 产线可生产
+          severity: hard
+        - name: 齐套检查
+          tool:
+            boxName: 供应链原生计算函数
+            toolName: 齐套检查
+          severity: hard
+        linkBill: activeBill
+        linkProduct: activeItem
     - id: scheduleEdits
       type: scenarioBar
       frame:
         x: 0
-        y: 19
+        y: 33
         w: 12
-        h: 6
+        h: 10
       config:
         title: 方案改动
         style: assumptions
+  linking: manual
 theme:
   name: default
   mode: light
@@ -496,72 +512,10 @@ theme:
   radius: 8
   shadow: subtle
   density: comfortable
-scheduleModel:
-  result: record
-  tasks:
-  - objectType: supply_ontology_hand_forecast
-    status: closestatus_title
-    doneWhen:
-    - field: closestatus_title
-      op: eq
-      value: 已关闭
-    groupField: billno
-    target:
-      field: startdate
-    rules:
-    - name: 产线可生产
-      tool:
-        boxName: 供应链原生计算函数
-        toolName: 产线可生产
-    - name: 齐套检查
-      tool:
-        boxName: 供应链原生计算函数
-        toolName: 齐套检查
-  resource:
-    objectType: supply_ontology_hand_line
-    titleField: line_name
-    parentField: parent_code
-    capacityField: max_parallel
-  calendars:
-  - objectType: supply_ontology_hand_stoppage
-    resourceField: resource_code
-    start: start_time
-    end: end_time
-    inherit: true
-  record:
-    objectType: supply_ontology_hand_kitplan
-    match:
-    - from: bill_no
-      to: billno
-    - from: product_code
-      to: material_number
-    resourceField: line_code
-    start: planned_start
-    end: planned_finish
-    status: plan_status
-    days: 5
-    active:
-    - field: plan_status
-      op: ne
-      value: 已取消
-    create:
-      action: supply_ontology_hand_kitplan_create
-      params:
-        plan_status:
-          from: const
-          value: 已排
-        source_scenario:
-          from: context
-          name: scenario
-        planner:
-          from: context
-          name: user
-    modify:
-      action: supply_ontology_hand_kitplan_adjust
-      params:
-        source_scenario:
-          from: context
-          name: scenario
-        planner:
-          from: context
-          name: user
+components:
+- type: x-openbkn.demandScope
+  source: upload
+- type: x-openbkn.programSchedulingGantt
+  source: upload
+- type: x-openbkn.resourceSchedulingGantt
+  source: upload

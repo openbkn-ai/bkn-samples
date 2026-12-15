@@ -109,7 +109,7 @@ export function scheduleModel(data, c) {
   for (const line of lines) {
     const id = str(line[c.lineKey]);
     if (!id) continue;
-    const cap = Number(line[c.lineCapacity]);
+    const cap = c.exclusive ? 1 : Number(line[c.lineCapacity]);
     groups.set(id, {
       id,
       record:line,name: line[c.lineName] || id,
