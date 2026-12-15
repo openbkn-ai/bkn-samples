@@ -1,0 +1,50 @@
+{
+  "id": "db3a7343-f34c-5c3c-9b06-215317aace5d",
+  "version": 1,
+  "code": "tp_risk",
+  "name": "风险任务数",
+  "description": "风险任务数，按基线任务等权统计",
+  "owner_object_type_id": "tp_task",
+  "metric_type": "atomic",
+  "result_semantics": {
+    "statistical_grain": {
+      "group_by_dimensions": []
+    },
+    "value": {
+      "physical_type": "int64",
+      "semantic_type": "measure"
+    },
+    "no_data_policy": "zero",
+    "partial_data_policy": "reject"
+  },
+  "specification": {
+    "kind": "atomic",
+    "measure": {
+      "expression": {
+        "node_type": "property",
+        "property_ref": {
+          "object_type_id": "tp_task",
+          "property_name": "risky"
+        }
+      },
+      "aggregation": "sum"
+    }
+  },
+  "query_capabilities": {
+    "analysis_dimensions": [
+      {
+        "object_type_id": "tp_task",
+        "property_name": "project_id"
+      }
+    ],
+    "time_dimensions": []
+  },
+  "lifecycle": {
+    "status": "draft",
+    "ontology_version": "current",
+    "expression_language_version": "1.0",
+    "function_registry_version": "1.0",
+    "aggregation_registry_version": "1.0",
+    "unit_registry_version": "1.0"
+  }
+}

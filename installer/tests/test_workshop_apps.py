@@ -540,3 +540,16 @@ class MetricRefTest(unittest.TestCase):
             for path in workshop_apps.files(sample_dir):
                 for where, ref in workshop_apps.metric_refs(yaml.safe_load(path.read_text(encoding="utf-8"))):
                     self.assertIn(ref["id"], ids, f"{path}: {where}")
+
+class SchedulingReferences(unittest.TestCase):
+    def test_rebind_rules_and_tree(self):
+        spec = {"app": {"name": "plan"}, "pages": [{"config": {
+            "programRuleTools": [rule("project")], "resourceRuleTools": [rule("resource")]}}],
+            "sources": [{"model": {"tool": {"boxName": "Supply functions", "name": "tree", "tool": "old"}}}]}
+        catalog = {("Supply functions", name): ("new", name) for name in ("project","resource","tree")}
+        bound = workshop_apps.resolve(spec, catalog)
+        self.assertEqual([r["tool"] for _, r in workshop_apps.rule_refs(bound)], ["project","resource","tree"])
+        self.assertEqual(spec["sources"][0]["model"]["tool"]["tool"], "old")
+        del catalog[("Supply functions", "tree")]
+        with self.assertRaises(workshop_apps.AppError):
+            workshop_apps.resolve(spec,catalog)

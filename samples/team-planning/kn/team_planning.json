@@ -1,0 +1,1051 @@
+{
+  "id": "team_planning",
+  "name": "项目交付知识网络",
+  "branch": "main",
+  "tags": [
+    "bkn-samples"
+  ],
+  "comment": "从岗位、技能、人员日历事件和任务分配推演十二个项目的交付风险。",
+  "object_types": [
+    {
+      "id": "tp_dept",
+      "name": "部门",
+      "data_properties": [
+        {
+          "name": "dept_id",
+          "display_name": "部门编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "dept_id",
+            "display_name": "dept_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "dept_name",
+          "display_name": "部门名称",
+          "type": "string",
+          "mapped_field": {
+            "name": "dept_name",
+            "display_name": "dept_name",
+            "type": "string"
+          }
+        }
+      ],
+      "primary_keys": [
+        "dept_id"
+      ],
+      "display_key": "dept_name"
+    },
+    {
+      "id": "tp_role",
+      "name": "岗位",
+      "data_properties": [
+        {
+          "name": "role_id",
+          "display_name": "岗位编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "role_id",
+            "display_name": "role_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "role_name",
+          "display_name": "岗位名称",
+          "type": "string",
+          "mapped_field": {
+            "name": "role_name",
+            "display_name": "role_name",
+            "type": "string"
+          }
+        }
+      ],
+      "primary_keys": [
+        "role_id"
+      ],
+      "display_key": "role_name"
+    },
+    {
+      "id": "tp_kind",
+      "name": "任务类型",
+      "data_properties": [
+        {
+          "name": "kind_id",
+          "display_name": "类型编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "kind_id",
+            "display_name": "kind_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "kind_name",
+          "display_name": "类型名称",
+          "type": "string",
+          "mapped_field": {
+            "name": "kind_name",
+            "display_name": "kind_name",
+            "type": "string"
+          }
+        }
+      ],
+      "primary_keys": [
+        "kind_id"
+      ],
+      "display_key": "kind_name"
+    },
+    {
+      "id": "tp_skill",
+      "name": "专业技能",
+      "data_properties": [
+        {
+          "name": "skill_id",
+          "display_name": "技能编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "skill_id",
+            "display_name": "skill_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "skill_name",
+          "display_name": "技能名称",
+          "type": "string",
+          "mapped_field": {
+            "name": "skill_name",
+            "display_name": "skill_name",
+            "type": "string"
+          }
+        }
+      ],
+      "primary_keys": [
+        "skill_id"
+      ],
+      "display_key": "skill_name"
+    },
+    {
+      "id": "tp_ability",
+      "name": "岗位任务资格",
+      "data_properties": [
+        {
+          "name": "ability_id",
+          "display_name": "资格编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "ability_id",
+            "display_name": "ability_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "role_id",
+          "display_name": "岗位编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "role_id",
+            "display_name": "role_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "kind_id",
+          "display_name": "类型编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "kind_id",
+            "display_name": "kind_id",
+            "type": "string"
+          }
+        }
+      ],
+      "primary_keys": [
+        "ability_id"
+      ],
+      "display_key": "ability_id"
+    },
+    {
+      "id": "tp_member",
+      "name": "项目成员",
+      "data_properties": [
+        {
+          "name": "member_id",
+          "display_name": "成员编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "member_id",
+            "display_name": "member_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "member_name",
+          "display_name": "成员姓名",
+          "type": "string",
+          "mapped_field": {
+            "name": "member_name",
+            "display_name": "member_name",
+            "type": "string"
+          }
+        },
+        {
+          "name": "role_id",
+          "display_name": "岗位编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "role_id",
+            "display_name": "role_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "dept_id",
+          "display_name": "部门编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "dept_id",
+            "display_name": "dept_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "grade",
+          "display_name": "职级",
+          "type": "string",
+          "mapped_field": {
+            "name": "grade",
+            "display_name": "grade",
+            "type": "string"
+          }
+        },
+        {
+          "name": "work_hours",
+          "display_name": "日标准工时",
+          "type": "integer",
+          "mapped_field": {
+            "name": "work_hours",
+            "display_name": "work_hours",
+            "type": "integer"
+          }
+        },
+        {
+          "name": "slots",
+          "display_name": "并行任务上限",
+          "type": "integer",
+          "mapped_field": {
+            "name": "slots",
+            "display_name": "slots",
+            "type": "integer"
+          }
+        },
+        {
+          "name": "label",
+          "display_name": "姓名与岗位",
+          "type": "string",
+          "mapped_field": {
+            "name": "label",
+            "display_name": "label",
+            "type": "string"
+          }
+        }
+      ],
+      "primary_keys": [
+        "member_id"
+      ],
+      "display_key": "member_name"
+    },
+    {
+      "id": "tp_expert",
+      "name": "人员技能",
+      "data_properties": [
+        {
+          "name": "entry_id",
+          "display_name": "记录编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "entry_id",
+            "display_name": "entry_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "member_id",
+          "display_name": "成员编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "member_id",
+            "display_name": "member_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "skill_id",
+          "display_name": "技能编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "skill_id",
+            "display_name": "skill_id",
+            "type": "string"
+          }
+        }
+      ],
+      "primary_keys": [
+        "entry_id"
+      ],
+      "display_key": "entry_id"
+    },
+    {
+      "id": "tp_project",
+      "name": "交付项目",
+      "data_properties": [
+        {
+          "name": "project_id",
+          "display_name": "项目编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "project_id",
+            "display_name": "project_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "project_name",
+          "display_name": "项目名称",
+          "type": "string",
+          "mapped_field": {
+            "name": "project_name",
+            "display_name": "project_name",
+            "type": "string"
+          }
+        },
+        {
+          "name": "kickoff",
+          "display_name": "项目启动",
+          "type": "date",
+          "mapped_field": {
+            "name": "kickoff",
+            "display_name": "kickoff",
+            "type": "date"
+          }
+        },
+        {
+          "name": "deadline",
+          "display_name": "承诺交期",
+          "type": "date",
+          "mapped_field": {
+            "name": "deadline",
+            "display_name": "deadline",
+            "type": "date"
+          }
+        },
+        {
+          "name": "manager_id",
+          "display_name": "项目经理编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "manager_id",
+            "display_name": "manager_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "priority",
+          "display_name": "优先级",
+          "type": "integer",
+          "mapped_field": {
+            "name": "priority",
+            "display_name": "priority",
+            "type": "integer"
+          }
+        }
+      ],
+      "primary_keys": [
+        "project_id"
+      ],
+      "display_key": "project_name"
+    },
+    {
+      "id": "tp_task",
+      "name": "交付任务",
+      "data_properties": [
+        {
+          "name": "task_id",
+          "display_name": "任务编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "task_id",
+            "display_name": "task_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "task_name",
+          "display_name": "任务名称",
+          "type": "string",
+          "mapped_field": {
+            "name": "task_name",
+            "display_name": "task_name",
+            "type": "string"
+          }
+        },
+        {
+          "name": "project_id",
+          "display_name": "项目编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "project_id",
+            "display_name": "project_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "starts",
+          "display_name": "计划开始",
+          "type": "date",
+          "mapped_field": {
+            "name": "starts",
+            "display_name": "starts",
+            "type": "date"
+          }
+        },
+        {
+          "name": "finishes",
+          "display_name": "计划结束",
+          "type": "date",
+          "mapped_field": {
+            "name": "finishes",
+            "display_name": "finishes",
+            "type": "date"
+          }
+        },
+        {
+          "name": "duration",
+          "display_name": "工作日",
+          "type": "integer",
+          "mapped_field": {
+            "name": "duration",
+            "display_name": "duration",
+            "type": "integer"
+          }
+        },
+        {
+          "name": "kind_id",
+          "display_name": "类型编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "kind_id",
+            "display_name": "kind_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "skill_id",
+          "display_name": "要求技能编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "skill_id",
+            "display_name": "skill_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "effort",
+          "display_name": "工作量人时",
+          "type": "integer",
+          "mapped_field": {
+            "name": "effort",
+            "display_name": "effort",
+            "type": "integer"
+          }
+        },
+        {
+          "name": "deps",
+          "display_name": "全部前置编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "deps",
+            "display_name": "deps",
+            "type": "string"
+          }
+        },
+        {
+          "name": "progress",
+          "display_name": "完成率",
+          "type": "integer",
+          "mapped_field": {
+            "name": "progress",
+            "display_name": "progress",
+            "type": "integer"
+          }
+        },
+        {
+          "name": "state",
+          "display_name": "任务状态",
+          "type": "string",
+          "mapped_field": {
+            "name": "state",
+            "display_name": "state",
+            "type": "string"
+          }
+        },
+        {
+          "name": "reason",
+          "display_name": "风险原因",
+          "type": "string",
+          "mapped_field": {
+            "name": "reason",
+            "display_name": "reason",
+            "type": "string"
+          }
+        },
+        {
+          "name": "impact",
+          "display_name": "项目影响",
+          "type": "string",
+          "mapped_field": {
+            "name": "impact",
+            "display_name": "impact",
+            "type": "string"
+          }
+        },
+        {
+          "name": "risky",
+          "display_name": "风险标记",
+          "type": "integer",
+          "mapped_field": {
+            "name": "risky",
+            "display_name": "risky",
+            "type": "integer"
+          }
+        }
+      ],
+      "primary_keys": [
+        "task_id"
+      ],
+      "display_key": "task_name"
+    },
+    {
+      "id": "tp_assignment",
+      "name": "任务分配",
+      "data_properties": [
+        {
+          "name": "assignment_id",
+          "display_name": "分配编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "assignment_id",
+            "display_name": "assignment_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "assignment_name",
+          "display_name": "分配名称",
+          "type": "string",
+          "mapped_field": {
+            "name": "assignment_name",
+            "display_name": "assignment_name",
+            "type": "string"
+          }
+        },
+        {
+          "name": "task_id",
+          "display_name": "任务编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "task_id",
+            "display_name": "task_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "member_id",
+          "display_name": "成员编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "member_id",
+            "display_name": "member_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "starts",
+          "display_name": "分配开始",
+          "type": "date",
+          "mapped_field": {
+            "name": "starts",
+            "display_name": "starts",
+            "type": "date"
+          }
+        },
+        {
+          "name": "finishes",
+          "display_name": "分配结束",
+          "type": "date",
+          "mapped_field": {
+            "name": "finishes",
+            "display_name": "finishes",
+            "type": "date"
+          }
+        },
+        {
+          "name": "hours",
+          "display_name": "每日分配工时",
+          "type": "integer",
+          "mapped_field": {
+            "name": "hours",
+            "display_name": "hours",
+            "type": "integer"
+          }
+        },
+        {
+          "name": "percent",
+          "display_name": "投入百分比",
+          "type": "integer",
+          "mapped_field": {
+            "name": "percent",
+            "display_name": "percent",
+            "type": "integer"
+          }
+        }
+      ],
+      "primary_keys": [
+        "assignment_id"
+      ],
+      "display_key": "assignment_name"
+    },
+    {
+      "id": "tp_edge",
+      "name": "前置依赖",
+      "data_properties": [
+        {
+          "name": "edge_id",
+          "display_name": "依赖编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "edge_id",
+            "display_name": "edge_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "before_id",
+          "display_name": "前置任务编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "before_id",
+            "display_name": "before_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "after_id",
+          "display_name": "后续任务编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "after_id",
+            "display_name": "after_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "kind",
+          "display_name": "依赖类型",
+          "type": "string",
+          "mapped_field": {
+            "name": "kind",
+            "display_name": "kind",
+            "type": "string"
+          }
+        }
+      ],
+      "primary_keys": [
+        "edge_id"
+      ],
+      "display_key": "edge_id"
+    },
+    {
+      "id": "tp_event",
+      "name": "人员日历事件",
+      "data_properties": [
+        {
+          "name": "event_id",
+          "display_name": "事件编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "event_id",
+            "display_name": "event_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "source_system",
+          "display_name": "来源系统",
+          "type": "string",
+          "mapped_field": {
+            "name": "source_system",
+            "display_name": "source_system",
+            "type": "string"
+          }
+        },
+        {
+          "name": "doc",
+          "display_name": "来源单号",
+          "type": "string",
+          "mapped_field": {
+            "name": "doc",
+            "display_name": "doc",
+            "type": "string"
+          }
+        },
+        {
+          "name": "revision",
+          "display_name": "修订号",
+          "type": "integer",
+          "mapped_field": {
+            "name": "revision",
+            "display_name": "revision",
+            "type": "integer"
+          }
+        },
+        {
+          "name": "occurred_at",
+          "display_name": "事件发生时间",
+          "type": "datetime",
+          "mapped_field": {
+            "name": "occurred_at",
+            "display_name": "occurred_at",
+            "type": "datetime"
+          },
+          "semantic": "event_time",
+          "required": true
+        },
+        {
+          "name": "action_name",
+          "display_name": "变更动作",
+          "type": "string",
+          "mapped_field": {
+            "name": "action_name",
+            "display_name": "action_name",
+            "type": "string"
+          }
+        },
+        {
+          "name": "member_id",
+          "display_name": "成员编号",
+          "type": "string",
+          "mapped_field": {
+            "name": "member_id",
+            "display_name": "member_id",
+            "type": "string"
+          }
+        },
+        {
+          "name": "reason",
+          "display_name": "事件原因",
+          "type": "string",
+          "mapped_field": {
+            "name": "reason",
+            "display_name": "reason",
+            "type": "string"
+          }
+        },
+        {
+          "name": "starts",
+          "display_name": "生效开始",
+          "type": "date",
+          "mapped_field": {
+            "name": "starts",
+            "display_name": "starts",
+            "type": "date"
+          }
+        },
+        {
+          "name": "finishes",
+          "display_name": "生效结束",
+          "type": "date",
+          "mapped_field": {
+            "name": "finishes",
+            "display_name": "finishes",
+            "type": "date"
+          }
+        },
+        {
+          "name": "hours",
+          "display_name": "每日占用工时",
+          "type": "integer",
+          "mapped_field": {
+            "name": "hours",
+            "display_name": "hours",
+            "type": "integer"
+          }
+        }
+      ],
+      "primary_keys": [
+        "event_id"
+      ],
+      "display_key": "event_id"
+    }
+  ],
+  "relation_types": [
+    {
+      "id": "tp_task_project",
+      "name": "所属项目",
+      "source_object_type_id": "tp_task",
+      "target_object_type_id": "tp_project",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "project_id"
+          },
+          "target_property": {
+            "name": "project_id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tp_manager",
+      "name": "项目经理",
+      "source_object_type_id": "tp_project",
+      "target_object_type_id": "tp_member",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "manager_id"
+          },
+          "target_property": {
+            "name": "member_id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tp_dept",
+      "name": "所在部门",
+      "source_object_type_id": "tp_member",
+      "target_object_type_id": "tp_dept",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "dept_id"
+          },
+          "target_property": {
+            "name": "dept_id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tp_role",
+      "name": "担任岗位",
+      "source_object_type_id": "tp_member",
+      "target_object_type_id": "tp_role",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "role_id"
+          },
+          "target_property": {
+            "name": "role_id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tp_job",
+      "name": "岗位资格",
+      "source_object_type_id": "tp_ability",
+      "target_object_type_id": "tp_role",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "role_id"
+          },
+          "target_property": {
+            "name": "role_id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tp_allowed",
+      "name": "可承担类型",
+      "source_object_type_id": "tp_ability",
+      "target_object_type_id": "tp_kind",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "kind_id"
+          },
+          "target_property": {
+            "name": "kind_id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tp_type",
+      "name": "任务分类",
+      "source_object_type_id": "tp_task",
+      "target_object_type_id": "tp_kind",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "kind_id"
+          },
+          "target_property": {
+            "name": "kind_id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tp_required",
+      "name": "要求技能",
+      "source_object_type_id": "tp_task",
+      "target_object_type_id": "tp_skill",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "skill_id"
+          },
+          "target_property": {
+            "name": "skill_id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tp_person",
+      "name": "技能持有人",
+      "source_object_type_id": "tp_expert",
+      "target_object_type_id": "tp_member",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "member_id"
+          },
+          "target_property": {
+            "name": "member_id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tp_skill",
+      "name": "掌握技能",
+      "source_object_type_id": "tp_expert",
+      "target_object_type_id": "tp_skill",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "skill_id"
+          },
+          "target_property": {
+            "name": "skill_id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tp_assigned",
+      "name": "对应任务",
+      "source_object_type_id": "tp_assignment",
+      "target_object_type_id": "tp_task",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "task_id"
+          },
+          "target_property": {
+            "name": "task_id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tp_resource",
+      "name": "分配给",
+      "source_object_type_id": "tp_assignment",
+      "target_object_type_id": "tp_member",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "member_id"
+          },
+          "target_property": {
+            "name": "member_id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tp_who",
+      "name": "事件涉及成员",
+      "source_object_type_id": "tp_event",
+      "target_object_type_id": "tp_member",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "member_id"
+          },
+          "target_property": {
+            "name": "member_id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tp_pred",
+      "name": "前置任务",
+      "source_object_type_id": "tp_edge",
+      "target_object_type_id": "tp_task",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "before_id"
+          },
+          "target_property": {
+            "name": "task_id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tp_succ",
+      "name": "后续任务",
+      "source_object_type_id": "tp_edge",
+      "target_object_type_id": "tp_task",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "after_id"
+          },
+          "target_property": {
+            "name": "task_id"
+          }
+        }
+      ]
+    }
+  ],
+  "action_types": []
+}

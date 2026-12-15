@@ -331,7 +331,7 @@ pages:
             tagField: customer_name
             limit: 10
             interactions:
-              - on: rule
+              - 'on': rule
                 label: 整批发告警邮件
                 do:
                   - kind: act
@@ -348,7 +348,7 @@ pages:
                         from: input
                         label: 备注（可不填）
                     confirm: 将给 {count} 个对象发送「销售订单逾期欠货」告警邮件
-              - on: object
+              - 'on': object
                 label: 发告警邮件
                 do:
                   - kind: act
@@ -395,7 +395,7 @@ pages:
             tagField: supplier_name
             limit: 10
             interactions:
-              - on: rule
+              - 'on': rule
                 label: 整批发告警邮件
                 do:
                   - kind: act
@@ -412,7 +412,7 @@ pages:
                         from: input
                         label: 备注（可不填）
                     confirm: 将给 {count} 个对象发送「采购订单逾期未入库」告警邮件
-              - on: object
+              - 'on': object
                 label: 发告警邮件
                 do:
                   - kind: act
@@ -453,7 +453,7 @@ pages:
             tagField: warehouse
             limit: 10
             interactions:
-              - on: rule
+              - 'on': rule
                 label: 整批发告警邮件
                 do:
                   - kind: act
@@ -470,7 +470,7 @@ pages:
                         from: input
                         label: 备注（可不填）
                     confirm: 将给 {count} 个对象发送「不良库存」告警邮件
-              - on: object
+              - 'on': object
                 label: 发告警邮件
                 do:
                   - kind: act
@@ -1276,7 +1276,7 @@ pages:
             writes: rippleSupplier
             filters: []
             interactions:
-              - on: row
+              - 'on': row
                 label: 延期推演
                 do:
                   - kind: simulate

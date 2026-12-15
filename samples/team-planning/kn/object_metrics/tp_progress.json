@@ -1,0 +1,53 @@
+{
+  "id": "fcd6f5fd-1564-50ff-bb00-3974e9f97a40",
+  "version": 1,
+  "code": "tp_progress",
+  "name": "任务平均完成率",
+  "description": "任务平均完成率，按基线任务等权统计",
+  "owner_object_type_id": "tp_task",
+  "metric_type": "atomic",
+  "result_semantics": {
+    "statistical_grain": {
+      "group_by_dimensions": []
+    },
+    "value": {
+      "physical_type": "decimal",
+      "semantic_type": "measure",
+      "precision": 18,
+      "scale": 2,
+      "rounding_mode": "half_up"
+    },
+    "no_data_policy": "zero",
+    "partial_data_policy": "reject"
+  },
+  "specification": {
+    "kind": "atomic",
+    "measure": {
+      "expression": {
+        "node_type": "property",
+        "property_ref": {
+          "object_type_id": "tp_task",
+          "property_name": "progress"
+        }
+      },
+      "aggregation": "avg"
+    }
+  },
+  "query_capabilities": {
+    "analysis_dimensions": [
+      {
+        "object_type_id": "tp_task",
+        "property_name": "project_id"
+      }
+    ],
+    "time_dimensions": []
+  },
+  "lifecycle": {
+    "status": "draft",
+    "ontology_version": "current",
+    "expression_language_version": "1.0",
+    "function_registry_version": "1.0",
+    "aggregation_registry_version": "1.0",
+    "unit_registry_version": "1.0"
+  }
+}

@@ -1,0 +1,402 @@
+apiVersion: workshop.openbkn.ai/v1
+app:
+  name: 供应链交付与生产排产
+dependencies:
+  knowledgeNetwork:
+    id: supply_ontology_hand
+    name: 供应链本体知识网络-手工版
+sources:
+- id: po
+  label: 采购订单
+  objectType: supply_ontology_hand_po
+  key: entry_id
+- id: treeInput
+  label: 产品需求预测单
+  key: id
+  objectType: supply_ontology_hand_forecast
+- id: treeResult
+  objectType: model:treeResult
+  key: id
+  label: 排产联动与逐级齐套评估
+  model:
+    tool:
+      boxName: 供应链原生计算函数
+      name: 排产联动与逐级齐套评估
+    inputs:
+    - name: demand
+      source: treeInput
+      fields:
+      - billno
+    params:
+    - name: forecast
+      type: text
+      value: '@filter:treeGroup'
+    - name: supplyCase
+      type: text
+      param: treeParam0
+    - name: scheduleBasis
+      type: text
+      value: 仅目标倒排
+    - name: bufferDays
+      type: number
+      param: treeParam2
+    - name: productionDays
+      type: number
+      param: treeParam3
+    outputs:
+    - name: id
+      label: 任务编号
+      type: text
+    - name: parent
+      label: 上级任务编号
+      type: text
+    - name: target
+      label: 目标日期
+      type: date
+    - name: status
+      label: 状态
+      type: text
+    - name: displayName
+      label: 任务名称
+      type: text
+    - name: checks
+      label: 检查结果
+      type: text
+    - name: decision
+      label: 交付判断
+      type: text
+    - name: followUp
+      label: 待推进事项
+      type: text
+    - name: detail
+      label: 影响
+      type: text
+- id: resourceView
+  objectType: sh_trial_booking
+  label: 生产安排台账
+  key: plan_id
+  operations:
+  - id: moveTask
+    label: 调整任务（仅推演）
+    params:
+    - name: start
+      label: 开始
+      type: date
+    - name: end
+      label: 结束
+      type: date
+    - name: resource
+      label: 资源编号
+      type: text
+    effects:
+    - field: planned_start
+      kind: set
+      param: start
+    - field: planned_finish
+      kind: set
+      param: end
+    - field: line_code
+      kind: set
+      param: resource
+- id: resourceViewResources
+  objectType: supply_ontology_hand_line
+  label: 产线
+  key: line_code
+- id: resourceViewDemand
+  objectType: supply_ontology_hand_forecast
+  label: 产品需求预测单
+  key: id
+- id: resourceViewActive
+  label: 有效安排
+  objectType: sh_trial_booking
+  key: plan_id
+  from:
+    source: resourceView
+    where:
+    - field: plan_status
+      op: ne
+      value: 已取消
+- id: resourceViewOpen
+  label: 开放需求
+  objectType: supply_ontology_hand_forecast
+  key: id
+  from:
+    source: resourceViewDemand
+    where:
+    - field: closestatus_title
+      op: ne
+      value: 已关闭
+- id: resourceViewWindows
+  objectType: supply_ontology_hand_stoppage
+  label: 停线窗口
+  key: stoppage_id
+variables:
+- name: asOf
+  label: 基准日期
+  kind: asOf
+- kind: value
+  name: treeGroup
+  label: 当前预测单
+  default: YCD2026100200000061
+- kind: value
+  name: treeItem
+  label: 聚焦产品
+- kind: selection
+  name: treeFocus
+  source: treeResult
+  label: 选中任务
+pages:
+- id: main
+  title: 项目排程
+  linking: manual
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - type: x-openbkn.demandScope
+      id: treeScope
+      frame:
+        x: 0
+        y: 0
+        w: 5
+        h: 24
+      config:
+        title: 需求范围
+        source: treeInput
+        navigator: true
+        groupLabel: 预测单
+        itemLabel: 产品
+        bill: billno
+        product: material_number
+        name: material_name
+        due: startdate
+        qty: qty
+        billOutput: treeGroup
+        productOutput: treeItem
+    - type: x-openbkn.programSchedulingGantt
+      id: treeGantt
+      frame:
+        x: 5
+        y: 0
+        w: 19
+        h: 24
+      config:
+        title: 项目排程甘特
+        source: treeResult
+        standardTree: true
+        codeFirst: true
+        scopeBill: treeGroup
+        scopeProduct: treeItem
+        selection: treeFocus
+        taskName: displayName
+        rowsPerPage: 60
+        openFollowUp: false
+        keepRootTasks: false
+    - id: treeTrial
+      type: scenarioBar
+      frame:
+        x: 0
+        y: 24
+        w: 24
+        h: 4
+      config:
+        title: 方案推演
+        style: compact
+    - id: treeSettings
+      type: scenarioBar
+      frame:
+        x: 0
+        y: 28
+        w: 24
+        h: 12
+      config:
+        title: 试算条件
+        style: assumptions
+- id: resourceView
+  title: 资源排产
+  linking: manual
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: resourceTrial
+      type: scenarioBar
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 4
+      config:
+        title: 试排方案
+        style: compact
+    - type: x-openbkn.resourceSchedulingGantt
+      id: resourceView1
+      frame:
+        x: 0
+        y: 4
+        w: 24
+        h: 37
+      config:
+        title: 资源排产甘特
+        source: resourceViewActive
+        taskName: plan_id
+        start: planned_start
+        end: planned_finish
+        resourceKey: line_code
+        lineKey: line_code
+        lineName: line_name
+        lineCapacity: max_parallel
+        resourceRuleTools:
+        - name: sh_trial_booking_check
+          tool:
+            toolName: sh_trial_booking_check
+            boxName: 供应链原生计算函数
+          severity: soft
+        - name: 产线可生产
+          tool:
+            toolName: 产线可生产
+            boxName: 供应链原生计算函数
+          severity: hard
+        lineSource: resourceViewResources
+        adjustOperation: moveTask
+        requestEvent: sh_first_request
+        planBill: bill_no
+        planProduct: product_code
+        demandBill: billno
+        demandProduct: material_number
+        demandName: material_name
+        demandTarget: startdate
+        backlogSource: resourceViewOpen
+        matchDemand: true
+        lineKind: line_kind
+        groupValue: 工厂
+        lineParent: parent_code
+        calendarSource: resourceViewWindows
+        downtimeResource: resource_code
+        downtimeName: reason
+        downtimeStart: start_time
+        downtimeEnd: end_time
+- id: resourceDecisions
+  title: 申请与审批
+  linking: manual
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: requestEvents
+      type: eventList
+      frame:
+        x: 0
+        y: 0
+        w: 12
+        h: 28
+      config:
+        title: 申请核实
+        types:
+        - sh_first_request
+        show: all
+        limit: 30
+    - id: requestTasks
+      type: taskInbox
+      frame:
+        x: 12
+        y: 0
+        w: 12
+        h: 28
+      config:
+        title: 审批决定与行动回执
+        approvalMode: true
+        types:
+        - sh_first_request
+        show: all
+        limit: 30
+theme:
+  name: default
+  mode: light
+  colorPrimary: '#255db0'
+  colorAccent: '#6d4fc2'
+  colorBg: '#f3f5f8'
+  colorSurface: '#ffffff'
+  colorSurfaceAlt: '#f8fafc'
+  colorBorder: '#dfe5ec'
+  colorText: '#203043'
+  colorTextMuted: '#607086'
+  colorSuccess: '#267257'
+  colorWarning: '#9b4e12'
+  colorDanger: '#b42318'
+  colorInfo: '#1f6f9f'
+  chartPalette:
+  - '#255db0'
+  - '#e0883a'
+  - '#2f9e77'
+  - '#d0453a'
+  - '#6d4fc2'
+  - '#3a9fc0'
+  - '#8a97a8'
+  fontFamily: '"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
+  fontSize: 13
+  radius: 8
+  shadow: subtle
+  density: comfortable
+  surface: plain
+components:
+- type: x-openbkn.demandScope
+  source: upload
+- type: x-openbkn.programSchedulingGantt
+  source: upload
+- type: x-openbkn.resourceSchedulingGantt
+  source: upload
+scenarioParams:
+- name: treeParam0
+  label: 供给情景
+  type: text
+  default: 原始供给
+- name: treeParam2
+  label: 交付缓冲（天）
+  type: number
+  default: 2
+- name: treeParam3
+  label: 生产工期（天，0 读取主数据）
+  type: number
+  default: 0
+eventTypes:
+- id: sh_first_request
+  report:
+    fields:
+    - name: resource
+      label: 资源编号
+      type: text
+      required: true
+    - name: starts
+      label: 计划开始
+      type: date
+      required: true
+    - name: ends
+      label: 计划结束
+      type: date
+      required: true
+    - name: reason
+      label: 试排依据与风险处置
+      type: text
+      required: true
+  strategies:
+  - 驳回并退回重排
+  dueHours: 24

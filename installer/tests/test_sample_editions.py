@@ -123,7 +123,7 @@ class SupplyHooksTest(unittest.TestCase):
                            "BKN_SAMPLE_OUTPUT": str(directory / "output.json"),
                            "BKN_SAMPLE_CONFIG": str(directory / "config.yaml"),
                            "BKN_SAMPLE_RECEIPT": str(directory / "receipt.json")}
-                    with patch.dict(os.environ, env), patch.object(module, "run_sample_command",
+                    with patch.dict(os.environ, env), patch.dict(sys.modules, {"scheduling": unittest.mock.Mock()}), patch.object(module, "run_sample_command",
                             return_value=subprocess.CompletedProcess([], 0)) as run, contextlib.redirect_stderr(io.StringIO()):
                         self.assertEqual(module.main(), 0)
                     called = {Path(call.args[0][1]).name for call in run.call_args_list}

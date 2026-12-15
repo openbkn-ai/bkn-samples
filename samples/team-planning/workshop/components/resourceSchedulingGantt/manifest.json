@@ -1,0 +1,675 @@
+{
+  "type": "x-openbkn.resourceSchedulingGantt",
+  "kind": "component",
+  "version": "0.14.0",
+  "workshopApi": 1,
+  "element": "openbkn-resource-scheduling-gantt",
+  "entry": "index.js",
+  "label": {
+    "zh-CN": "资源排产甘特",
+    "en-US": "Resource Scheduling Gantt"
+  },
+  "description": "按资源分配任务，核对并行容量、不可用时段和业务函数结果。",
+  "category": "chart",
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "lineSource": {
+        "type": "string",
+        "title": "资源档案数据源",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        },
+        "description": "选择包含空闲资源的档案。检查并行上限与上下级关系。"
+      },
+      "groupValue": {
+        "type": "string",
+        "title": "不可排的上级类型值",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        },
+        "description": "填写不可生产的分组类型，例如资源组。请确认资源数，不要把资源组作为候选资源。"
+      },
+      "resourceRuleTools": {
+        "type": "array",
+        "title": "试排检查函数",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "tool": {
+              "type": "object",
+              "properties": {
+                "box": {
+                  "type": "string"
+                },
+                "tool": {
+                  "type": "string"
+                },
+                "boxName": {
+                  "type": "string"
+                },
+                "toolName": {
+                  "type": "string"
+                }
+              }
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "soft",
+                "hard"
+              ]
+            }
+          }
+        }
+      },
+      "resourceKey": {
+        "type": "string",
+        "title": "资源编号",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "taskName": {
+        "type": "string",
+        "title": "任务名称",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "string"
+          ]
+        }
+      },
+      "start": {
+        "type": "string",
+        "title": "计划开始",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "date",
+            "datetime"
+          ]
+        }
+      },
+      "end": {
+        "type": "string",
+        "title": "计划结束",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "date",
+            "datetime"
+          ]
+        }
+      },
+      "planBill": {
+        "type": "string",
+        "title": "计划 · 主对象编号",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data",
+          "widget": "field"
+        }
+      },
+      "planProduct": {
+        "type": "string",
+        "title": "计划 · 子对象编码",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data",
+          "widget": "field"
+        }
+      },
+      "planQuantity": {
+        "type": "string",
+        "title": "计划 · 数量",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data",
+          "widget": "field"
+        }
+      },
+      "adjustOperation": {
+        "type": "string",
+        "title": "已有计划的调整方案操作 ID",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        },
+        "description": "填写计划主表已登记的方案操作标识。只做试排时留空。"
+      },
+      "createOperation": {
+        "type": "string",
+        "title": "待排需求的新建方案操作 ID",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        },
+        "description": "填写计划主表已登记的方案操作标识。只做试排时留空。"
+      },
+      "resourceName": {
+        "type": "string",
+        "title": "资源名称",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "string"
+          ]
+        }
+      },
+      "capacity": {
+        "type": "string",
+        "title": "同时可承接的任务数",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "number"
+          ]
+        }
+      },
+      "target": {
+        "type": "string",
+        "title": "任务时间目标",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "date",
+            "datetime"
+          ]
+        }
+      },
+      "rowKind": {
+        "type": "string",
+        "title": "排产记录类型",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "string"
+          ]
+        }
+      },
+      "resourceValue": {
+        "type": "string",
+        "title": "资源档案的类型值",
+        "description": "填资源档案行的业务类型值。空资源也会显示。",
+        "maxLength": 180,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "windowValue": {
+        "type": "string",
+        "title": "不可用时段记录的类型值",
+        "description": "填不可用时间段的业务类型值。",
+        "maxLength": 180,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "constraintStatus": {
+        "type": "string",
+        "title": "业务校验结果",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "evidence": {
+        "type": "string",
+        "title": "业务规则与证据",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "adjustAction": {
+        "type": "string",
+        "title": "排产调整行动",
+        "description": "选能校验齐套、产能及不可用时段的动作。",
+        "x-workshop": {
+          "widget": "actionType",
+          "tab": "link"
+        }
+      },
+      "resourceInput": {
+        "type": "string",
+        "title": "行动的资源参数",
+        "description": "填写行动参数的内部标识。",
+        "maxLength": 180,
+        "x-workshop": {
+          "tab": "link"
+        }
+      },
+      "startInput": {
+        "type": "string",
+        "title": "行动的开始日期参数",
+        "description": "填写行动参数的内部标识。",
+        "maxLength": 180,
+        "x-workshop": {
+          "tab": "link"
+        }
+      },
+      "endInput": {
+        "type": "string",
+        "title": "行动的结束日期参数",
+        "description": "填写行动参数的内部标识。",
+        "maxLength": 180,
+        "x-workshop": {
+          "tab": "link"
+        }
+      },
+      "downtimeType": {
+        "type": "string",
+        "title": "不可用时段对象类",
+        "description": "不可用时段从页面内已经加载的知识网络数据源读取。",
+        "x-workshop": {
+          "widget": "objectType",
+          "tab": "data"
+        }
+      },
+      "downtimeResource": {
+        "type": "string",
+        "title": "不可用时段记录的资源字段",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "downtimeName": {
+        "type": "string",
+        "title": "不可用时段原因字段",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "downtimeStart": {
+        "type": "string",
+        "title": "不可用时段开始字段",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "downtimeEnd": {
+        "type": "string",
+        "title": "不可用时段结束字段",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "resourceParent": {
+        "type": "string",
+        "title": "计划上的上级资源字段",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data",
+          "widget": "field"
+        },
+        "description": "按主数据源的字段绑定资源组或上级资源编号，用于继承其不可用时段。"
+      },
+      "lineKey": {
+        "type": "string",
+        "title": "档案 · 资源编码字段",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "lineName": {
+        "type": "string",
+        "title": "档案 · 资源名称字段",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "lineCapacity": {
+        "type": "string",
+        "title": "档案 · 并行上限字段",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "lineParent": {
+        "type": "string",
+        "title": "档案 · 上级资源字段",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "lineKind": {
+        "type": "string",
+        "title": "档案 · 类型字段",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "calendarSource": {
+        "type": "string",
+        "title": "不可用时段窗口数据源",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "backlogSource": {
+        "type": "string",
+        "title": "待排需求数据源",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "demandBill": {
+        "type": "string",
+        "title": "需求 · 主对象编号字段",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "demandProduct": {
+        "type": "string",
+        "title": "需求 · 子对象编码字段",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "demandName": {
+        "type": "string",
+        "title": "需求 · 名称字段",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "demandTarget": {
+        "type": "string",
+        "title": "需求 · 交付日期字段",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "demandQuantity": {
+        "type": "string",
+        "title": "需求 · 数量字段",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "projectSource": {
+        "type": "string",
+        "title": "可选 · 项目排程结果数据源",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "linkBill": {
+        "type": "string",
+        "title": "联动 · 当前主对象编号变量",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "link",
+          "widget": "variable"
+        }
+      },
+      "linkProduct": {
+        "type": "string",
+        "title": "联动 · 当前子对象变量",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "link",
+          "widget": "variable"
+        }
+      },
+      "projectPage": {
+        "type": "string",
+        "title": "联动 · 项目排程页面 ID",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "link"
+        }
+      },
+      "lineGroup": {
+        "type": "string",
+        "title": "档案 · 资源分组",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "lineDailyCapacity": {
+        "type": "string",
+        "title": "档案 · 每日容量",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "dailyLoad": {
+        "type": "string",
+        "title": "每日投入",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "loadPercent": {
+        "type": "string",
+        "title": "投入比例（百分数）",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "ruleCalendar": {
+        "type": "boolean",
+        "title": "由检查函数归并日历事件",
+        "description": "日历源用于跟踪事件变化，实际占用取自检查函数。适合需要识别状态、撤销、改期和部分占用的事件。",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "taskSource": {
+        "type": "string",
+        "title": "独立任务数据源",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "taskRef": {
+        "type": "string",
+        "title": "分配 · 所属任务编号",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "catalogKey": {
+        "type": "string",
+        "title": "任务 · 唯一编号",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "catalogTitle": {
+        "type": "string",
+        "title": "任务 · 名称",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "catalogProgress": {
+        "type": "string",
+        "title": "任务 · 完成率（0–100）",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "catalogEffort": {
+        "type": "string",
+        "title": "任务 · 工作量",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "catalogCovered": {
+        "type": "string",
+        "title": "任务 · 已分配工作量",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "assignmentAmount": {
+        "type": "string",
+        "title": "分配 · 本次总工作量（与任务同单位）",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "backlogTaskRef": {
+        "type": "string",
+        "title": "待排需求 · 所属任务编号",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "estimateWork": {
+        "type": "boolean",
+        "title": "按工作日估算计划分配量",
+        "description": "仅用于任务工作量和每日投入单位一致的按日计划。以检查函数的工作周计算，不扣减休假等事件，事件影响另看冲突。",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "capacityUnit": {
+        "type": "string",
+        "title": "每日容量与投入单位（如小时、件）",
+        "maxLength": 16,
+        "x-workshop": {
+          "tab": "display"
+        }
+      },
+      "initialRef": {
+        "type": "string",
+        "title": "首次分配 · 任务编号",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "firstStart": {
+        "type": "string",
+        "title": "任务建议开始",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "firstEnd": {
+        "type": "string",
+        "title": "任务建议结束",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "firstLoad": {
+        "type": "string",
+        "title": "任务投入量",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "firstDuration": {
+        "type": "string",
+        "title": "任务工期",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "matchDemand": {
+        "type": "boolean",
+        "title": "按两组业务编号排除已排需求",
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "requestEvent": {
+        "type": "string",
+        "title": "首次分配申请事件（通用资源排产向导选择）",
+        "x-workshop": {
+          "tab": "data"
+        }
+      }
+    }
+  },
+  "data": {
+    "source": true,
+    "fields": "any"
+  },
+  "follows": true,
+  "emits": [
+    "selection",
+    "value"
+  ],
+  "capabilities": [
+    "ask",
+    "act",
+    "query",
+    "navigate"
+  ],
+  "describes": true,
+  "defaultSize": {
+    "w": 12,
+    "h": 28
+  },
+  "minSize": {
+    "w": 4,
+    "h": 5
+  },
+  "network": [],
+  "parts": [
+    {
+      "name": "resource-label",
+      "label": {
+        "zh-CN": "资源名称",
+        "en-US": "Resource name"
+      }
+    },
+    {
+      "name": "detail",
+      "label": {
+        "zh-CN": "排产详情",
+        "en-US": "Booking detail"
+      }
+    }
+  ]
+}

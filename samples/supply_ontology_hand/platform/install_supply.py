@@ -174,6 +174,9 @@ def main() -> int:
         if result.returncode != 0:
             write_output(payload, False, f"{Path(argv[1]).name} failed")
             return result.returncode
+    if payload.get('edition') != 'community':
+        import scheduling
+        scheduling.run(payload['catalog']['id'], verify=False)
     write_output(payload, True)
     return 0
 
