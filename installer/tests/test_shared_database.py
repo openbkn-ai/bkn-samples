@@ -196,7 +196,7 @@ class SharedDatabaseTest(unittest.TestCase):
             version = max((p.parent.name for p in sample_dir.glob('releases/*/release-notes.*.md')),
                           key=lambda value: tuple(map(int, value.split('.'))))
             candidate = build(sample_dir, version, output / 'build', shared_database=True)
-            runtime = RemoteInstallation(ROOT, output / 'state', read_version(ROOT), 'arm64', CAPABILITIES,
+            runtime = RemoteInstallation(ROOT, output / 'state', '0.3.0', 'arm64', CAPABILITIES,
                                          'registry.example/executor@sha256:' + 'a' * 64)
             packages = OfflinePackages(ROOT, output / 'state', runtime)
             imported = packages.import_package(candidate / 'package.tar.gz', 'admin')

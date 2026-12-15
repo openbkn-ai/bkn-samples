@@ -8,7 +8,7 @@ draft and publishes it, so its pages open from the app workshop. A function that
 fails the installation before any app is created. The created app IDs are kept in the installation
 record; uninstalling deletes them.
 
-On a platform without Workshop (the community edition) there is nothing to create: the sample is
+On a platform without Workshop (Community and Professional editions) there is nothing to create: the sample is
 installed without its apps.
 
 Workshop app names are not unique. An app of the same name on the sample's network is the
@@ -202,7 +202,7 @@ def validate(spec, network_id: str, component_types=None, metric_ids=None) -> li
     # An app exported from Workshop may keep its app.id and the toolbox and tool IDs of the environment it
     # came from: the installer drops the one and replaces the others, so an export is used as it is.
     for where, ref in rule_refs(spec):
-        if not isinstance(ref, dict) or not all(isinstance(ref.get(k), str) and ref[k].strip() for k in ("boxName", "toolName")):
+        if not isinstance(ref, dict) or not all(isinstance(ref.get(k), str) and ref[k].strip() for k in ("boxName", "name" if where.startswith("sources[") else "toolName")):
             errors.append(f"{where}: a rule function is named by boxName and toolName")
     if component_types is not None:
         for index, item in enumerate(components(spec)):
@@ -221,9 +221,9 @@ def rule_refs(spec):
     def walk(node, where):
         if isinstance(node, dict):
             for key, value in node.items():
-                if key == "ruleTools" and isinstance(value, list):
+                if key in ("ruleTools", "programRuleTools", "resourceRuleTools") and isinstance(value, list):
                     for index, item in enumerate(value):
-                        yield f"{where}.ruleTools[{index}]", item.get("tool") if isinstance(item, dict) else None
+                        yield f"{where}.{key}[{index}]", item.get("tool") if isinstance(item, dict) else None
                 else:
                     yield from walk(value, f"{where}.{key}")
         elif isinstance(node, list):
@@ -232,6 +232,10 @@ def rule_refs(spec):
     if not isinstance(spec, dict):
         return
     yield from walk(spec.get("pages"), "pages")
+    for index, source in enumerate(spec.get("sources") or []):
+        model = source.get("model") if isinstance(source, dict) else None
+        if isinstance(model, dict) and "tool" in model:
+            yield f"sources[{index}].model.tool", model["tool"]
     model = spec.get("scheduleModel")
     for t, task in enumerate(model.get("tasks") or [] if isinstance(model, dict) else []):
         for r, rule in enumerate(task.get("rules") or [] if isinstance(task, dict) else []):
@@ -274,9 +278,10 @@ def resolve(spec: dict, catalog: dict) -> dict:
     resolved = copy.deepcopy(spec)
     missing = []
     for _where, ref in rule_refs(resolved):
-        ids = catalog.get((ref["boxName"], ref["toolName"]))
+        name = ref["name" if _where.startswith("sources[") else "toolName"]
+        ids = catalog.get((ref["boxName"], name))
         if ids is None:
-            missing.append(f"{ref['boxName']} / {ref['toolName']}")
+            missing.append(f"{ref['boxName']} / {name}")
         else:
             ref["box"], ref["tool"] = ids
     if missing:

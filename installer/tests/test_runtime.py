@@ -126,7 +126,8 @@ class RuntimeTest(unittest.TestCase):
 
         state_dir = Path(tempfile.mkdtemp())
         from installer.tests.test_workshop_apps import Workshop
-        workshop = Workshop(boxes={"box-1": ("供应链原生计算函数", {"齐套检查": "tool-kit", "产线可生产": "tool-line"})})
+        workshop = Workshop(boxes={"box-1": ("供应链原生计算函数", {"齐套检查": "tool-kit", "产线可生产": "tool-line",
+            "排产联动与逐级齐套评估": "tool-tree", "sh_trial_booking_check": "tool-check"})})
         # The platform hook created the sample's metrics; they have new IDs here.
         from installer.workshop_apps import metric_codes
         workshop.metrics = {code: (f"metric-{code}", 1) for code in metric_codes(ROOT / "samples" / "supply_ontology_hand").values()}
@@ -145,10 +146,11 @@ class RuntimeTest(unittest.TestCase):
         # The sample's Workshop apps are created with the caller's sign-in and recorded.
         # One client tells the edition (by the object metrics route), another creates the apps.
         self.assertEqual(client.call_args_list, [call("Bearer admin-token")] * 2)
-        self.assertEqual(seen["edition"], "professional")
-        self.assertEqual([app["name"] for app in workshop.apps.values()], ["供应链决策智能控制塔", "齐套排产"])
+        self.assertEqual(seen["edition"], "enterprise")
+        self.assertEqual([app["name"] for app in workshop.apps.values()], ["供应链决策智能控制塔", "齐套排产", "供应链交付与生产排产"])
         self.assertEqual(json.loads((state_dir / "supply-chain.json").read_text(encoding="utf-8"))["workshopApps"],
-                         [{"id": "app-1", "name": "供应链决策智能控制塔"}, {"id": "app-2", "name": "齐套排产"}])
+                         [{"id": "app-1", "name": "供应链决策智能控制塔"}, {"id": "app-2", "name": "齐套排产"},
+                          {"id": "app-3", "name": "供应链交付与生产排产"}])
         from installer.workshop_apps import metric_refs, rule_refs
         self.assertEqual({(ref["box"], ref["tool"]) for _, ref in rule_refs(workshop.apps["app-2"]["draft"])},
                          {("box-1", "tool-kit"), ("box-1", "tool-line")})
@@ -329,9 +331,32 @@ class PlatformEditionTest(unittest.TestCase):
         with patch("installer.uninstall.platform_client", return_value=api):
             return platform_edition(authorization)
 
-    def test_a_platform_with_object_metrics_is_professional(self):
+    def test_workshop_is_enterprise_only_for_both_samples_on_install_and_retry(self):
         from installer.tests.test_workshop_apps import Workshop
-        self.assertEqual(self.edition(Workshop()), "professional")
+        for sample in ("supply-chain", "team-planning"):
+            for edition in ("community", "professional", "enterprise"):
+                for retry in (False, True):
+                    with self.subTest(sample=sample, edition=edition, retry=retry), tempfile.TemporaryDirectory() as tmp:
+                        api = Workshop(edition=edition == "enterprise", object_metrics=edition != "community")
+                        state = {"status": "failed", "id": "attempt", "version": "1.0.0"}
+                        method = "retry_installation" if retry else "create_installation"
+                        with patch("installer.uninstall.platform_client", return_value=api), \
+                             patch("installer.runtime.shared_database.configured", return_value=True), \
+                             patch("installer.runtime.shared_database.prepare"), \
+                             patch("installer.runtime._read_state", return_value=state), \
+                             patch("installer.runtime.record_experience_set"), \
+                             patch("installer.runtime.installation_view"), \
+                             patch("installer.runtime." + method) as install:
+                            (retry_sample if retry else install_sample)(
+                                sample=sample, actor_role="admin", root=ROOT, state_dir=Path(tmp),
+                                version="1.0.0", authorization="Bearer admin-token", run=None,
+                                deploy=None, kubectl=None, **({"installation_id": "attempt"} if retry else {}))
+                            self.assertEqual(install.call_args.kwargs["edition"], edition)
+                            self.assertEqual(callable(install.call_args.kwargs["workshop_apps"]), edition == "enterprise")
+
+    def test_a_platform_with_metrics_and_workshop_is_enterprise(self):
+        from installer.tests.test_workshop_apps import Workshop
+        self.assertEqual(self.edition(Workshop()), "enterprise")
 
     def test_professional_without_workshop_is_still_professional(self):
         # Workshop is Enterprise only: its routes answer 404 on Professional, which keeps its Professional steps.

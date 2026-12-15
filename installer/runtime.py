@@ -168,18 +168,19 @@ OBJECT_METRICS_CAPABILITIES = "/api/bkn-backend/v1/object-metrics/capabilities"
 
 
 def platform_edition(authorization: str | None) -> str | None:
-    """``"professional"`` or ``"community"``, or None when it cannot be told (the install then runs unchanged).
+    """Detect data-only, professional and Workshop capabilities independently.
 
-    The object metrics route draws the line: it answers on Professional and above (Enterprise included) and
-    404 on Community, the same line as the other Professional parts a sample brings: Execution Factory
-    functions, capability mounts and Skills. Workshop cannot tell it: it is Enterprise only, so a
-    Professional platform has no Workshop either."""
+    Only a missing route is a negative response. Never turn authorization or
+    connectivity errors into a successful installation of a reduced edition.
+    """
     if not authorization:
         return None
     from installer.uninstall import platform_client
     try:
-        found = platform_client(authorization)("GET", OBJECT_METRICS_CAPABILITIES) is not None
-        return "professional" if found else "community"
+        api = platform_client(authorization)
+        if api("GET", OBJECT_METRICS_CAPABILITIES) is None:
+            return "community"
+        return "enterprise" if apps_module.available(api) else "professional"
     except Exception as error:  # an unreachable or failing probe must not change what the install does
         diagnostics.emit("progress", stage="capabilities", step="edition",
                          reason=f"the edition could not be told ({type(error).__name__}); installing as declared")
@@ -242,6 +243,7 @@ def install_sample(*, sample: str, actor_role: str, state_dir: Path, root: Path,
             raise DeployError("runtime_upgrade_required", "The product sample database is not configured; upgrade the sample service Chart.")
         database = shared_database.prepare(root, sample, version, state_dir, run)
         expected_tables, knowledge_network, components = sample_contract(root, sample)
+        edition = platform_edition(authorization)
         record = create_installation(
             sample=sample,
             version=version,
@@ -253,8 +255,9 @@ def install_sample(*, sample: str, actor_role: str, state_dir: Path, root: Path,
             expected_tables=expected_tables,
             knowledge_network=knowledge_network,
             components=components,
-            workshop_apps=workshop_app_step(root, sample, knowledge_network, authorization),
-            edition=platform_edition(authorization),
+            workshop_apps=(workshop_app_step(root, sample, knowledge_network, authorization)
+                           if edition not in ("community", "professional") else None),
+            edition=edition,
         )
         record_experience_set(root, sample, state_dir)
     except DeployError as exc:
@@ -284,6 +287,7 @@ def retry_sample(*, sample: str, installation_id: str, actor_role: str, state_di
             raise DeployError("runtime_upgrade_required", "The product sample database is not configured; upgrade the sample service Chart.")
         database = shared_database.prepare(root, sample, version, state_dir, run)
         expected_tables, knowledge_network, components = sample_contract(root, sample)
+        edition = platform_edition(authorization)
         record = retry_installation(
             sample=sample,
             version=version,
@@ -296,8 +300,9 @@ def retry_sample(*, sample: str, installation_id: str, actor_role: str, state_di
             knowledge_network=knowledge_network,
             components=components,
             accepted=accepted,
-            workshop_apps=workshop_app_step(root, sample, knowledge_network, authorization),
-            edition=platform_edition(authorization),
+            workshop_apps=(workshop_app_step(root, sample, knowledge_network, authorization)
+                           if edition not in ("community", "professional") else None),
+            edition=edition,
         )
         record_experience_set(root, sample, state_dir)
     except (DeployError, ControlError) as exc:

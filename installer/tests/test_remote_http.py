@@ -148,7 +148,7 @@ class RemoteHttpTest(unittest.TestCase):
             with patch.dict("os.environ", env), \
                  patch("installer.studio_http.serve", side_effect=lambda app, *args: apps.append(app)), \
                  patch("installer.studio_api.load_indexes", return_value=(read_version(ROOT), build_manifest_index(ROOT, "a" * 40), build_manifest_index(ROOT, "a" * 40))), \
-                 patch("installer.platform_version.read_backend_version", return_value=read_version(ROOT)) as health:
+                 patch("installer.platform_version.read_backend_version", return_value="0.3.0") as health:
                 main()
                 result = apps[0].import_package(candidate / "package.tar.gz", "admin")
                 self.assertEqual(result["version"], "0.1.2")

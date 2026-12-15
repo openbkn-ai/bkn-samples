@@ -1,0 +1,92 @@
+{
+  "tp_dept": {
+    "dept_id": "VARCHAR(180)",
+    "dept_name": "VARCHAR(180)"
+  },
+  "tp_role": {
+    "role_id": "VARCHAR(180)",
+    "role_name": "VARCHAR(180)"
+  },
+  "tp_kind": {
+    "kind_id": "VARCHAR(180)",
+    "kind_name": "VARCHAR(180)"
+  },
+  "tp_skill": {
+    "skill_id": "VARCHAR(180)",
+    "skill_name": "VARCHAR(180)"
+  },
+  "tp_ability": {
+    "ability_id": "VARCHAR(180)",
+    "role_id": "VARCHAR(180)",
+    "kind_id": "VARCHAR(180)"
+  },
+  "tp_member": {
+    "member_id": "VARCHAR(180)",
+    "member_name": "VARCHAR(180)",
+    "role_id": "VARCHAR(180)",
+    "dept_id": "VARCHAR(180)",
+    "grade": "VARCHAR(180)",
+    "work_hours": "INT",
+    "slots": "INT",
+    "label": "VARCHAR(180)"
+  },
+  "tp_expert": {
+    "entry_id": "VARCHAR(180)",
+    "member_id": "VARCHAR(180)",
+    "skill_id": "VARCHAR(180)"
+  },
+  "tp_project": {
+    "project_id": "VARCHAR(180)",
+    "project_name": "VARCHAR(180)",
+    "kickoff": "DATE",
+    "deadline": "DATE",
+    "manager_id": "VARCHAR(180)",
+    "priority": "INT"
+  },
+  "tp_task": {
+    "task_id": "VARCHAR(180)",
+    "task_name": "VARCHAR(180)",
+    "project_id": "VARCHAR(180)",
+    "starts": "DATE",
+    "finishes": "DATE",
+    "duration": "INT",
+    "kind_id": "VARCHAR(180)",
+    "skill_id": "VARCHAR(180)",
+    "effort": "INT",
+    "deps": "VARCHAR(180)",
+    "progress": "INT",
+    "state": "VARCHAR(180)",
+    "reason": "VARCHAR(180)",
+    "impact": "VARCHAR(180)",
+    "risky": "INT"
+  },
+  "tp_assignment": {
+    "assignment_id": "VARCHAR(180)",
+    "assignment_name": "VARCHAR(180)",
+    "task_id": "VARCHAR(180)",
+    "member_id": "VARCHAR(180)",
+    "starts": "DATE",
+    "finishes": "DATE",
+    "hours": "INT",
+    "percent": "INT"
+  },
+  "tp_edge": {
+    "edge_id": "VARCHAR(180)",
+    "before_id": "VARCHAR(180)",
+    "after_id": "VARCHAR(180)",
+    "kind": "VARCHAR(180)"
+  },
+  "tp_event": {
+    "event_id": "VARCHAR(180)",
+    "source_system": "VARCHAR(180)",
+    "doc": "VARCHAR(180)",
+    "revision": "INT",
+    "occurred_at": "DATETIME",
+    "action_name": "VARCHAR(180)",
+    "member_id": "VARCHAR(180)",
+    "reason": "VARCHAR(180)",
+    "starts": "DATE",
+    "finishes": "DATE",
+    "hours": "INT"
+  }
+}

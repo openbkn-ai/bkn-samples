@@ -1,0 +1,357 @@
+apiVersion: workshop.openbkn.ai/v1
+app:
+  name: 项目交付与团队调度
+dependencies:
+  knowledgeNetwork:
+    id: team_planning
+    name: 项目交付知识网络
+sources:
+- id: tpFirstRequest
+  label: 首次人员分配申请
+  objectType: tp_first_request
+  key: event_id
+- id: programView
+  objectType: tp_task
+  label: 交付任务
+  key: task_id
+  computed:
+  - name: schedule_target
+    label: 关联目标日期
+    kind: related
+    path:
+    - tp_task_project
+    field: deadline
+    aggregate: one
+    type: date
+    encoding: unique
+- id: resourceView
+  objectType: tp_trial_booking
+  label: 团队分配台账
+  key: assignment_id
+  operations:
+  - id: moveTask
+    label: 调整任务（仅推演）
+    params:
+    - name: start
+      label: 开始
+      type: date
+    - name: end
+      label: 结束
+      type: date
+    - name: resource
+      label: 资源编号
+      type: text
+    effects:
+    - field: starts
+      kind: set
+      param: start
+    - field: finishes
+      kind: set
+      param: end
+    - field: member_id
+      kind: set
+      param: resource
+- id: resourceViewResources
+  objectType: tp_member
+  label: 项目成员
+  key: member_id
+- id: resourceViewTasks
+  objectType: tp_task
+  label: 交付任务
+  key: task_id
+  operations:
+  - id: firstAllocation
+    label: 首次分配（仅推演）
+    params:
+    - name: start
+      label: 开始
+      type: date
+    - name: end
+      label: 结束
+      type: date
+    - name: resource
+      label: 资源编号
+      type: text
+    effects:
+    - field: starts
+      kind: set
+      param: start
+    - field: finishes
+      kind: set
+      param: end
+- id: resourceViewEvents
+  objectType: tp_event
+  label: 人员日历事件
+  key: event_id
+variables:
+- name: asOf
+  label: 基准日期
+  kind: asOf
+- kind: value
+  name: viewGroup
+  label: 当前主对象
+- kind: value
+  name: viewItem
+  label: 当前子对象
+pages:
+- id: main
+  title: 项目排程
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - type: metricCards
+      id: programViewSummary
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 5
+      config:
+        source: programView
+        title: 交付任务指标 · 全局基准
+        items:
+        - label: 风险任务数
+          metric:
+            id: db3a7343-f34c-5c3c-9b06-215317aace5d
+            version: 1
+          tone: neutral
+    - type: x-openbkn.demandScope
+      id: programView0
+      frame:
+        x: 0
+        y: 5
+        w: 5
+        h: 26
+      config:
+        title: 对象范围选择
+        source: programView
+        navigator: true
+        bill: project_id
+        product: task_id
+        billOutput: viewGroup
+        productOutput: viewItem
+        groupLabel: 项目
+        itemLabel: 任务
+    - type: x-openbkn.programSchedulingGantt
+      id: programView1
+      frame:
+        x: 5
+        y: 5
+        w: 19
+        h: 26
+      config:
+        title: 项目排程甘特
+        source: programView
+        taskName: task_name
+        start: starts
+        end: finishes
+        taskKey: task_id
+        predecessors: deps
+        target: schedule_target
+        status: state
+        completionPercent: progress
+        reason: reason
+        impact: impact
+        scopeKey: project_id
+        productCode: task_id
+        riskValues: 有风险
+        programRuleTools:
+        - name: tp_delivery_rule
+          tool:
+            toolName: tp_delivery_rule
+            boxName: 团队调度检查规则
+          severity: hard
+        scopeBill: viewGroup
+        scopeProduct: viewItem
+  linking: manual
+- id: resourceView
+  title: 资源排产
+  linking: manual
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - type: metricCards
+      id: resourceViewSummary
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 5
+      config:
+        source: resourceViewTasks
+        title: 交付任务指标 · 全局基准
+        items:
+        - label: 风险任务数
+          metric:
+            id: db3a7343-f34c-5c3c-9b06-215317aace5d
+            version: 1
+          tone: neutral
+    - id: resourceTrial
+      type: scenarioBar
+      frame:
+        x: 0
+        y: 5
+        w: 24
+        h: 4
+      config:
+        title: 试排方案
+        style: compact
+    - type: x-openbkn.resourceSchedulingGantt
+      id: resourceView1
+      frame:
+        x: 0
+        y: 9
+        w: 24
+        h: 37
+      config:
+        title: 资源排产甘特
+        source: resourceView
+        taskName: assignment_name
+        start: starts
+        end: finishes
+        resourceKey: member_id
+        dailyLoad: hours
+        loadPercent: percent
+        lineKey: member_id
+        lineName: label
+        lineCapacity: slots
+        lineDailyCapacity: work_hours
+        estimateWork: true
+        taskSource: resourceViewTasks
+        taskRef: task_id
+        catalogKey: task_id
+        catalogTitle: task_name
+        catalogProgress: progress
+        catalogEffort: effort
+        resourceRuleTools:
+        - name: tp_trial_booking_check
+          tool:
+            toolName: tp_trial_booking_check
+            boxName: 团队调度检查规则
+          severity: hard
+        calendarSource: resourceViewEvents
+        ruleCalendar: true
+        lineSource: resourceViewResources
+        adjustOperation: moveTask
+        requestEvent: tp_first_request
+        initialRef: task_id
+        firstStart: starts
+        firstEnd: finishes
+        firstLoad: effort
+        firstDuration: duration
+        backlogSource: resourceViewTasks
+        backlogTaskRef: task_id
+        createOperation: firstAllocation
+- id: resourceDecisions
+  title: 申请与审批
+  linking: manual
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: requestEvents
+      type: eventList
+      frame:
+        x: 0
+        y: 0
+        w: 12
+        h: 28
+      config:
+        title: 申请核实
+        types:
+        - tp_first_request
+        show: all
+        limit: 30
+    - id: requestTasks
+      type: taskInbox
+      frame:
+        x: 12
+        y: 0
+        w: 12
+        h: 28
+      config:
+        title: 审批决定与行动回执
+        approvalMode: true
+        types:
+        - tp_first_request
+        show: all
+        limit: 30
+theme:
+  name: default
+  mode: light
+  colorPrimary: '#255db0'
+  colorAccent: '#6d4fc2'
+  colorBg: '#f3f5f8'
+  colorSurface: '#ffffff'
+  colorSurfaceAlt: '#f8fafc'
+  colorBorder: '#dfe5ec'
+  colorText: '#203043'
+  colorTextMuted: '#607086'
+  colorSuccess: '#267257'
+  colorWarning: '#9b4e12'
+  colorDanger: '#b42318'
+  colorInfo: '#1f6f9f'
+  chartPalette:
+  - '#255db0'
+  - '#e0883a'
+  - '#2f9e77'
+  - '#d0453a'
+  - '#6d4fc2'
+  - '#3a9fc0'
+  - '#8a97a8'
+  fontFamily: '"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
+  fontSize: 13
+  radius: 8
+  shadow: subtle
+  density: comfortable
+  surface: plain
+components:
+- type: x-openbkn.demandScope
+  source: upload
+- type: x-openbkn.programSchedulingGantt
+  source: upload
+- type: x-openbkn.resourceSchedulingGantt
+  source: upload
+eventTypes:
+- id: tp_first_request
+  report:
+    fields:
+    - name: resource
+      label: 资源编号
+      type: text
+      required: true
+    - name: starts
+      label: 计划开始
+      type: date
+      required: true
+    - name: ends
+      label: 计划结束
+      type: date
+      required: true
+    - name: reason
+      label: 试排依据与风险处置
+      type: text
+      required: true
+  strategies:
+  - 驳回并退回重排
+  dueHours: 24

@@ -1,0 +1,458 @@
+{
+  "type": "x-openbkn.programSchedulingGantt",
+  "kind": "component",
+  "version": "0.15.1",
+  "workshopApi": 1,
+  "element": "openbkn-program-scheduling-gantt",
+  "entry": "index.js",
+  "label": {
+    "zh-CN": "项目排程甘特",
+    "en-US": "Program Scheduling Gantt"
+  },
+  "description": "按任务层级与前置依赖检查目标、进度和阻塞。绑定任务标识、名称和时间属性，可选业务规则。",
+  "category": "chart",
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "standardTree": {
+        "type": "boolean",
+        "title": "供应链扩展 · 标准齐套模型",
+        "description": "仅匹配供应链齐套模型时开启。通用模式直接绑定任务属性。",
+        "default": false,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "taskName": {
+        "type": "string",
+        "title": "任务名称",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "string"
+          ]
+        },
+        "description": "标准树默认使用产品或物料名称。普通任务源请手动选择。"
+      },
+      "programRuleTools": {
+        "type": "array",
+        "title": "独立检查函数",
+        "description": "使用已启用的 Workshop 排程规则函数，按范围批量检查；留空使用模型结果。",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "all",
+                "make",
+                "roots",
+                "shortages"
+              ]
+            },
+            "tool": {
+              "type": "object",
+              "properties": {
+                "box": {
+                  "type": "string"
+                },
+                "tool": {
+                  "type": "string"
+                },
+                "boxName": {
+                  "type": "string"
+                },
+                "toolName": {
+                  "type": "string"
+                }
+              }
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "soft",
+                "hard"
+              ]
+            }
+          }
+        }
+      },
+      "taskCode": {
+        "type": "string",
+        "title": "任务显示编码",
+        "description": "绑定业务编码，如物料编码。和任务唯一编号分开配置，操作者可在甘特上切换显示方式。",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "taskKey": {
+        "type": "string",
+        "title": "任务唯一编号",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        },
+        "description": "跨层级唯一。未选时使用对象身份。"
+      },
+      "parentTask": {
+        "type": "string",
+        "title": "上级任务编号",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        },
+        "description": "与任务唯一编号使用同一种业务编号。"
+      },
+      "status": {
+        "type": "string",
+        "title": "任务状态",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "string"
+          ]
+        }
+      },
+      "readyValues": {
+        "type": "string",
+        "title": "就绪状态（绿色）",
+        "description": "填入数据中实际使用的就绪状态，用逗号分隔，例如已完成、已批准。完成率单独绑定。",
+        "maxLength": 180,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "riskValues": {
+        "type": "string",
+        "title": "阻塞与风险状态（红色）",
+        "description": "填入知识网络已定义的状态，用逗号分隔，例如已延期、有风险。",
+        "maxLength": 180,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "analysisDetail": {
+        "type": "string",
+        "title": "齐套与交期明细",
+        "description": "可选，绑定只读业务模型的结构化明细字段。从中读取物料缺口、证据、依赖和最终交期影响。",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "string"
+          ]
+        }
+      },
+      "followUpField": {
+        "type": "string",
+        "title": "待推进事项与单据依据",
+        "description": "选择模型输出的推进明细字段。相同事项编号归集为一行，点选可查看依据和关联任务。",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "string"
+          ]
+        }
+      },
+      "codeFirst": {
+        "type": "boolean",
+        "title": "默认编码在前",
+        "description": "开启后先显示编码，第二行显示名称。",
+        "default": false,
+        "x-workshop": {
+          "tab": "display"
+        }
+      },
+      "keepRootTasks": {
+        "type": "boolean",
+        "title": "始终显示整单产品任务",
+        "description": "交期风险筛选只收窄子任务，保留顶层产品任务和状态。",
+        "default": false,
+        "x-workshop": {
+          "tab": "display"
+        }
+      },
+      "openFollowUp": {
+        "type": "boolean",
+        "title": "进入时先看待推进事项",
+        "default": false,
+        "x-workshop": {
+          "tab": "display"
+        }
+      },
+      "predecessors": {
+        "type": "string",
+        "title": "前置任务编号",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        },
+        "description": "编号列表、JSON 数组或逗号分隔。上下级关系和依赖关系分别绑定。"
+      },
+      "start": {
+        "type": "string",
+        "title": "计划开始",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "date",
+            "datetime"
+          ]
+        }
+      },
+      "end": {
+        "type": "string",
+        "title": "计划完成",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "date",
+            "datetime"
+          ]
+        }
+      },
+      "actualStart": {
+        "type": "string",
+        "title": "实际开始",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "date",
+            "datetime"
+          ]
+        }
+      },
+      "actualEnd": {
+        "type": "string",
+        "title": "实际完成",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "date",
+            "datetime"
+          ]
+        }
+      },
+      "completionPercent": {
+        "type": "string",
+        "title": "实际完成率（0–100）",
+        "description": "选实际执行反馈的百分数值，例如 40 表示 40%。缺值时显示暂无执行数据。",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "number"
+          ]
+        }
+      },
+      "target": {
+        "type": "string",
+        "title": "目标日期",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "date",
+            "datetime"
+          ]
+        }
+      },
+      "available": {
+        "type": "string",
+        "title": "预计可用",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "date",
+            "datetime"
+          ]
+        }
+      },
+      "impact": {
+        "type": "string",
+        "title": "对目标的影响",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "reason": {
+        "type": "string",
+        "title": "原因",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "evidence": {
+        "type": "string",
+        "title": "判断依据",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "excluded": {
+        "type": "string",
+        "title": "业务规则已排除此任务",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "boolean"
+          ]
+        }
+      },
+      "exclusionReason": {
+        "type": "string",
+        "title": "业务排除依据",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "rowsPerPage": {
+        "type": "integer",
+        "title": "每页任务数",
+        "default": 60,
+        "minimum": 10,
+        "maximum": 150,
+        "x-workshop": {
+          "tab": "display"
+        }
+      },
+      "productCode": {
+        "type": "string",
+        "title": "子对象编号属性",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "link"
+        }
+      },
+      "productOutput": {
+        "type": "string",
+        "title": "子对象变量输出",
+        "x-workshop": {
+          "widget": "variable",
+          "tab": "link"
+        }
+      },
+      "scopeProduct": {
+        "type": "string",
+        "title": "子对象变量",
+        "x-workshop": {
+          "widget": "variable",
+          "tab": "link"
+        }
+      },
+      "scopeBill": {
+        "type": "string",
+        "title": "主对象变量",
+        "x-workshop": {
+          "widget": "variable",
+          "tab": "link"
+        }
+      },
+      "checkResults": {
+        "type": "string",
+        "title": "规则检查 · 函数结果",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "string"
+          ]
+        },
+        "description": "选择 Workshop 模型函数输出的检查结果列。每行 JSON 数组包含 name、severity（pass/warn/block/unknown）和 text。未返回有效规则时显示待核实。"
+      },
+      "decisionField": {
+        "type": "string",
+        "title": "目标达成结论",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data",
+          "fieldTypes": [
+            "string"
+          ]
+        },
+        "description": "绑定任务函数返回的交付结论，独立于齐套状态。"
+      },
+      "planningNote": {
+        "type": "string",
+        "title": "评估口径说明",
+        "description": "说明时间、资源范围和同日分配优先级。",
+        "maxLength": 200,
+        "x-workshop": {
+          "tab": "display"
+        }
+      },
+      "resourcePage": {
+        "type": "string",
+        "title": "联动 · 资源排产页面 ID",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "link"
+        }
+      },
+      "scopeKey": {
+        "type": "string",
+        "title": "主对象编号属性",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      }
+    }
+  },
+  "data": {
+    "source": true,
+    "fields": "any"
+  },
+  "follows": true,
+  "emits": [
+    "selection",
+    "value"
+  ],
+  "capabilities": [
+    "ask",
+    "navigate"
+  ],
+  "describes": true,
+  "defaultSize": {
+    "w": 10,
+    "h": 24
+  },
+  "minSize": {
+    "w": 4,
+    "h": 5
+  },
+  "network": [],
+  "parts": [
+    {
+      "name": "task-label",
+      "label": {
+        "zh-CN": "任务名称",
+        "en-US": "Task name"
+      }
+    },
+    {
+      "name": "detail",
+      "label": {
+        "zh-CN": "任务详情",
+        "en-US": "Task detail"
+      }
+    }
+  ]
+}

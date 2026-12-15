@@ -1,0 +1,116 @@
+{
+  "type": "x-openbkn.demandScope",
+  "kind": "component",
+  "version": "0.5.1",
+  "workshopApi": 1,
+  "element": "openbkn-demand-scope",
+  "entry": "index.js",
+  "label": {
+    "zh-CN": "对象范围选择",
+    "en-US": "Object Scope Selector"
+  },
+  "description": "按主对象和子对象切换范围。绑定两个不同的取值变量，供任务和资源视图共享。",
+  "category": "chart",
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "navigator": {
+        "type": "boolean",
+        "title": "左侧列表导航",
+        "description": "按主对象或子对象查找，适合侧栏布局。",
+        "default": true,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "bill": {
+        "type": "string",
+        "title": "主对象编号",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "product": {
+        "type": "string",
+        "title": "子对象编号",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "name": {
+        "type": "string",
+        "title": "子对象名称",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "due": {
+        "type": "string",
+        "title": "目标日期",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "qty": {
+        "type": "string",
+        "title": "数量",
+        "x-workshop": {
+          "widget": "field",
+          "tab": "data"
+        }
+      },
+      "billOutput": {
+        "type": "string",
+        "title": "主对象变量",
+        "x-workshop": {
+          "widget": "variable",
+          "tab": "link"
+        }
+      },
+      "productOutput": {
+        "type": "string",
+        "title": "子对象变量输出",
+        "x-workshop": {
+          "widget": "variable",
+          "tab": "link"
+        }
+      },
+      "groupLabel": {
+        "type": "string",
+        "title": "主对象称呼",
+        "maxLength": 24,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "itemLabel": {
+        "type": "string",
+        "title": "子对象称呼",
+        "maxLength": 24,
+        "x-workshop": {
+          "tab": "data"
+        }
+      }
+    }
+  },
+  "data": {
+    "source": true,
+    "fields": "any"
+  },
+  "follows": false,
+  "emits": [
+    "value"
+  ],
+  "defaultSize": {
+    "w": 5,
+    "h": 24
+  },
+  "minSize": {
+    "w": 2,
+    "h": 2
+  }
+}
