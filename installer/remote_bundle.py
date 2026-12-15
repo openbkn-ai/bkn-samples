@@ -74,15 +74,12 @@ def safe_path(value):
     return Path(*parts)
 
 
-def compatibility(requires, platform_version, architecture, capabilities):
-    """The first profile supports bounded, stable three-component version ranges."""
-    require(requires["installationProfiles"] == [PROFILE] and not requires["requiredExtensions"],
-            "unsupported install profile or required extension")
-    require(architecture in requires["architectures"], "unsupported architecture")
+def check_platform_version(platform_version, version_range):
+    """Use the same version constraints for candidate plans and package imports."""
     version = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", platform_version)
     require(version, "platform version has not been configured")
     current = tuple(map(int, version.groups()))
-    terms = requires["platformVersion"].split()
+    terms = version_range.split()
     require(terms, "missing platform version range")
     for term in terms:
         match = re.fullmatch(r"(>=|<=|>|<|=)(\d+)\.(\d+)\.(\d+)", term)
@@ -91,6 +88,14 @@ def compatibility(requires, platform_version, architecture, capabilities):
         target = tuple(map(int, numbers))
         require({">=": current >= target, "<=": current <= target, ">": current > target,
                  "<": current < target, "=": current == target}[operator], "incompatible platform version")
+
+
+def compatibility(requires, platform_version, architecture, capabilities):
+    """The first profile supports bounded, stable three-component version ranges."""
+    require(requires["installationProfiles"] == [PROFILE] and not requires["requiredExtensions"],
+            "unsupported install profile or required extension")
+    require(architecture in requires["architectures"], "unsupported architecture")
+    check_platform_version(platform_version, requires["platformVersion"])
     required = set(requires["capabilities"])
     require(required <= CAPABILITIES and required <= set(capabilities), "required capability is unavailable")
 

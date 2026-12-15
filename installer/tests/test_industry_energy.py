@@ -13,8 +13,17 @@ def load(path,name):
 
 
 class IndustryEnergyTest(unittest.TestCase):
+    def test_reject_030_sources_before_building_a_022_candidate_set(self):
+        for directory, sample_id in (("supply_ontology_hand", "supply-chain"), ("team-planning", "team-planning")):
+            with self.subTest(sample_id=sample_id):
+                plan = json.loads(PLAN.read_text())
+                plan["excluded"] = [row for row in plan["excluded"] if row["directory"] != directory]
+                plan["candidates"].append({"directory": directory, "sampleId": sample_id, "version": "0.1.34"})
+                with self.assertRaisesRegex(ValueError, sample_id + ": incompatible platform version"):
+                    validate_plan(ROOT, plan)
+
     def test_release_plan_covers_every_source_identity_and_missing_samples_fail(self):
-        plan=json.loads(PLAN.read_text());self.assertEqual(len(validate_plan(ROOT,plan)),12)
+        plan=json.loads(PLAN.read_text());self.assertEqual(len(validate_plan(ROOT,plan)),11)
         for name in ('energy-saref4ener-en-us','energy-saref4ener-zh-cn','manufacturing-industry-en-us','manufacturing-industry-zh-cn'):
             changed=copy.deepcopy(plan);changed['candidates']=[e for e in changed['candidates'] if e['sampleId']!=name]
             with self.assertRaisesRegex(ValueError,'coverage differs'):validate_plan(ROOT,changed)

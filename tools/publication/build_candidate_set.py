@@ -4,9 +4,9 @@ from pathlib import Path
 from installer.contract import discover_sample_dirs,load_sample,read_version
 from installer.offline_bundle import OfflinePackages
 from installer.remote_installation import RemoteInstallation
-from installer.remote_bundle import CAPABILITIES
+from installer.remote_bundle import CAPABILITIES, check_platform_version
 from installer.studio_api import ApiError
-from tools.publication.build_candidate import build,require,ROOT,VERSION
+from tools.publication.build_candidate import build,require,ROOT,VERSION,platform_range
 
 
 def validate_plan(root,plan):
@@ -24,6 +24,10 @@ def validate_plan(root,plan):
         document=declared[entry['directory']]
         require(entry['sampleId']==document['metadata']['name'],'candidate sample identity differs')
         require(isinstance(entry['version'],str) and VERSION.fullmatch(entry['version']),'invalid candidate version')
+        try:
+            check_platform_version(plan['productVersion'], document['spec'].get('platformVersion', platform_range()))
+        except ValueError as error:
+            raise ValueError(f"{entry['sampleId']}: {error}") from error
         if 'version' in document['metadata']:require(document['metadata']['version']==entry['version'],'declared sample version differs')
     return entries
 
@@ -64,7 +68,7 @@ def build_set(plan_path,output):
 {len(result['candidates'])} samples are offered; every other source sample is excluded with a reason:{excluded or ' none.'}
 
 Import a matching *-package.tar.gz directly
-into a fixed OpenBKN 0.2.1 test instance with the shared sample database. Verify
+into a fixed OpenBKN {plan["productVersion"]} test instance with the shared sample database. Verify
 SHA256SUMS first; do not unpack and repack. No sample-specific data image is needed.
 Each file is a fixed-source candidate; no successful platform proof is fabricated.
 Local archive/schema/compatibility checks do not execute installation hooks or
