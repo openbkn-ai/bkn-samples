@@ -1,0 +1,102 @@
+{
+  "apiVersion": "samples.openbkn.ai/v1beta1",
+  "kind": "Sample",
+  "metadata": {
+    "sampleId": "team-planning",
+    "version": "0.6.0",
+    "displayName": "项目交付知识网络",
+    "summary": "从岗位、技能、人员日历事件和任务分配推演十二个项目的交付风险。",
+    "authors": [
+      "OpenBKN"
+    ],
+    "licenseNote": "Apache-2.0 · 虚构演示数据，不能用于真实业务决策。"
+  },
+  "spec": {
+    "release": {
+      "publishedAt": "2026-12-16T07:18:24Z",
+      "defaultLocale": "zh-CN",
+      "releaseNotes": [
+        {
+          "locale": "zh-CN",
+          "path": "release-notes.zh-CN.md",
+          "digest": "sha256:2574344f7cddd617544a5c4046df31d004227b88ac39d050ce58cfcc89221d2f"
+        }
+      ]
+    },
+    "requires": {
+      "architectures": [
+        "amd64",
+        "arm64"
+      ],
+      "capabilities": [
+        "vega.catalog",
+        "knowledge-network.import.kn-json",
+        "execution.function",
+        "sample.workshop-apps",
+        "sample.workshop-components",
+        "sample.workshop-metrics",
+        "database.shared"
+      ],
+      "installationProfiles": [
+        "openbkn.ai/sample-install.v1"
+      ],
+      "platformVersion": ">=0.3.0 <0.4.0",
+      "requiredExtensions": []
+    },
+    "artifacts": [
+      {
+        "id": "package",
+        "type": "archive",
+        "digest": "sha256:1588c3e3deb0c25687196b4a13623aaad571d12206420918696b7242063b9ae5",
+        "sizeBytes": 113102,
+        "locations": [
+          "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-team-planning-v0.6.0/package.tar.gz"
+        ]
+      }
+    ],
+    "experience": [
+      {
+        "type": "openbkn.ai/knowledge-network-detail.v1",
+        "contentId": "team-planning-network",
+        "questions": [
+          "门户上线的关键瓶颈在哪里？",
+          "陈雨和周航能否接手测试？",
+          "怎样协调 P01 和 P02 共享的测试人员？"
+        ]
+      }
+    ],
+    "extensions": {},
+    "contents": {
+      "knowledgeNetworks": [
+        {
+          "artifactId": "package",
+          "directory": "kn",
+          "format": "kn-json",
+          "entrypoint": "team_planning.json",
+          "contentId": "team-planning-network"
+        }
+      ],
+      "functionPackages": [
+        {
+          "artifactId": "package",
+          "directory": "tools",
+          "contentId": "team-planning-functions"
+        }
+      ],
+      "skillPackages": []
+    },
+    "delivery": {
+      "profile": "openbkn.ai/sample-install.v1",
+      "dataDependencies": [
+        {
+          "id": "team-planning-data",
+          "artifactId": "package",
+          "engine": "mariadb",
+          "databaseName": "team_planning",
+          "expectedTables": 12
+        }
+      ],
+      "bindings": []
+    }
+  }
+}
