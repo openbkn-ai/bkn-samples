@@ -5,7 +5,7 @@ A fictional precision machining company: two plants, Shenzhen and Suzhou, machin
 ## Install and try
 
 1. Sign in to OpenBKN and open **Quick start** on the home page.
-2. Refresh the official catalog, choose **Manufacturing Operations** and click **Install**; it needs **OpenBKN >=0.2.1 <0.3.0**.
+2. Refresh the official catalog, choose **Manufacturing Operations** and click **Install**; it needs **OpenBKN >=0.3.0 <0.4.0**.
 3. Wait for installation and verification to finish, then open the knowledge network.
 4. Try the experience cards in smart Q&A, data query and graph exploration, or connect an external agent over MCP to query objects and use the Skills.
 

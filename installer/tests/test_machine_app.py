@@ -8,12 +8,26 @@ import unittest
 from pathlib import Path
 
 from installer import workshop_apps
+from installer.remote_bundle import check_platform_version
 
 SAMPLES = Path(__file__).resolve().parents[2] / "samples"
 KIND = "x-openbkn.resourceSchedulingGantt"
 
 
 class MachineAppTest(unittest.TestCase):
+    def test_machine_platform_range(self):
+        for locale in ("zh-cn", "en-us"):
+            folder = SAMPLES / ("manufacturing-industry-" + locale)
+            current = json.loads((folder / "sample.yaml").read_text())["spec"]["platformVersion"]
+            previous = json.loads((folder / "releases/0.1.13/sample.json").read_text())["spec"]["requires"]["platformVersion"]
+            with self.subTest(locale=locale):
+                check_platform_version("0.2.2", previous)
+                check_platform_version("0.3.0", current)
+                with self.assertRaises(ValueError):
+                    check_platform_version("0.2.2", current)
+                with self.assertRaises(ValueError):
+                    check_platform_version("0.4.0", current)
+
     def test_both_exports(self):
         for locale in ("zh-cn", "en-us"):
             with self.subTest(locale=locale):
