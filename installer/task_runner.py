@@ -15,6 +15,9 @@ class InstallationRunner:
         self.state_dir = state_dir
         self.locks = {sample: Lock() for sample in samples}
         self.registry_lock = Lock()
+        # CLI hooks share the pod memory budget. Accept distinct samples immediately,
+        # but only run one heavy installation or cleanup at a time.
+        self.execution_lock = Lock()
 
     def register(self, sample):
         if not re.fullmatch(r"[a-z][a-z0-9-]{0,31}", sample):
@@ -73,7 +76,7 @@ class InstallationRunner:
             accepted = installation_view(current, "admin")
 
             def work():
-                with diagnostics.context(_read_state(self.state_dir, sample)):
+                with self.execution_lock, diagnostics.context(_read_state(self.state_dir, sample)):
                     if previous and previous.get("status") in {"failed", "uninstall_failed"}:
                         diagnostics.emit("retry.started", previous_attempt_id=previous.get("attemptId"),
                                          completed_stages=[name for name, status in previous.get("stages", {}).items()

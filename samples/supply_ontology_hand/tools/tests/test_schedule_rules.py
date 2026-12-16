@@ -446,3 +446,27 @@ def test_sdk_rule_reads_page_past_ten_thousand_rows_with_the_returned_cursor():
                         page_size=10_000, max_rows=50_000)
     assert sorted(r["id"] for r in got) == list(range(len(rows)))
     assert [c.get("cursor") for c in sdk.calls] == [None, "10000", "20000"]
+
+
+def test_workshop_kit_tree_reads_the_network_for_a_selected_forecast(monkeypatch):
+    from pathlib import Path
+    from native_function_bundle import _archive_source
+    from schedule_rules import OT_FORECAST
+    from managed_execution import KN_ID
+
+    source = Path(__file__).parents[1] / "scheduling" / "排产联动与逐级齐套评估.py"
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setitem(sys.modules, "sandbox_sdk", types.SimpleNamespace(bkn=None, tool=lambda f: f))
+    monkeypatch.setitem(sys.modules, "bkn_osdk", types.SimpleNamespace())
+    namespace = {}
+    exec(source.read_text().replace("__SOURCE_ARCHIVE__", _archive_source()), namespace)
+    forecast = dict(ROWS["forecast"][0], id="F1", startdate=BD, deliverydate="2027-03-31")
+    query = FakeObjectQuery({OT_FORECAST: [forecast], KN_ID + "_bom": bom("P1", "M1")})
+
+    def scoped(**args):
+        assert args["kn_id"] == KN_ID
+        return query(**args)
+
+    result = namespace["run"]({"demand": [{"key": "F1", "billno": "B1"}]},
+                              {"forecast": "B1", "bufferDays": 2, "productionDays": 5}, BD, scoped)
+    assert len(result["rows"]) >= 2

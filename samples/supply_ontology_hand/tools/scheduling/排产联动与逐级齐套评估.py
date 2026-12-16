@@ -469,7 +469,7 @@ def run(inputs, params, as_of, query):
         raise ValueError("需要有效的业务日期。")
     if "materialattr" not in FIELDS[OT_MATERIAL]:
         FIELDS[OT_MATERIAL].append("materialattr")
-    read = _reader(query)
+    read = _reader(query, KN_ID)
     wanted = {str(row["key"]) for row in selected}
     forecasts = [row for row in read(OT_FORECAST, "billno", bills) if str(row["id"]) in wanted]
     if {str(row["id"]) for row in forecasts} != wanted:
@@ -482,7 +482,7 @@ def run(inputs, params, as_of, query):
         raise ValueError("总装覆盖工期为 0–60 天，缓冲为 0–30 天。")
     selected_plans = [{"key":str(f["id"]), "start":str(day(f.get("startdate")) or business_date),
                        "values":{"bill_no":f["billno"],"product_code":f["material_number"]}} for f in forecasts]
-    rows, materials = _facts(read,query,selected_plans,business_date)
+    rows, materials = _facts(read, query, selected_plans, business_date, KN_ID)
     rows, trial = apply_trial(rows,params)
     bom_rows = rows.get("bom", [])
     included = {row["bom_material_code"] for row in bom_rows}
