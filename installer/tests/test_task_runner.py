@@ -40,6 +40,33 @@ class TaskRunnerTest(unittest.TestCase):
             gate.set()
             self.assertTrue(done.wait(2))
 
+    def test_distinct_samples_are_accepted_but_hooks_do_not_overlap(self):
+        self.runner.register("second")
+        started, release, second = threading.Event(), threading.Event(), threading.Event()
+
+        def execute(name, signal):
+            signal.set()
+            release.wait(3)
+            record = _read_state(self.state, name)
+            record["status"] = "installed"
+            write_json(self.state / (name + ".json"), record)
+
+        try:
+            for name, signal in [("supply-chain", started), ("second", second)]:
+                result = self.runner.submit(
+                    name, lambda n=name: _write_installing(self.state, n, "0.1.0"),
+                    lambda n=name, event=signal: execute(n, event))
+                self.assertEqual(result["status"], "installing")
+                self.assertTrue(started.wait(1))
+            self.assertFalse(second.wait(0.1))
+        finally:
+            release.set()
+            for lock in self.runner.locks.values():
+                self.assertTrue(lock.acquire(timeout=3))
+                lock.release()
+        self.assertTrue(second.is_set())
+        self.assertEqual(_read_state(self.state, "second")["status"], "installed")
+
     def test_successful_callback_preserves_terminal_record_and_stages(self):
         expected = {}
         def execute():
