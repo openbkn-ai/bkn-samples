@@ -1,0 +1,39 @@
+{
+  "sampleId": "supply-chain",
+  "version": "0.1.37",
+  "packageDigest": "sha256:ed864e7de7cbbecac0796ec245a7d4adc3ac2f7f813cd525b0bd62aa59e73757",
+  "sourceCommit": "817ed260080b430b19351860cdd43a58020dac35",
+  "platformVersion": "0.3.0",
+  "architectureTested": "arm64",
+  "freshInstallation": true,
+  "dataImageRef": null,
+  "databaseRuntime": "shared-mariadb",
+  "checks": [
+    {
+      "name": "database",
+      "passed": true,
+      "details": "Shared MariaDB database and discovery stages succeeded."
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "details": "Knowledge installation and model checks passed. See acceptance.json for the checks performed."
+    },
+    {
+      "name": "capabilities",
+      "passed": true,
+      "details": "Capability installation and verification hooks completed. Checks: tables-discovered, object-query, cross-table-query, capability-callable, skill-discoverable, metrics-published."
+    },
+    {
+      "name": "scenario",
+      "passed": true,
+      "details": "Forecast YCD2026100200000061 returned six demand lines, 481 tasks, one ready product and five at risk. Five production lines were visible."
+    }
+  ],
+  "evidence": "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-supply-chain-v0.1.37/acceptance.json",
+  "evidenceDigest": "sha256:5ef6ccb69340d2938a00554d30c40273897ba0659627713bef5844d6bd0283c6",
+  "limits": [
+    "Enterprise arm64 on 0.3.0-main. Offline installation and Workshop preview only. No live Community, Professional or amd64 certification.",
+    "No production approvals or execution writes. Local installer with the updated SDK."
+  ]
+}
