@@ -1,0 +1,39 @@
+{
+  "sampleId": "financial-fibo-zh-cn",
+  "version": "0.3.0",
+  "packageDigest": "sha256:d0365013e2878d880bee0fae53f5b617e74a561ae918a85724ae8da03072b96b",
+  "sourceCommit": "4390361be80b30f2cc124ced5da81b99a5cd90b0",
+  "platformVersion": "0.3.0",
+  "architectureTested": "arm64",
+  "freshInstallation": true,
+  "dataImageRef": null,
+  "databaseRuntime": "shared-mariadb",
+  "checks": [
+    {
+      "name": "database",
+      "passed": true,
+      "details": "Shared MariaDB database and discovery stages succeeded."
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "details": "Knowledge installation and model checks passed. See acceptance.json for the checks performed."
+    },
+    {
+      "name": "capabilities",
+      "passed": true,
+      "details": "Capability installation and verification hooks completed. Checks: ownership, 20-object-types, 29-relations, 20-resource-bindings, 20-live-object-queries."
+    },
+    {
+      "name": "scenario",
+      "passed": true,
+      "details": "The limit for PF-049 and ISS-006 changed to 20%. Approval alone created no order. Executing a simulated USD 3,300 reduction changed the planned ratio from 24.7559% to 19.9534%. The reloaded ledger showed one order and none for rejected LA-LIM-050-I1-NEXT-5."
+    }
+  ],
+  "evidence": "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-financial-fibo-zh-cn-v0.3.0/acceptance.json",
+  "evidenceDigest": "sha256:deec8452f3de8b9e8488a9465136feb9eba03134c4c34a4bffa6a54602395949",
+  "limits": [
+    "Enterprise arm64 on 0.3.0-main. Fresh offline installation and published Workshop apps with the event cursor fix from openbkn-ai/openbkn-ee#1797. No live Community, Professional or amd64 certification.",
+    "Simulated orders only. One test account approved and executed. No segregation-of-duties test."
+  ]
+}
