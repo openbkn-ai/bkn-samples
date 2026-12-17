@@ -1,0 +1,49 @@
+{
+  "ledger": "portfolio_adjustments",
+  "action": "portfolio_adjust_apply",
+  "event": {
+    "id": "limit_review",
+    "name": "限额复核",
+    "kinds": [
+      "event"
+    ],
+    "event": {
+      "source": "report",
+      "subject": "limit_assessments",
+      "severity": "P2",
+      "handling_note": "仅对计划发行方集中度超限执行一次模拟调减。调减额转入模拟现金，组合分母保持不变。审批后还须确认执行。",
+      "handlings": [
+        {
+          "action_type_id": "portfolio_adjust_apply",
+          "mode": "suggest",
+          "parameters": {
+            "event_id": {
+              "value_from": "const",
+              "value": "@workshop:task-event"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "key": "assessment_id",
+  "columns": {
+    "business_key": "评估编号",
+    "context_label": "组合及发行方",
+    "original": "原敞口",
+    "approved_amount": "调减金额",
+    "adjusted": "调减后敞口",
+    "target": "适用限额",
+    "after_value": "调减后集中度",
+    "remaining": "仍需调减",
+    "outcome": "执行结果",
+    "basis": "组合分母",
+    "decision_note": "审批意见",
+    "request_ref": "申请事件",
+    "approved_by": "审批人编号",
+    "executed_at": "执行时间"
+  },
+  "title": "模拟组合调仓单",
+  "decision": "批准并执行模拟调减",
+  "dispatch": false
+}

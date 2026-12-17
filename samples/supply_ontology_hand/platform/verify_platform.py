@@ -150,7 +150,7 @@ def main() -> int:
         run_cli=_openbkn,
         components=components,
     )
-    if raw.get('edition') != 'community':
+    if raw.get('edition') not in ('community', 'professional'):
         import scheduling
         scheduling.run(raw['catalog']['id'], verify=True)
     passed = all(item["ok"] for item in checks)
