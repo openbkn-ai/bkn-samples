@@ -51,7 +51,7 @@ def mounts_ready(kn_id,box_id,tool_ids):
     bound={c.get('capability_id') for c in listing if c.get('capability_type')=='function' and c.get('box_id')==box_id and c.get('id')}
     return set(tool_ids.values())<=bound
 
-def run(kn_id,apply):
+def run(kn_id,apply,ledger=None):
     manifest=json.loads((ROOT/'sample.yaml').read_text());name='FIBO_'+manifest['metadata']['name'].rsplit('fibo-',1)[1].replace('-','_')+'_Functions'
     boxes=entries(cli('toolbox','list','--keyword',name,'--limit','100'),'data','entries');matches=[b for b in boxes if b['box_name']==name]
     if len(matches)>1:raise ValueError('ambiguous owned toolbox')
@@ -61,10 +61,20 @@ def run(kn_id,apply):
     else:box=matches[0];require_owned('toolboxes',box['box_id'])
     zh=json.loads((ROOT/'model-contract.json').read_text()).get('language')=='zh-cn'
     bid=box['box_id'];tools=entries(cli('tool','list','--toolbox',bid,'--all'),'tools','data','entries');tids={};hashes={}
-    for operation in OPERATIONS:
-        code=tool_code(operation,kn_id);hashes[operation]=hashlib.sha256(code.encode()).hexdigest();found=next((t for t in tools if t['name']==operation),None)
-        inputs=[{'name':n,'type':typ,'required':True,'description':desc} for n,typ,desc in [('portfolio_ids','array','Nonempty portfolio IDs / 组合主键'),('as_of_date','string','Business date YYYY-MM-DD / 业务日期'),('knowledge_date','string','Knowledge cutoff YYYY-MM-DD / 知识截止日期'),('view_kind','string','actual or planned / 实际或计划')]]
-        body=dict(name=operation,description=DESCRIPTIONS[operation][1 if zh else 0],script_type='python',code=code,inputs=inputs,outputs=[dict(name='result',type='object',required=True,description='Typed rows, completeness, issues and evidence; blocked can retain independent known fields; USD identity may have null fx_id / 业务结果及证据；blocked仍可保留独立已知值，美元恒等换算可无fx_id')])
+    extra = {}
+    if ledger:
+        from limit_review_event import ACTION, definition
+        extra[ACTION] = definition(kn_id, ledger)
+    for operation in tuple(OPERATIONS) + tuple(extra):
+        if operation in extra:
+            body = extra[operation]
+            code = body["code"]
+        else:
+            code = tool_code(operation, kn_id)
+            inputs=[{'name':n,'type':typ,'required':True,'description':desc} for n,typ,desc in [('portfolio_ids','array','Nonempty portfolio IDs / 组合主键'),('as_of_date','string','Business date YYYY-MM-DD / 业务日期'),('knowledge_date','string','Knowledge cutoff YYYY-MM-DD / 知识截止日期'),('view_kind','string','actual or planned / 实际或计划')]]
+            body=dict(name=operation,description=DESCRIPTIONS[operation][1 if zh else 0],script_type='python',code=code,inputs=inputs,outputs=[dict(name='result',type='object',required=True,description='Typed rows, completeness, issues and evidence; blocked can retain independent known fields; USD identity may have null fx_id / 业务结果及证据；blocked仍可保留独立已知值，美元恒等换算可无fx_id')])
+        hashes[operation] = hashlib.sha256(code.encode()).hexdigest()
+        found = next((t for t in tools if t["name"] == operation), None)
         if apply:
             if found:
                 tid=found['tool_id'];cli('call',API+'/tool-box/'+bid+'/tool/'+tid,'-X','POST','-d',json.dumps(dict(name=operation,description=body['description'],metadata_type='function',function_input=body),ensure_ascii=False))

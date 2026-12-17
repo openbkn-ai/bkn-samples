@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 from register_capabilities import run as register_capabilities
+from limit_review_event import EVENT, LEDGER, ensure_ledger, ensure_action, ensure_event
 MANIFEST=json.loads((ROOT/'sample.yaml').read_text());SAMPLE=MANIFEST['metadata']['name'];KN=MANIFEST['spec']['knowledgeNetwork']['id']
 def require(ok,msg):
     if not ok:raise ValueError(msg)
@@ -47,12 +48,29 @@ def main():
                     p=Path(d)/(table+'.json');p.write_text(json.dumps(obj));cli('bkn','object-type','update',KN,table,'--body-file',str(p))
     elif sys.argv[1]!='verify':raise ValueError('expected install or verify')
     network=cli('bkn','get',KN,'--export');require(tags<=set(network.get('tags',[])),'network ownership differs')
-    require(len(network['object_types'])==20 and len(network['relation_types'])==29,'model counts differ')
+    enterprise = raw.get("edition") not in ("community", "professional")
+    # An export on retry can also contain the enterprise event class.
+    objects = [item.get("id") if isinstance(item, dict) else item for item in network["object_types"]]
+    if enterprise:
+        for extra in (EVENT["id"], LEDGER):
+            if extra in objects:
+                objects.remove(extra)
+    # An event creates a platform-managed relationship to its subject.
+    relations = network["relation_types"]
+    if enterprise:
+        event_link = EVENT["id"] + "_subject"
+        relations = [r for r in relations if (r.get("id") if isinstance(r, dict) else r) != event_link]
+    require(len(objects)==20 and len(relations)==29,'model counts differ')
     for table,spec in specs.items():
         obj=single(cli('bkn','object-type','get',KN,table));require(obj['data_source']['id']==bindings[table],'binding differs')
         data=entries(cli('bkn','object-type','query',KN,table,'--body','{"limit":2}'));require(len(data)==2 and all(spec['primary_key'] in r for r in data),'live object query failed '+table)
+    apply = sys.argv[1] == "install"
+    ledger = ensure_ledger(cli, KN, raw["catalog"]["id"], apply) if enterprise else None
     community=raw.get('edition')=='community'  # Execution Factory and Skills are Professional from 0.2.2
-    capabilities={'ownedExecution':{'toolboxes':[],'skills':[]},'skipped':'functions and Skills need the Professional edition'} if community else register_capabilities(KN,apply=sys.argv[1]=='install')
+    capabilities={'ownedExecution':{'toolboxes':[],'skills':[]},'skipped':'functions and Skills need the Professional edition'} if community else register_capabilities(KN, apply=apply, ledger=ledger)
+    if enterprise:
+        ensure_action(cli, KN, capabilities, apply)
+        ensure_event(cli, KN, apply)
     result={'ok':True,'stage':'platform-'+sys.argv[1],'resources':{'catalogId':raw['catalog']['id'],'knowledgeNetworkId':KN,'ownedExecution':capabilities['ownedExecution'],'capabilitySummary':capabilities},'checks':[{'name':n,'ok':True} for n in ('ownership','20-object-types','29-relations','20-resource-bindings','20-live-object-queries')],'degrade':[],'message':''}
     Path(os.environ['BKN_SAMPLE_OUTPUT']).write_text(json.dumps(result));print(json.dumps(result))
 if __name__=='__main__':

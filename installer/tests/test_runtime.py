@@ -147,10 +147,10 @@ class RuntimeTest(unittest.TestCase):
         # One client tells the edition (by the object metrics route), another creates the apps.
         self.assertEqual(client.call_args_list, [call("Bearer admin-token")] * 2)
         self.assertEqual(seen["edition"], "enterprise")
-        self.assertEqual([app["name"] for app in workshop.apps.values()], ["供应链决策智能控制塔", "齐套排产", "供应链交付与生产排产"])
+        self.assertEqual([app["name"] for app in workshop.apps.values()], ["供应链决策智能控制塔", "齐套排产", "供应链指挥中心 · 交付与生产调度"])
         self.assertEqual(json.loads((state_dir / "supply-chain.json").read_text(encoding="utf-8"))["workshopApps"],
                          [{"id": "app-1", "name": "供应链决策智能控制塔"}, {"id": "app-2", "name": "齐套排产"},
-                          {"id": "app-3", "name": "供应链交付与生产排产"}])
+                          {"id": "app-3", "name": "供应链指挥中心 · 交付与生产调度"}])
         from installer.workshop_apps import metric_refs, rule_refs
         self.assertEqual({(ref["box"], ref["tool"]) for _, ref in rule_refs(workshop.apps["app-2"]["draft"])},
                          {("box-1", "tool-kit"), ("box-1", "tool-line")})
@@ -331,9 +331,9 @@ class PlatformEditionTest(unittest.TestCase):
         with patch("installer.uninstall.platform_client", return_value=api):
             return platform_edition(authorization)
 
-    def test_workshop_is_enterprise_only_for_both_samples_on_install_and_retry(self):
+    def test_workshop_is_enterprise_only_on_install_and_retry(self):
         from installer.tests.test_workshop_apps import Workshop
-        for sample in ("supply-chain", "team-planning"):
+        for sample in ("supply-chain", "team-planning", "energy-saref4ener-zh-cn", "financial-fibo-zh-cn"):
             for edition in ("community", "professional", "enterprise"):
                 for retry in (False, True):
                     with self.subTest(sample=sample, edition=edition, retry=retry), tempfile.TemporaryDirectory() as tmp:
