@@ -1,0 +1,39 @@
+{
+  "sampleId": "supply-chain",
+  "version": "0.1.38",
+  "packageDigest": "sha256:30ef6425e6f83b3a47a701be27a19bc7178b957edec106fd5f6f6a67e89490cd",
+  "sourceCommit": "4390361be80b30f2cc124ced5da81b99a5cd90b0",
+  "platformVersion": "0.3.0",
+  "architectureTested": "arm64",
+  "freshInstallation": true,
+  "dataImageRef": null,
+  "databaseRuntime": "shared-mariadb",
+  "checks": [
+    {
+      "name": "database",
+      "passed": true,
+      "details": "Shared MariaDB database and discovery stages succeeded."
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "details": "Knowledge installation and model checks passed. See acceptance.json for the checks performed."
+    },
+    {
+      "name": "capabilities",
+      "passed": true,
+      "details": "Capability installation and verification hooks completed. Checks: tables-discovered, object-query, cross-table-query, capability-callable, skill-discoverable, metrics-published."
+    },
+    {
+      "name": "scenario",
+      "passed": true,
+      "details": "Forecast YCD2026100200000061 showed one of six products ready and five at risk. Approved a conditional reservation for U00-000151 on L-UR-NAV, executed the action and confirmed one reservation on reload. Material availability still requires follow-up."
+    }
+  ],
+  "evidence": "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-supply-chain-v0.1.38/acceptance.json",
+  "evidenceDigest": "sha256:bb8e0c17ff794dcdef0b194f2df79209e67949fd10f482e9875422d0332bb9f2",
+  "limits": [
+    "Enterprise arm64 on 0.3.0-main. Fresh offline installation and published Workshop apps with the event cursor fix from openbkn-ai/openbkn-ee#1797. No live Community, Professional or amd64 certification.",
+    "Simulated orders only. One test account approved and executed. No segregation-of-duties test."
+  ]
+}
