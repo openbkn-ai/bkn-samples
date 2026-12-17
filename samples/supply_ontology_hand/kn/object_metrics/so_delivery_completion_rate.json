@@ -1,0 +1,116 @@
+{
+  "id": "01a1e822-de56-78de-95ad-16739d61b0d7",
+  "version": 1,
+  "code": "so_delivery_completion_rate",
+  "name": "交付完成率",
+  "description": "交付数量合计 ÷ 签约数量合计",
+  "owner_object_type_id": "supply_ontology_hand_salesorder",
+  "metric_type": "composite",
+  "result_semantics": {
+    "statistical_grain": {
+      "group_by_dimensions": []
+    },
+    "value": {
+      "physical_type": "decimal",
+      "semantic_type": "ratio",
+      "precision": 18,
+      "scale": 4,
+      "rounding_mode": "half_up"
+    },
+    "no_data_policy": "zero",
+    "partial_data_policy": "reject"
+  },
+  "specification": {
+    "kind": "composite",
+    "dependencies": [
+      {
+        "alias": "num",
+        "metric_ref": {
+          "metric_id": "01a1e822-db70-7214-a448-5b564c3027db",
+          "version": 1
+        },
+        "object_alignment": {
+          "mode": "same_object",
+          "deduplication": "none"
+        },
+        "evaluation_context": {
+          "window": "inherited",
+          "filter_context": {
+            "mode": "inherit"
+          }
+        }
+      },
+      {
+        "alias": "den",
+        "metric_ref": {
+          "metric_id": "01a1e822-dce4-7dea-9d6e-7dfc54612378",
+          "version": 1
+        },
+        "object_alignment": {
+          "mode": "same_object",
+          "deduplication": "none"
+        },
+        "evaluation_context": {
+          "window": "inherited",
+          "filter_context": {
+            "mode": "inherit"
+          }
+        }
+      }
+    ],
+    "expression": {
+      "node_type": "binary",
+      "operator": "divide",
+      "left": {
+        "node_type": "dependency",
+        "dependency_alias": "num"
+      },
+      "right": {
+        "node_type": "dependency",
+        "dependency_alias": "den"
+      }
+    },
+    "alignment": {
+      "result_owner_object_type_id": "supply_ontology_hand_salesorder",
+      "group_by_dimensions": [],
+      "grain_policy": "same_grain",
+      "result_set_policy": "intersection",
+      "time_alignment": "same_time_window"
+    },
+    "zero_division_policy": "null",
+    "null_policy": "propagate"
+  },
+  "query_capabilities": {
+    "analysis_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "product_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "customer_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "salesperson"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "order_status"
+      }
+    ],
+    "time_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "signing_date"
+      }
+    ]
+  },
+  "lifecycle": {
+    "ontology_version": "current",
+    "expression_language_version": "1.0",
+    "function_registry_version": "1.0",
+    "aggregation_registry_version": "1.0",
+    "unit_registry_version": "1.0"
+  }
+}

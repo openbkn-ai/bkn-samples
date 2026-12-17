@@ -1,0 +1,165 @@
+{
+  "network": "supply_ontology_hand",
+  "box": "供应链原生计算函数",
+  "ledger": "sh_trial_booking",
+  "base": "supply_ontology_hand_kitplan",
+  "label": "生产安排台账",
+  "event": {
+    "id": "sh_first_request",
+    "name": "首次生产排产申请",
+    "kinds": [
+      "event"
+    ],
+    "event": {
+      "source": "report",
+      "subject": "supply_ontology_hand_forecast",
+      "severity": "P3",
+      "handling_note": "核实任务、资源和日期。审批同意后由行动复查并写入生产安排台账。",
+      "handlings": [
+        {
+          "action_type_id": "sh_first_request_apply",
+          "mode": "suggest",
+          "parameters": {
+            "event_id": {
+              "value_from": "const",
+              "value": "@workshop:task-event"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "action": {
+    "id": "sh_first_request_apply",
+    "name": "同意排产并写入生产安排台账",
+    "action_type": "modify",
+    "object_type_id": "supply_ontology_hand_forecast",
+    "operation_config": {
+      "type": "object"
+    },
+    "parameters": [
+      {
+        "name": "record_key",
+        "type": "string",
+        "value_from": "property",
+        "value": "id"
+      },
+      {
+        "name": "event_id",
+        "type": "string",
+        "value_from": "input",
+        "comment": "申请事件编号"
+      }
+    ],
+    "branch": "main"
+  },
+  "functions": {
+    "sh_trial_booking_check": {
+      "description": "物料齐套检查",
+      "use_rule": "物料齐套检查\n@schedule {\"kn\":\"supply_ontology_hand\",\"kind\":\"resource\",\"source\":\"sh_trial_booking\",\"demand\":\"supply_ontology_hand_forecast\",\"archive\":\"supply_ontology_hand_line\",\"windows\":\"supply_ontology_hand_stoppage\",\"severity\":\"soft\",\"extra\":\"产线可生产\",\"excluded\":\"已取消\",\"closedValue\":\"已关闭\",\"groupValue\":\"工厂\"}",
+      "function_input": {
+        "script_type": "python",
+        "dependencies": [],
+        "dependencies_url": "",
+        "inputs": [
+          {
+            "name": "scenario",
+            "description": "假设",
+            "required": false,
+            "type": "object"
+          },
+          {
+            "name": "tasks",
+            "description": "试排任务",
+            "required": false,
+            "type": "array",
+            "sub_parameters": [
+              {
+                "name": "items",
+                "description": "业务属性",
+                "required": true,
+                "type": "object"
+              }
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "name": "results",
+            "description": "检查结果",
+            "required": false,
+            "type": "array"
+          }
+        ]
+      }
+    },
+    "sh_first_request_apply": {
+      "description": "同意排产并写入生产安排台账",
+      "use_rule": "同意排产并写入生产安排台账\n@schedule {\"kn\":\"supply_ontology_hand\",\"kind\":\"decision\",\"target\":\"sh_trial_booking\"}",
+      "function_input": {
+        "script_type": "python",
+        "dependencies": [],
+        "dependencies_url": "",
+        "inputs": [
+          {
+            "name": "event_id",
+            "description": "申请事件编号",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "record_key",
+            "description": "申请对象编号",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "summary",
+            "description": "执行回执",
+            "required": false,
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "排产联动与逐级齐套评估": {
+      "description": "同一预测单的多产品任务树，复用已安装的齐套检查；返回计划、证据及按 BOM 展开的任务。",
+      "use_rule": "可选读取方案中的排产窗口，保留目标倒排对照。整单联合齐套、前置阻塞、单据推进建议，只读。\n@schedule {\"kn\":\"supply_ontology_hand\",\"kind\":\"tree\",\"source\":\"supply_ontology_hand_forecast\",\"signature\":{\"version\":1,\"functionName\":\"排产联动与逐级齐套评估\",\"input\":\"demand\",\"scope\":\"forecast\",\"group\":\"预测单\",\"item\":\"产品\",\"params\":[{\"name\":\"supplyCase\",\"label\":\"供给情景\",\"default\":\"原始供给\"},{\"name\":\"scheduleBasis\",\"label\":\"日期依据\",\"default\":\"仅目标倒排\",\"fixed\":true},{\"name\":\"bufferDays\",\"label\":\"交付缓冲（天）\",\"default\":2},{\"name\":\"productionDays\",\"label\":\"生产工期（天，0 读取主数据）\",\"default\":0}]}}",
+      "function_input": {
+        "script_type": "python",
+        "dependencies": [],
+        "dependencies_url": "",
+        "inputs": [
+          {
+            "name": "asOf",
+            "description": "业务日期",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "inputs",
+            "description": "包含已选预测单行的输入",
+            "required": true,
+            "type": "object"
+          },
+          {
+            "name": "params",
+            "description": "模型参数",
+            "required": true,
+            "type": "object"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "result",
+            "description": "包含 rows 的模型结果",
+            "required": true,
+            "type": "object"
+          }
+        ]
+      }
+    }
+  }
+}

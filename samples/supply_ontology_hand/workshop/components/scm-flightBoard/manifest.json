@@ -1,0 +1,50 @@
+{
+  "type": "x-scm.flightBoard",
+  "kind": "component",
+  "version": "0.1.0",
+  "workshopApi": 1,
+  "element": "scm-flight-board",
+  "entry": "index.js",
+  "label": { "zh-CN": "航班式交付看板", "en-US": "Departure Board" },
+  "description": "把订单排成机场出发大屏：编号、去向、品名、计划与实际日期、状态，每个字格是一块翻牌，翻页、切换状态、拖动基准日期时逐格翻动；按状态分组计数，自动翻页",
+  "category": "display",
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "headline": { "type": "string", "title": "大屏标题", "default": "交付出发 DEPARTURES", "maxLength": 40, "x-workshop": { "tab": "display" } },
+      "tones": {
+        "type": "string", "title": "状态色调",
+        "description": "每行：状态取值 | 色调（danger、warning、success、info） | 写 blink 则闪烁",
+        "maxLength": 600, "x-workshop": { "tab": "data" }
+      },
+      "focusStatuses": { "type": "string", "title": "“关注”页签包含的状态", "description": "多个用逗号分隔；不填不显示“关注”页签", "maxLength": 200, "x-workshop": { "tab": "data" } },
+      "titleCode": { "type": "string", "title": "编号列标题", "default": "订单号", "maxLength": 10, "x-workshop": { "tab": "display" } },
+      "titleDest": { "type": "string", "title": "去向列标题", "default": "客户", "maxLength": 10, "x-workshop": { "tab": "display" } },
+      "titleModel": { "type": "string", "title": "品名列标题", "default": "产品", "maxLength": 10, "x-workshop": { "tab": "display" } },
+      "titlePlanned": { "type": "string", "title": "计划日期列标题", "default": "承诺交期", "maxLength": 10, "x-workshop": { "tab": "display" } },
+      "titleActual": { "type": "string", "title": "实际日期列标题", "default": "交付", "maxLength": 10, "x-workshop": { "tab": "display" } },
+      "titleStatus": { "type": "string", "title": "状态列标题", "default": "状态", "maxLength": 10, "x-workshop": { "tab": "display" } },
+      "rotateSeconds": { "type": "integer", "title": "自动翻页间隔（秒）", "description": "0 为不自动翻页", "default": 8, "minimum": 0, "maximum": 60, "x-workshop": { "tab": "display" } },
+      "boardStyle": { "type": "string", "title": "配色", "enum": ["classic", "theme"], "default": "classic", "description": "classic 为黑底琥珀字的机场大屏；theme 跟随应用主题", "x-workshop": { "tab": "display" } },
+      "animate": { "type": "boolean", "title": "翻牌动画", "default": true, "x-workshop": { "tab": "display" } }
+    }
+  },
+  "data": {
+    "source": true,
+    "fields": [
+      { "role": "code", "type": "string" },
+      { "role": "dest", "type": "string" },
+      { "role": "model", "type": "string" },
+      { "role": "planned", "type": "date" },
+      { "role": "actual", "type": "date" },
+      { "role": "status", "type": "string" }
+    ]
+  },
+  "follows": true,
+  "emits": ["selection"],
+  "capabilities": [],
+  "describes": true,
+  "defaultSize": { "w": 12, "h": 14 },
+  "minSize": { "w": 8, "h": 7 },
+  "network": []
+}

@@ -47,7 +47,8 @@ resources:
     memory: 64Mi
   limits:
     cpu: 500m
-    memory: 256Mi
+    # Leave room for the Python hook, Node CLI and the package cache.
+    memory: 512Mi
 
 # One database server for all samples, separate from OpenBKN system data.
 # It is provisioned with the product, never by a sample installation.

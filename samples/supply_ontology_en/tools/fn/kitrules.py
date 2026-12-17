@@ -36,7 +36,7 @@ from decimal import Decimal
 from typing import Any
 
 from .kitplan import KIT_COVERED, KIT_PENDING, KIT_SHORT
-from .planning import DEFAULT_BUSINESS_DATE, Plan, is_open_po, unshipped
+from .planning import DEFAULT_BUSINESS_DATE, Plan, is_open_po, purchase_due_day, unshipped
 
 HARD, SOFT = "hard", "soft"
 SCHEDULED, CONFIRMED, CANCELLED = "Scheduled", "Confirmed", "Cancelled"
@@ -149,14 +149,21 @@ def prepare(rows: Mapping[str, Iterable[Mapping[str, Any]]], business_date: str 
     allocated on the same facts."""
     forecasts = list(rows.get("forecast", ()))
     plan = Plan(rows, business_date=business_date)
-    open_lines = [r for r in rows.get("purchase_order", ()) if is_open_po(r)]
-    arrivals = sorted((str(r.get("deliverdate") or "")[:10], str(r["material_number"]), _d(r.get("qty")) - _d(r.get("actqty")),
-                       str(r.get("billno") or ""), str(r.get("entry_id") or "")) for r in open_lines
-                      if str(r.get("deliverdate") or "")[:10] >= business_date)
+    arrivals = []
     overdue = defaultdict(list)
-    for r in sorted(open_lines, key=lambda r: str(r.get("deliverdate") or "")):
-        if str(r.get("deliverdate") or "")[:10] < business_date:
-            overdue[str(r["material_number"])].append((str(r.get("billno") or ""), str(r.get("entry_id") or "")))
+    open_lines = (row for row in rows.get("purchase_order", ()) if is_open_po(row))
+    for row in sorted(open_lines, key=lambda row: str(row.get("deliverdate") or "")):
+        due = purchase_due_day(row.get("deliverdate"))
+        if due is None:
+            continue
+        material = str(row["material_number"])
+        order = str(row.get("billno") or "")
+        entry = str(row.get("entry_id") or "")
+        if due >= business_date:
+            arrivals.append((due, material, _d(row.get("qty")) - _d(row.get("actqty")), order, entry))
+        else:
+            overdue[material].append((order, entry))
+    arrivals.sort()
     bom_by_product: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
     for r in rows.get("bom", ()):
         bom_by_product[str(r.get("bom_material_code"))].append(r)
@@ -384,7 +391,7 @@ def record(item: Mapping[str, Any], materials: Mapping[str, Mapping[str, Any]], 
 def kit_detail(task: Mapping[str, Any], others: list[Mapping[str, Any]], rows: Mapping[str, Iterable[Mapping[str, Any]]], *,
                materials: Mapping[str, Mapping[str, Any]], products: Mapping[str, str] | None = None,
                business_date: str = DEFAULT_BUSINESS_DATE, locale: str | None = None, query: Mapping[str, Any] | None = None,
-               kn_id: str = "") -> dict[str, Any]:
+               kn_id: str = "", object_type_prefix: str | None = None) -> dict[str, Any]:
     """The short materials of one plan, checked together with the other active plans, as a paged table."""
     labels = _labels(locale)
     if not isinstance(task, Mapping) or not task.get("key"):
@@ -413,13 +420,15 @@ def kit_detail(task: Mapping[str, Any], others: list[Mapping[str, Any]], rows: M
     # Latest expected-ready first; the key materials set the earliest start, so they lead.
     chosen.sort(key=lambda l: (l["ready"], l["key"], l["gap"], l["code"]), reverse=True)
     offset, limit = max(0, int(query.get("offset") or 0)), max(1, min(500, int(query.get("limit") or 50)))
+    # Legacy helper callers previously passed the object type namespace as kn_id.
+    prefix = object_type_prefix if object_type_prefix is not None else f"{kn_id}_"
     out_rows = []
     for line in chosen[offset:offset + limit]:
         po, entry = line["po"] or ("", "")
         if line["orders"]:
-            source, link = line["orders"][0], {"objectType": f"{kn_id}_salesorder", "key": line["orders"][0]}
+            source, link = line["orders"][0], {"objectType": f"{prefix}salesorder", "key": line["orders"][0]}
         elif po:
-            source, link = po, {"objectType": f"{kn_id}_po", "key": entry}
+            source, link = po, {"objectType": f"{prefix}po", "key": entry}
         else:
             source, link = "", None
         out_rows.append({"id": line["code"], "group": line["group"], "key": line["key"],

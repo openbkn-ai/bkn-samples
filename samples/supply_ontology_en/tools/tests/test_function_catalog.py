@@ -4,6 +4,8 @@ import re
 import sys
 import types
 
+import pytest
+
 from function_catalog import FUNCTION_CATALOG, KIT_SCHEDULE
 from managed_execution import OPERATIONS
 from native_function_bundle import build_native_function_code
@@ -25,10 +27,18 @@ def test_dry_run_lists_the_tools_without_calling_the_platform():
     assert preview["needs_external_service"] is False
 
 
-def test_bundled_function_runs_with_the_sandbox_reader(monkeypatch):
+@pytest.mark.parametrize("network_id", [None, "supply-release-a", "supply-release-b"])
+def test_bundled_function_runs_with_the_sandbox_reader(monkeypatch, network_id):
+    from managed_execution import KN_ID
+
     query = FakeObjectQuery()
+    visited = []
+
+    def scoped_query(**args):
+        visited.append(args["kn_id"])
+        return query(**args)
     sdk = types.ModuleType("sandbox_sdk")
-    sdk.bkn = types.SimpleNamespace(query_object_instance=query)
+    sdk.bkn = types.SimpleNamespace(query_object_instance=scoped_query)
     sdk.tool = lambda fn: fn
     monkeypatch.setitem(sys.modules, "sandbox_sdk", sdk)
     for name in [m for m in sys.modules if m == "fn" or m.startswith("fn.") or m == "managed_execution"]:
@@ -36,9 +46,12 @@ def test_bundled_function_runs_with_the_sandbox_reader(monkeypatch):
     monkeypatch.setattr(sys, "path", list(sys.path))
     namespace: dict = {}
     exec(build_native_function_code(fixed_operation="build_capacity"), namespace)
-    result = namespace["supply_function"](products=["526-000006"])
+    options = {"kn_id": network_id} if network_id is not None else {}
+    result = namespace["supply_function"](products=["526-000006"], **options)
     assert result["products"][0]["available_to_promise"] == 8
     assert result["data_source"]["loaded_rows"]["sales_order"] > 0
+    assert result["data_source"]["knowledge_network_id"] == (network_id or KN_ID)
+    assert visited and set(visited) == {network_id or KN_ID}
 
 
 def test_tool_names_and_descriptions_fit_the_platform_limits():
@@ -52,17 +65,27 @@ def test_tool_names_and_descriptions_fit_the_platform_limits():
         assert len(spec["description"]) <= 255, spec["name"]
 
 
-def test_bundled_kit_schedule_writes_the_plan_as_the_caller(monkeypatch):
+@pytest.mark.parametrize("network_id", [None, "supply-release-b"])
+def test_bundled_kit_schedule_writes_the_plan_as_the_caller(monkeypatch, network_id):
+    from managed_execution import KN_ID
     from kit_schedule import OT_PLAN
     query = FakeObjectQuery({OT_PLAN: []})
+    visited = []
+    expected = network_id or KN_ID
+
+    def scoped_query(**args):
+        visited.append(args["kn_id"])
+        return query(**args)
+
     sdk = types.ModuleType("sandbox_sdk")
-    sdk.bkn = types.SimpleNamespace(query_object_instance=query)
+    sdk.bkn = types.SimpleNamespace(query_object_instance=scoped_query)
     sdk.tool = lambda fn: fn
     calls = []
 
     def call(path, method="GET", body=None):
         calls.append((method, path, body))
         if method == "GET":
+            assert f"/knowledge-networks/{expected}/object-types/{OT_PLAN}" in path
             return {"entries": [{"id": OT_PLAN, "data_source": {"type": "resource", "id": "res-plan"}}]}
         return {"id": path.rsplit("/", 1)[1]}
     osdk = types.ModuleType("bkn_osdk")
@@ -74,10 +97,12 @@ def test_bundled_kit_schedule_writes_the_plan_as_the_caller(monkeypatch):
     monkeypatch.setattr(sys, "path", list(sys.path))
     namespace: dict = {}
     exec(build_native_function_code(fixed_operation="kit_schedule"), namespace)
+    options = {"kn_id": network_id} if network_id is not None else {}
     result = namespace["kit_schedule"](bill_no="YCD2026102100000073", product_code="P61-000331", line_code="L-SZ-UGV",
                                        planned_start="2027-04-12", planned_finish="2027-04-14", plan_status="Scheduled",
-                                       source_scenario="April schedule", planner="Owen Brooks")
+                                       source_scenario="April schedule", planner="Owen Brooks", **options)
     assert result["action"] == "created" and result["plan"]["kit_status"] == "Covered"
+    assert visited and set(visited) == {expected}
     method, path, body = calls[-1]
     assert (method, path) == ("PUT", "/api/vega-backend/v1/resources/res-plan/data/KP-2026102100000073-P61-000331-01")
     assert body["plan_id"] == "KP-2026102100000073-P61-000331-01" and body["quantity"] == 1
@@ -94,7 +119,12 @@ def test_three_plan_actions_are_object_actions_run_by_the_kit_schedule_tool():
         assert action["action_source"] == {"type": "tool", "box_id": "box", "tool_id": "tool-kit"}
         assert {p["name"] for p in action["parameters"]} <= inputs
     create = actions["supply_ontology_en_kitplan_create"]
-    assert create["action_type"] == "add" and {p["value_from"] for p in create["parameters"]} == {"property"}
+    rebased = kit_action_definitions("supply-release-b", "box", "tool-kit")
+    assert {action["id"] for action in rebased} == set(actions)
+    for action in rebased:
+        parameter = next(item for item in action["parameters"] if item["name"] == "kn_id")
+        assert (parameter["value_from"], parameter["value"]) == ("const", "supply-release-b")
+    assert create["action_type"] == "add" and {p["value_from"] for p in create["parameters"] if p["name"] != "kn_id"} == {"property"}
     cancel = {p["name"]: p for p in actions["supply_ontology_en_kitplan_cancel"]["parameters"]}
     assert cancel["plan_status"] == {"name": "plan_status", "type": "string", "value_from": "const",
                                      "comment": cancel["plan_status"]["comment"], "value": "Cancelled"}

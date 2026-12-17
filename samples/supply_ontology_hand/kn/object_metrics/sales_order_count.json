@@ -1,0 +1,59 @@
+{
+  "id": "01a1e822-d6fa-7cf2-b348-7e560c2d0034",
+  "version": 1,
+  "code": "sales_order_count",
+  "name": "销售订单数",
+  "description": "销售订单的数量",
+  "owner_object_type_id": "supply_ontology_hand_salesorder",
+  "metric_type": "atomic",
+  "result_semantics": {
+    "statistical_grain": {
+      "group_by_dimensions": []
+    },
+    "value": {
+      "physical_type": "int64",
+      "semantic_type": "count"
+    },
+    "no_data_policy": "zero",
+    "partial_data_policy": "reject"
+  },
+  "specification": {
+    "kind": "atomic",
+    "measure": {
+      "aggregation": "count_rows"
+    }
+  },
+  "query_capabilities": {
+    "analysis_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "product_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "customer_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "salesperson"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "order_status"
+      }
+    ],
+    "time_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "signing_date"
+      }
+    ]
+  },
+  "lifecycle": {
+    "ontology_version": "current",
+    "expression_language_version": "1.0",
+    "function_registry_version": "1.0",
+    "aggregation_registry_version": "1.0",
+    "unit_registry_version": "1.0"
+  }
+}

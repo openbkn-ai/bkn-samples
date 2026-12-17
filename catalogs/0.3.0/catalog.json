@@ -1,0 +1,218 @@
+{
+  "apiVersion": "samples.openbkn.ai/v1beta1",
+  "kind": "SampleCatalog",
+  "metadata": {
+    "sourceId": "openbkn-official",
+    "revision": "catalog-0-3-0-20261216080823",
+    "sequence": 1,
+    "channel": "stable",
+    "publishedAt": "2026-12-16T08:08:23Z",
+    "productVersion": "0.3.0"
+  },
+  "spec": {
+    "entries": [
+      {
+        "sampleId": "manufacturing-industry-en-us",
+        "version": "0.1.14",
+        "displayName": "Manufacturing Operations (EN)",
+        "summary": "Order fulfilment, purchasing, execution compliance and quality release at a fictional precision machining company.",
+        "publishedAt": "2026-12-16T07:18:30Z",
+        "releaseStatus": "published",
+        "releaseNotes": {
+          "defaultLocale": "en-US",
+          "summary": "Check operation moves against machine capabilities and maintenance windows with Resource Scheduling Gantt.",
+          "documents": [
+            {
+              "locale": "en-US",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/2ff86cd4e90435189eb0fb33c601b2afbef82ca4/samples/manufacturing-industry-en-us/releases/0.1.14/release-notes.en-US.md",
+              "digest": "sha256:4a17d00859e5b840f677edf8086fb185235411c605cd660d99a81f7e5cb81530"
+            },
+            {
+              "locale": "zh-CN",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/2ff86cd4e90435189eb0fb33c601b2afbef82ca4/samples/manufacturing-industry-en-us/releases/0.1.14/release-notes.zh-CN.md",
+              "digest": "sha256:6036f32c2f3eebf0eb074b2539381062f92f2ac662327e6325ca0f761a5ab124"
+            }
+          ]
+        },
+        "manifest": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/2ff86cd4e90435189eb0fb33c601b2afbef82ca4/samples/manufacturing-industry-en-us/releases/0.1.14/sample.json",
+          "digest": "sha256:f3de6afb472caaf13dfebf0f358617a8ff6b809364455b3673e2e80e903ba13a"
+        },
+        "requires": {
+          "architectures": [
+            "amd64",
+            "arm64"
+          ],
+          "capabilities": [
+            "vega.catalog",
+            "knowledge-network.import.bkn-directory",
+            "execution.function",
+            "execution.skill",
+            "sample.experience-set",
+            "sample.workshop-apps",
+            "sample.workshop-components",
+            "database.shared"
+          ],
+          "installationProfiles": [
+            "openbkn.ai/sample-install.v1"
+          ],
+          "platformVersion": ">=0.3.0 <0.4.0",
+          "requiredExtensions": []
+        },
+        "verification": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/2ff86cd4e90435189eb0fb33c601b2afbef82ca4/samples/manufacturing-industry-en-us/releases/0.1.14/verification.json",
+          "digest": "sha256:f4b883ac5980655b07d6eabb6746e608e93e554191f7404ae41e164fc28ac4ed"
+        }
+      },
+      {
+        "sampleId": "manufacturing-industry-zh-cn",
+        "version": "0.1.14",
+        "displayName": "制造业端到端运营（中文）",
+        "summary": "虚构精密加工企业的订单交付、物料采购、生产执行合规与质量放行。",
+        "publishedAt": "2026-12-16T07:18:29Z",
+        "releaseStatus": "published",
+        "releaseNotes": {
+          "defaultLocale": "zh-CN",
+          "summary": "机台排产使用资源排产甘特，结合保养窗口核对工序调整。",
+          "documents": [
+            {
+              "locale": "en-US",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/2ff86cd4e90435189eb0fb33c601b2afbef82ca4/samples/manufacturing-industry-zh-cn/releases/0.1.14/release-notes.en-US.md",
+              "digest": "sha256:4a17d00859e5b840f677edf8086fb185235411c605cd660d99a81f7e5cb81530"
+            },
+            {
+              "locale": "zh-CN",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/2ff86cd4e90435189eb0fb33c601b2afbef82ca4/samples/manufacturing-industry-zh-cn/releases/0.1.14/release-notes.zh-CN.md",
+              "digest": "sha256:6036f32c2f3eebf0eb074b2539381062f92f2ac662327e6325ca0f761a5ab124"
+            }
+          ]
+        },
+        "manifest": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/2ff86cd4e90435189eb0fb33c601b2afbef82ca4/samples/manufacturing-industry-zh-cn/releases/0.1.14/sample.json",
+          "digest": "sha256:163ff829d9bb625b4c7842971ab9c2ef57541d5d6036887289b57f27edfbec12"
+        },
+        "requires": {
+          "architectures": [
+            "amd64",
+            "arm64"
+          ],
+          "capabilities": [
+            "vega.catalog",
+            "knowledge-network.import.bkn-directory",
+            "execution.function",
+            "execution.skill",
+            "sample.experience-set",
+            "sample.workshop-apps",
+            "sample.workshop-components",
+            "database.shared"
+          ],
+          "installationProfiles": [
+            "openbkn.ai/sample-install.v1"
+          ],
+          "platformVersion": ">=0.3.0 <0.4.0",
+          "requiredExtensions": []
+        },
+        "verification": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/2ff86cd4e90435189eb0fb33c601b2afbef82ca4/samples/manufacturing-industry-zh-cn/releases/0.1.14/verification.json",
+          "digest": "sha256:7f2c612413e230cf289fe15ec47bb372d7c671e78280d599223828ff572413c4"
+        }
+      },
+      {
+        "sampleId": "supply-chain",
+        "version": "0.1.37",
+        "displayName": "供应链",
+        "summary": "用脱敏的订单、库存、BOM 和采购数据体验欠货补发、接单承诺和采购跟进。",
+        "publishedAt": "2026-12-16T07:32:56Z",
+        "releaseStatus": "published",
+        "releaseNotes": {
+          "defaultLocale": "zh-CN",
+          "summary": "从预测单查齐套瓶颈，在企业版中结合产线和停线窗口试排。",
+          "documents": [
+            {
+              "locale": "zh-CN",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/2ff86cd4e90435189eb0fb33c601b2afbef82ca4/samples/supply_ontology_hand/releases/0.1.37/release-notes.zh-CN.md",
+              "digest": "sha256:bee7420f5b01ba9492c9238fc5125542a44cde28024be81976131e0378b6584b"
+            }
+          ]
+        },
+        "manifest": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/2ff86cd4e90435189eb0fb33c601b2afbef82ca4/samples/supply_ontology_hand/releases/0.1.37/sample.json",
+          "digest": "sha256:5cb336ef3b10398c266e52019de68023f726dcee45174b057cbad93266ddb36d"
+        },
+        "requires": {
+          "architectures": [
+            "amd64",
+            "arm64"
+          ],
+          "capabilities": [
+            "vega.catalog",
+            "knowledge-network.import.kn-json",
+            "execution.function",
+            "execution.skill",
+            "sample.experience-set",
+            "sample.workshop-apps",
+            "sample.workshop-components",
+            "sample.workshop-metrics",
+            "database.shared"
+          ],
+          "installationProfiles": [
+            "openbkn.ai/sample-install.v1"
+          ],
+          "platformVersion": ">=0.3.0 <0.4.0",
+          "requiredExtensions": []
+        },
+        "verification": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/2ff86cd4e90435189eb0fb33c601b2afbef82ca4/samples/supply_ontology_hand/releases/0.1.37/verification.json",
+          "digest": "sha256:5fa4599a57234c9adb4348d1660dacf18e3e1895ae24b968d33be56efba3518d"
+        }
+      },
+      {
+        "sampleId": "team-planning",
+        "version": "0.6.0",
+        "displayName": "项目交付知识网络",
+        "summary": "从岗位、技能、人员日历事件和任务分配推演十二个项目的交付风险。",
+        "publishedAt": "2026-12-16T07:18:24Z",
+        "releaseStatus": "published",
+        "releaseNotes": {
+          "defaultLocale": "zh-CN",
+          "summary": "从交付任务追踪依赖和人员可用时间，在企业版中试排并核对分配申请。",
+          "documents": [
+            {
+              "locale": "zh-CN",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/2ff86cd4e90435189eb0fb33c601b2afbef82ca4/samples/team-planning/releases/0.6.0/release-notes.zh-CN.md",
+              "digest": "sha256:2574344f7cddd617544a5c4046df31d004227b88ac39d050ce58cfcc89221d2f"
+            }
+          ]
+        },
+        "manifest": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/2ff86cd4e90435189eb0fb33c601b2afbef82ca4/samples/team-planning/releases/0.6.0/sample.json",
+          "digest": "sha256:af739d5f9bfa9d61fb9f760c7f08e652548b2cdd2cf461ba716e1aa8b1b16f06"
+        },
+        "requires": {
+          "architectures": [
+            "amd64",
+            "arm64"
+          ],
+          "capabilities": [
+            "vega.catalog",
+            "knowledge-network.import.kn-json",
+            "execution.function",
+            "sample.workshop-apps",
+            "sample.workshop-components",
+            "sample.workshop-metrics",
+            "database.shared"
+          ],
+          "installationProfiles": [
+            "openbkn.ai/sample-install.v1"
+          ],
+          "platformVersion": ">=0.3.0 <0.4.0",
+          "requiredExtensions": []
+        },
+        "verification": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/2ff86cd4e90435189eb0fb33c601b2afbef82ca4/samples/team-planning/releases/0.6.0/verification.json",
+          "digest": "sha256:db3ed3bc529e85cee17d6a18b41f6eba67073580e153ed78c0480bfe1ea9d354"
+        }
+      }
+    ]
+  }
+}

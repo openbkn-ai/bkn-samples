@@ -1,0 +1,774 @@
+{
+  "fields": [
+    {
+      "key": "task",
+      "label": "任务名称",
+      "type": "string"
+    },
+    {
+      "key": "id",
+      "label": "任务编号",
+      "type": "string"
+    },
+    {
+      "key": "parent",
+      "label": "上级任务",
+      "type": "string"
+    },
+    {
+      "key": "predecessors",
+      "label": "前置任务",
+      "type": "string"
+    },
+    {
+      "key": "start",
+      "label": "计划开始",
+      "type": "date"
+    },
+    {
+      "key": "end",
+      "label": "计划完成",
+      "type": "date"
+    },
+    {
+      "key": "target",
+      "label": "目标交付",
+      "type": "date"
+    },
+    {
+      "key": "available",
+      "label": "预计可用",
+      "type": "date"
+    },
+    {
+      "key": "status",
+      "label": "交期状态",
+      "type": "string"
+    },
+    {
+      "key": "impact",
+      "label": "影响",
+      "type": "string"
+    },
+    {
+      "key": "reason",
+      "label": "缺料原因",
+      "type": "string"
+    },
+    {
+      "key": "evidence",
+      "label": "供给证据",
+      "type": "string"
+    }
+  ],
+  "rows": [
+    {
+      "task": "北斗车载智能终端系统",
+      "id": "U00-000080",
+      "parent": "",
+      "_object": {
+        "type": "previewTask",
+        "id": "U00-000080"
+      },
+      "start": "2027-03-22",
+      "end": "2027-03-26",
+      "target": "2027-03-31",
+      "status": "模拟晚交",
+      "predecessors": "815-000002",
+      "impact": "线束延后情景推演，试算晚交 4 天"
+    },
+    {
+      "task": "UA500(上柴客供)整机",
+      "id": "815-000002",
+      "parent": "U00-000080",
+      "_object": {
+        "type": "previewTask",
+        "id": "815-000002"
+      },
+      "status": "模拟受阻",
+      "predecessors": "994-000328"
+    },
+    {
+      "task": "UA500衬板",
+      "id": "606-000217",
+      "parent": "U00-000080",
+      "_object": {
+        "type": "previewTask",
+        "id": "606-000217"
+      }
+    },
+    {
+      "task": "UA500夹档",
+      "id": "606-000218",
+      "parent": "U00-000080",
+      "_object": {
+        "type": "previewTask",
+        "id": "606-000218"
+      }
+    },
+    {
+      "task": "UA500大包装箱",
+      "id": "606-000216",
+      "parent": "U00-000080",
+      "_object": {
+        "type": "previewTask",
+        "id": "606-000216"
+      }
+    },
+    {
+      "task": "UA500安装螺丝包",
+      "id": "849-000655",
+      "parent": "U00-000080",
+      "_object": {
+        "type": "previewTask",
+        "id": "849-000655"
+      }
+    },
+    {
+      "task": "UA500上壳",
+      "id": "165-001285",
+      "parent": "815-000002",
+      "_object": {
+        "type": "previewTask",
+        "id": "165-001285"
+      }
+    },
+    {
+      "task": "UA500底壳",
+      "id": "165-001286",
+      "parent": "815-000002",
+      "_object": {
+        "type": "previewTask",
+        "id": "165-001286"
+      }
+    },
+    {
+      "task": "UA500_A_P4_PCBA",
+      "id": "588-000496",
+      "parent": "815-000002",
+      "_object": {
+        "type": "previewTask",
+        "id": "588-000496"
+      }
+    },
+    {
+      "task": "UA500线束",
+      "id": "994-000328",
+      "parent": "815-000002",
+      "_object": {
+        "type": "previewTask",
+        "id": "994-000328"
+      },
+      "status": "模拟受阻",
+      "available": "2027-03-29",
+      "reason": "试算净需 966，本单可用 107，缺 859",
+      "evidence": "02-KSHA-CGDD-270201-015190，原预计 03/11，模拟改为 03/29"
+    },
+    {
+      "task": "UA500屏蔽罩B上盖",
+      "id": "795-000629",
+      "parent": "815-000002",
+      "_object": {
+        "type": "previewTask",
+        "id": "795-000629"
+      }
+    },
+    {
+      "task": "UA500屏蔽罩T上盖",
+      "id": "795-000630",
+      "parent": "815-000002",
+      "_object": {
+        "type": "previewTask",
+        "id": "795-000630"
+      }
+    },
+    {
+      "task": "UA500主天线",
+      "id": "838-000256",
+      "parent": "815-000002",
+      "_object": {
+        "type": "previewTask",
+        "id": "838-000256"
+      }
+    },
+    {
+      "task": "UA500GPS天线",
+      "id": "838-000257",
+      "parent": "815-000002",
+      "_object": {
+        "type": "previewTask",
+        "id": "838-000257"
+      }
+    },
+    {
+      "task": "UA500_P4_PCB",
+      "id": "321-000396",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "321-000396"
+      }
+    },
+    {
+      "task": "贴片陶瓷电容",
+      "id": "725-000140",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "725-000140"
+      }
+    },
+    {
+      "task": "贴片陶瓷电容",
+      "id": "725-000005",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "725-000005"
+      }
+    },
+    {
+      "task": "贴片陶瓷电容",
+      "id": "725-000028",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "725-000028"
+      }
+    },
+    {
+      "task": "贯通型滤波器",
+      "id": "725-000388",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "725-000388"
+      }
+    },
+    {
+      "task": "贴片陶瓷电容",
+      "id": "725-000141",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "725-000141"
+      }
+    },
+    {
+      "task": "贴片陶瓷电容",
+      "id": "725-000012",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "725-000012"
+      }
+    },
+    {
+      "task": "贴片陶瓷电容",
+      "id": "725-000104",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "725-000104"
+      }
+    },
+    {
+      "task": "贴片陶瓷电容",
+      "id": "725-000089",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "725-000089"
+      }
+    },
+    {
+      "task": "贯通型滤波器",
+      "id": "725-000389",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "725-000389"
+      }
+    },
+    {
+      "task": "贴片陶瓷电容",
+      "id": "725-000391",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "725-000391"
+      }
+    },
+    {
+      "task": "贯通型滤波器",
+      "id": "725-000392",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "725-000392"
+      }
+    },
+    {
+      "task": "贴片陶瓷电容",
+      "id": "725-000047",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "725-000047"
+      }
+    },
+    {
+      "task": "贴片陶瓷电容",
+      "id": "725-000048",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "725-000048"
+      }
+    },
+    {
+      "task": "贴片陶瓷电容",
+      "id": "725-000019",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "725-000019"
+      }
+    },
+    {
+      "task": "贴片发光二极管",
+      "id": "690-000015",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "690-000015"
+      }
+    },
+    {
+      "task": "肖特基二极管",
+      "id": "454-000179",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "454-000179"
+      }
+    },
+    {
+      "task": "肖特基二极管",
+      "id": "454-000174",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "454-000174"
+      }
+    },
+    {
+      "task": "ESD二极管",
+      "id": "454-000258",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "454-000258"
+      }
+    },
+    {
+      "task": "ESD二极管",
+      "id": "454-000050",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "454-000050"
+      }
+    },
+    {
+      "task": "ESD防静电保护管",
+      "id": "454-000033",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "454-000033"
+      }
+    },
+    {
+      "task": "瞬态电压抑制器TVS",
+      "id": "454-000111",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "454-000111"
+      }
+    },
+    {
+      "task": "贴片自恢复保险丝",
+      "id": "364-000060",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "364-000060"
+      }
+    },
+    {
+      "task": "1mm单排卧贴线对板连接器8P",
+      "id": "356-000379",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "356-000379"
+      }
+    },
+    {
+      "task": "IPEX天线座",
+      "id": "356-000081",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "356-000081"
+      }
+    },
+    {
+      "task": "贴片电感",
+      "id": "733-000155",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "733-000155"
+      }
+    },
+    {
+      "task": "贴片电感",
+      "id": "733-000197",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "733-000197"
+      }
+    },
+    {
+      "task": "贴片磁珠",
+      "id": "733-000085",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "733-000085"
+      }
+    },
+    {
+      "task": "贴片磁珠",
+      "id": "733-000169",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "733-000169"
+      }
+    },
+    {
+      "task": "噪音抑制滤波器",
+      "id": "972-000599",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "972-000599"
+      }
+    },
+    {
+      "task": "功率电感",
+      "id": "733-000171",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "733-000171"
+      }
+    },
+    {
+      "task": "贴片电感",
+      "id": "733-000049",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "733-000049"
+      }
+    },
+    {
+      "task": "MOSFET",
+      "id": "358-000077",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "358-000077"
+      }
+    },
+    {
+      "task": "N沟道MOS管",
+      "id": "358-000136",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "358-000136"
+      }
+    },
+    {
+      "task": "贴片电阻",
+      "id": "539-000001",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "539-000001"
+      }
+    },
+    {
+      "task": "贴片电阻",
+      "id": "539-000005",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "539-000005"
+      }
+    },
+    {
+      "task": "贴片电阻",
+      "id": "539-000008",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "539-000008"
+      }
+    },
+    {
+      "task": "贴片电阻",
+      "id": "539-000169",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "539-000169"
+      }
+    },
+    {
+      "task": "贴片电阻",
+      "id": "539-000040",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "539-000040"
+      }
+    },
+    {
+      "task": "贴片电阻",
+      "id": "539-000013",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "539-000013"
+      }
+    },
+    {
+      "task": "贴片电阻",
+      "id": "539-000346",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "539-000346"
+      }
+    },
+    {
+      "task": "贴片电阻",
+      "id": "539-000382",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "539-000382"
+      }
+    },
+    {
+      "task": "贴片电阻",
+      "id": "539-000018",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "539-000018"
+      }
+    },
+    {
+      "task": "贴片电阻",
+      "id": "539-000147",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "539-000147"
+      }
+    },
+    {
+      "task": "热敏电阻",
+      "id": "539-000476",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "539-000476"
+      }
+    },
+    {
+      "task": "微处理器",
+      "id": "972-000600",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "972-000600"
+      }
+    },
+    {
+      "task": "4G数传模块",
+      "id": "972-000584",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "972-000584"
+      }
+    },
+    {
+      "task": "定位模块",
+      "id": "972-000414",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "972-000414"
+      }
+    },
+    {
+      "task": "前装上柴机载客供卡",
+      "id": "182-000025",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "182-000025"
+      }
+    },
+    {
+      "task": "安全芯片",
+      "id": "972-000515",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "972-000515"
+      }
+    },
+    {
+      "task": "SPI NOR FLASH",
+      "id": "972-000520",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "972-000520"
+      }
+    },
+    {
+      "task": "GNSS LNA",
+      "id": "972-000538",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "972-000538"
+      }
+    },
+    {
+      "task": "带看门狗复位芯片",
+      "id": "972-000530",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "972-000530"
+      }
+    },
+    {
+      "task": "电平转换芯片",
+      "id": "972-000389",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "972-000389"
+      }
+    },
+    {
+      "task": "CAN收发器",
+      "id": "972-000601",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "972-000601"
+      }
+    },
+    {
+      "task": "DC-DC降压稳压器",
+      "id": "554-000053",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "554-000053"
+      }
+    },
+    {
+      "task": "稳压器",
+      "id": "554-000075",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "554-000075"
+      }
+    },
+    {
+      "task": "DC-DC芯片",
+      "id": "972-000079",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "972-000079"
+      }
+    },
+    {
+      "task": "SAW",
+      "id": "972-000638",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "972-000638"
+      }
+    },
+    {
+      "task": "贴片无源晶振",
+      "id": "527-000018",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "527-000018"
+      }
+    },
+    {
+      "task": "贴片无源晶振",
+      "id": "527-000005",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "527-000005"
+      }
+    },
+    {
+      "task": "屏蔽罩",
+      "id": "795-000613",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "795-000613"
+      }
+    },
+    {
+      "task": "屏蔽罩",
+      "id": "795-000614",
+      "parent": "588-000496",
+      "_object": {
+        "type": "previewTask",
+        "id": "795-000614"
+      }
+    }
+  ],
+  "total": 77,
+  "truncated": false,
+  "asOf": "2027-02-25"
+}

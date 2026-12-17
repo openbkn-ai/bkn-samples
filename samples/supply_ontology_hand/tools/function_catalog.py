@@ -38,12 +38,20 @@ FUNCTION_CATALOG = {
         "需求齐套与缺料",
         "demand_coverage",
         "按数组顺序在同一库存池上逐条评估需求：先用成品，再按 BOM 逐层净扣，返回每条需求能否满足、"
-        "需生产套数和最底层缺料数量。reserve_signed_backlog=true 先按承诺交期扣掉这些产品的已签约欠货；"
+        "需生产套数和最底层缺料数量。reserve_signed_backlog 默认 false，仅明确要求先保已签欠货时传 true；"
         "use_finished_goods=false 表示排生产工单、不用成品。在途与替代料参数同可做数量函数。",
         use_when="问一张或几张需求（新单、欠单、计划工单）够不够、缺什么料、缺多少，或多单同时来时怎么分库存。",
         do_not_use_when="只问最多能做多少套时用可做数量函数。",
         minimum_business_inputs=["demands"],
     ),
+}
+
+
+PURCHASE_TRANSIT_QUERY = {
+    "name": "在途采购明细查询",
+    "description": "按交货日期查询在途采购订单行。适用于今天应到但还没到齐的采购、某日应到哪些采购，或一段日期内的在途明细。"
+                   "返回采购单号、采购行号、供应商、物料编码、未到数量及范围合计。按 PO 的在途标记筛选，供货范围不含关闭和终止行。",
+    "use_rule": "查询某天或起止日期内的在途采购明细时使用。date 与 start_date、end_date 两种传参方式选一；起止日期均包含。",
 }
 
 
@@ -82,6 +90,84 @@ KIT_PLAN_ACTIONS = {
     "cancel": ("取消齐套排产计划", "modify", "取消选中的计划；取消后这张单可以重新排产。"),
 }
 
+# Tools run only by actions on purchase orders, sales orders and inventory; the sample stands in for
+# the counterpart: a date change is approved on submission and an alert is recorded, not mailed.
+ACTION_TOOLS = {
+    "date_change": {
+        "name": "交期变更",
+        "description": "提交采购订单行改期或销售订单承诺交期变更，样例里提交即批准：写入一条交期变更单"
+                       "（原日期、申请日期、批准日期、原因），不改原始单据；订单倒计时等页面按批准日期计算。",
+        "use_rule": "由“申请采购改期”“变更订单承诺交期”两个行动使用，不单独调用；查已批准的变更用知识网络查询交期变更单。",
+        "output": "写入的交期变更单（变更单号、批准日期、状态）。",
+    },
+    "alert_notice": {
+        "name": "告警通知",
+        "description": "把采购订单、销售订单或库存的告警整理成通知（收件人、标题、正文）；样例只记录在执行结果里，不真发邮件。",
+        "use_rule": "由三个发送告警邮件的行动使用，不单独调用。",
+        "output": "整理好的通知（收件人、标题、正文）与记录时间；sent 为 false 表示没有真发。",
+    },
+}
+CHANGE_INPUTS = [
+    ("form_type", "表单类型：采购改期申请或订单交期变更。"),
+    ("object_type", "对象类型名称。"),
+    ("object_key", "对象编号：采购单号或销售订单号。"),
+    ("item_code", "物料编码，与单号一起定位采购订单行；订单交期变更不传。"),
+    ("object_name", "对象名称。"),
+    ("extra", "补充信息。"),
+    ("field", "要改的字段名称。"),
+    ("old_value", "改前的值。"),
+    ("new_value", "新日期 YYYY-MM-DD。"),
+    ("reason", "变更原因。"),
+    ("applicant", "申请人，可不填。"),
+]
+CHANGE_NUMBER_INPUTS = [("qty", "数量。"), ("done_qty", "已完成数量。")]
+ALERT_INPUTS = [
+    ("to", "收件人邮箱，多个用逗号分隔。"),
+    ("alert_type", "告警类型，由页面按告警规则给出。"),
+    ("object_type", "告警对象的类型名称。"),
+    ("object_key", "告警对象的编号。"),
+    ("object_name", "告警对象的名称。"),
+    ("extra", "补充信息。"),
+    ("note", "发件人备注，可不填。"),
+]
+CHANGE_DESCRIPTION = "当前样例提交即批准，结果写入交期变更单（不改原始单据），订单倒计时按批准日期计算。"
+ALERT_DESCRIPTION = "样例只记录不真发。"
+# id suffix: (name, bound object, tool, description, {parameter: value_from or (kind, value)}, {parameter: description})
+DATE_ACTIONS = {
+    "po_reschedule": ("申请采购改期", "po", "date_change",
+                      "对选中的采购订单行提交改期申请（新交货日期与原因）。" + CHANGE_DESCRIPTION,
+                      {"form_type": ("const", "采购改期申请"), "object_type": ("const", "采购订单"),
+                       "object_key": ("property", "billno"), "item_code": ("property", "material_number"),
+                       "object_name": ("property", "supplier_name"), "extra": ("property", "material_name"),
+                       "field": ("const", "交货日期"), "old_value": ("property", "deliverdate"),
+                       "new_value": "input", "reason": "input", "applicant": "input"},
+                      {"new_value": "新交货日期，如 2026-12-05。"}),
+    "so_change_promise": ("变更订单承诺交期", "salesorder", "date_change",
+                          "对选中的销售订单提交承诺交期变更（新日期与原因）。" + CHANGE_DESCRIPTION,
+                          {"form_type": ("const", "订单交期变更"), "object_type": ("const", "销售订单"),
+                           "object_key": ("property", "sales_order_id"), "object_name": ("property", "customer_name"),
+                           "extra": ("property", "product_name"), "field": ("const", "承诺交期"),
+                           "old_value": ("property", "promised_delivery_date"), "new_value": "input",
+                           "reason": "input", "applicant": "input", "qty": ("property", "signing_quantity"),
+                           "done_qty": ("property", "shipping_quantity")},
+                          {"new_value": "新承诺交期，如 2026-12-20。"}),
+    "so_alert_email": ("发送销售订单告警邮件", "salesorder", "alert_notice",
+                       "把选中销售订单的告警（如逾期欠货）以邮件发给负责人；" + ALERT_DESCRIPTION,
+                       {"to": "input", "alert_type": "input", "object_type": ("const", "销售订单"),
+                        "object_key": ("property", "sales_order_id"), "object_name": ("property", "customer_name"),
+                        "extra": ("property", "product_name"), "note": "input"}, {}),
+    "po_alert_email": ("发送采购订单告警邮件", "po", "alert_notice",
+                       "把选中采购订单的告警（如逾期未入库）以邮件发给负责人；" + ALERT_DESCRIPTION,
+                       {"to": "input", "alert_type": "input", "object_type": ("const", "采购订单"),
+                        "object_key": ("property", "billno"), "object_name": ("property", "supplier_name"),
+                        "extra": ("property", "material_name"), "note": "input"}, {}),
+    "inv_alert_email": ("发送库存告警邮件", "inventory", "alert_notice",
+                        "把选中库存记录的告警（如不良库存）以邮件发给负责人；" + ALERT_DESCRIPTION,
+                        {"to": "input", "alert_type": "input", "object_type": ("const", "库存"),
+                         "object_key": ("property", "id"), "object_name": ("property", "material_name"),
+                         "extra": ("property", "warehouse"), "note": "input"}, {}),
+}
+
 
 def native_tool_description() -> str:
     """Return a concise description of the native Function collection."""
@@ -96,4 +182,4 @@ def native_operation_description() -> str:
     return "可用具名函数：" + "、".join(FUNCTION_CATALOG)
 
 
-__all__ = ["FUNCTION_CATALOG", "KIT_PLAN_ACTIONS", "KIT_SCHEDULE", "SCHEDULE_RULES", "native_operation_description", "native_tool_description"]
+__all__ = ["ACTION_TOOLS", "ALERT_INPUTS", "CHANGE_INPUTS", "CHANGE_NUMBER_INPUTS", "DATE_ACTIONS", "FUNCTION_CATALOG", "KIT_PLAN_ACTIONS", "KIT_SCHEDULE", "SCHEDULE_RULES", "native_operation_description", "native_tool_description"]

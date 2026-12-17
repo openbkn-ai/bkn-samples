@@ -1,0 +1,39 @@
+{
+  "sampleId": "team-planning",
+  "version": "0.6.0",
+  "packageDigest": "sha256:1588c3e3deb0c25687196b4a13623aaad571d12206420918696b7242063b9ae5",
+  "sourceCommit": "817ed260080b430b19351860cdd43a58020dac35",
+  "platformVersion": "0.3.0",
+  "architectureTested": "arm64",
+  "freshInstallation": true,
+  "dataImageRef": null,
+  "databaseRuntime": "shared-mariadb",
+  "checks": [
+    {
+      "name": "database",
+      "passed": true,
+      "details": "Shared MariaDB database and discovery stages succeeded."
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "details": "Knowledge installation and model checks passed. See acceptance.json for the checks performed."
+    },
+    {
+      "name": "capabilities",
+      "passed": true,
+      "details": "Capability installation and verification hooks completed. Checks: project-task-links, event-action-links."
+    },
+    {
+      "name": "scenario",
+      "passed": true,
+      "details": "Workshop preview showed 12 projects, 100 tasks and 32 people. Application and approval page loaded."
+    }
+  ],
+  "evidence": "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-team-planning-v0.6.0/acceptance.json",
+  "evidenceDigest": "sha256:e806799bf095a018fe7343a102c6d211374e0aa8b7f91a05fb0c941daa6fe733",
+  "limits": [
+    "Enterprise arm64 on 0.3.0-main. Offline installation and Workshop preview only. No live Community, Professional or amd64 certification.",
+    "No production approvals or execution writes. Local installer with the updated SDK."
+  ]
+}

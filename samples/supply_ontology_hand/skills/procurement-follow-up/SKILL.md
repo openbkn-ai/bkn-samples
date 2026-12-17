@@ -1,7 +1,7 @@
 ---
 name: procurement-follow-up
 description: >
-  Use for purchasing-manager questions on knowledge network supply_ontology_hand: open and
+  Use for purchasing-manager questions on the currently bound knowledge network: open and
   overdue purchase order lines, deliveries due today or in a period, which suppliers and
   buyers to chase, which shortage materials have open orders and which need a new order,
   purchase lead times and earliest arrival, and tracing a purchase line back to its
@@ -26,7 +26,7 @@ description: >
 
 ## 什么时候调用计算函数
 
-计算函数已挂载到知识网络，用 Context Loader 的 `execute_tool` 直接调用：从发现结果原样复制 `toolbox_id`（owner_id）和 `tool_id`（capability_id）。替代料（默认 false）、仓范围（默认 all）、需求日期、是否计入逾期在途（默认 false）等是业务假设，用户没说时按默认值显式传入，并在回答里说明按什么假设算的。检查 `body.exit_code` 和 `result`，HTTP 200 不等于计算成功。
+计算函数已挂载到知识网络。用当前绑定的知识网络 ID 作为查询范围，并在函数声明了 `kn_id` 时把同一个 ID 放入 `arguments.kn_id`。用 Context Loader 的 `execute_tool` 直接调用：从发现结果原样复制 `toolbox_id`（owner_id）和 `tool_id`（capability_id）。替代料（默认 false）、仓范围（默认 all）、需求日期、是否计入逾期在途（默认 false）等是业务假设，用户没说时按默认值显式传入，并在回答里说明按什么假设算的。检查 `body.exit_code` 和 `result`，HTTP 200 不等于计算成功。
 
 - 要知道某产品欠单、新单或工单缺哪些料、缺多少时，调用 **需求齐套与缺料**（`demand_coverage`），再用 Cypher 查这些料的在途和提前期。评估欠单本身不传 `reserve_signed_backlog`；评估新单且先保欠货传 `true`；假设逾期在途催回来时传 `chase_overdue_po=true`。
 - 要知道某产品最多能做多少、卡在哪颗料、催回逾期在途后能多做多少时，调用 **产品可做数量与可承诺量**（`build_capacity`），`products` 传产品编码列表，几个产品一次传完。

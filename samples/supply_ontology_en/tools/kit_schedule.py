@@ -18,13 +18,13 @@ from typing import Any
 from fn import CannotCompute, DEFAULT_BUSINESS_DATE
 from fn.kitplan import day
 from fn.read_complete import read_complete
-from managed_execution import KN_ID, _equal, _in, _page_rows
+from managed_execution import OBJECT_ID_PREFIX, _equal, _in, _page_rows, resolve_network_id
 from schedule_rules import kit_record
 
-OT_PLAN = f"{KN_ID}_kitplan"
-OT_FORECAST = f"{KN_ID}_forecast"
-OT_LINE = f"{KN_ID}_line"
-OT_PRODUCT = f"{KN_ID}_product"
+OT_PLAN = f"{OBJECT_ID_PREFIX}kitplan"
+OT_FORECAST = f"{OBJECT_ID_PREFIX}forecast"
+OT_LINE = f"{OBJECT_ID_PREFIX}line"
+OT_PRODUCT = f"{OBJECT_ID_PREFIX}product"
 SCHEDULED, CONFIRMED, CANCELLED = "Scheduled", "Confirmed", "Cancelled"
 STATUSES = (SCHEDULED, CONFIRMED, CANCELLED)
 OPEN_FORECAST = "Open"
@@ -54,11 +54,13 @@ def _text(params: Mapping[str, Any], key: str) -> str:
 
 
 def schedule(params: Mapping[str, Any], query: Callable[..., Mapping[str, Any]], write: Callable[[str, dict], Any],
-             *, now: datetime | None = None, business_date: str = DEFAULT_BUSINESS_DATE) -> dict[str, Any]:
+             *, now: datetime | None = None, business_date: str = DEFAULT_BUSINESS_DATE, kn_id: str | None = None) -> dict[str, Any]:
     """Create, update or cancel one plan and return the plan with its kit check."""
 
+    network_id = resolve_network_id(kn_id)
+
     def read(ot_id: str, condition: dict[str, Any]) -> list[dict[str, Any]]:
-        return read_complete(query, {"kn_id": KN_ID, "ot_id": ot_id, "condition": condition}, _page_rows,
+        return read_complete(query, {"kn_id": network_id, "ot_id": ot_id, "condition": condition}, _page_rows,
                              page_size=500, max_rows=50_000)
 
     plan_id, bill, product = _text(params, "plan_id"), _text(params, "bill_no"), _text(params, "product_code")
@@ -117,7 +119,7 @@ def schedule(params: Mapping[str, Any], query: Callable[..., Mapping[str, Any]],
     kit = kit_record({"key": key, "start": start, "resource": line_code,
                       "values": {"plan_id": key, "bill_no": bill, "product_code": product, "line_code": line_code,
                                  "planned_start": start, "plan_status": final_status}},
-                     query, business_date=business_date)
+                     query, business_date=business_date, kn_id=network_id)
 
     if existing is not None:
         moved = str(existing.get("planned_finish") or "") != finish

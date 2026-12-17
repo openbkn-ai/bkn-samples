@@ -21,6 +21,8 @@ from load_sample_data import load_all, resolve_load_order  # noqa: E402
 
 EXPECTED_SAMPLE = "supply-chain"
 ROW_COUNTS = Path(__file__).resolve().parent / "row_counts.json"
+INDEXES = Path(__file__).resolve().parent / "indexes.sql"
+PO_DERIVED_COLUMNS = Path(__file__).resolve().parent / "po_derived_columns.sql"
 
 
 def _env(name: str) -> str:
@@ -143,6 +145,29 @@ def _write_meta(database: str, version: str) -> None:
     engine.dispose()
 
 
+def index_statements() -> list[str]:
+    """The ``CREATE INDEX`` statements in ``indexes.sql``, comments left out."""
+    lines = [line for line in INDEXES.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith("--")]
+    return [part.strip() for part in "\n".join(lines).split(";") if part.strip()]
+
+
+def _create_indexes(database: str) -> None:
+    engine = _engine(database)
+    with engine.begin() as conn:
+        for statement in index_statements():
+            conn.execute(text(statement))
+    engine.dispose()
+
+
+def _ensure_po_derived_columns(database: str) -> None:
+    engine = _engine(database)
+    try:
+        with engine.begin() as conn:
+            conn.execute(text(PO_DERIVED_COLUMNS.read_text(encoding="utf-8")))
+    finally:
+        engine.dispose()
+
+
 def load_supply() -> None:
     sample_id = _env("BKN_SAMPLE_ID")
     if sample_id != EXPECTED_SAMPLE:
@@ -151,6 +176,7 @@ def load_supply() -> None:
     version = _version()
     _create_database(database)
     if _ready(database, version):
+        _ensure_po_derived_columns(database)
         print(f"{database} already ready at {version}")
         return
 
@@ -167,6 +193,8 @@ def load_supply() -> None:
     if report != expected:
         _drop_database(loading)
         raise SystemExit(f"row counts do not match the published list: {report}")
+    _create_indexes(loading)
+    _ensure_po_derived_columns(loading)
     _create_database(database)
     admin = _engine(_admin_database())
     tables = resolve_load_order(mapping)

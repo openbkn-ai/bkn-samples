@@ -1,8 +1,8 @@
-# A maintenance work order belongs to its machine: its adjust operation changes the planned start and end only, not the machine, so it moves along its own row (the adjust maintenance work order action writes only those days).
 apiVersion: workshop.openbkn.ai/v1
 app:
   name: Machine Scheduling
-  description: 'For production leads: schedule March operations and maintenance work orders by machine, see work order kit, machine capability, operator qualification and shift, and changeover checks, then drag to replan and apply.'
+  description: 'For production leads: schedule March operations and maintenance work orders by machine, see work order kit, machine capability,
+    operator qualification and shift, and changeover checks, then drag to replan and apply.'
 dependencies:
   knowledgeNetwork:
     id: manufacturing_industry_en_us
@@ -69,6 +69,14 @@ sources:
       value: Completed
     otherwise:
       value: Other
+  - name: orderDue
+    label: Order due
+    kind: related
+    path:
+    - manufacturing_operations_production_order_id_to_production_orders
+    aggregate: one
+    field: due_date
+    type: date
 - id: scheduleTask2
   label: Maintenance Work Order
   objectType: maintenance_work_orders
@@ -176,97 +184,95 @@ pages:
         rangeField: planned_start_date
         step: day
         writes: asOf
-    - id: scheduleGantt
-      type: scheduleGantt
+    - id: operationPlan
+      type: x-openbkn.resourceSchedulingGantt
       frame:
         x: 0
         y: 3
-        w: 8
-        h: 28
+        w: 12
+        h: 32
       config:
-        title: Schedule by machine
-        source: scheduleResource
-        titleField: machine_name
-        groupField: groupName
-        layers:
-        - label: Manufacturing Operation
-          style: standard
-          source: scheduleTask1
-          resourceField: planned_machine_id
-          startField: planned_start_date
-          endField: planned_end_date
-          barFields:
-          - production_order_id
-          - operation_name
-          popoverFields:
-          - operation_name
-          - statusText
-          color: static
-          tone: info
-          exclusive: true
-          adjust: adjust
-          snap: day
-          targetFrom:
-          - objectType: production_orders
-            path:
-            - manufacturing_operations_production_order_id_to_production_orders
-            field: due_date
-          doneWhen:
-          - field: status
-            op: eq
-            value: completed
-          predecessorPath:
-          - manufacturing_operations_predecessor_operation_id_to_manufacturing_operations
-          predecessorReaches: predecessors
-          ruleTools:
-          - name: Work order kit
-            tool:
-              boxName: Manufacturing_Schedule_Rules
-              toolName: Work_Order_Kit
-          - name: Machine capability
-            tool:
-              boxName: Manufacturing_Schedule_Rules
-              toolName: Machine_Capability
-          - name: Operator qualification and shift
-            tool:
-              boxName: Manufacturing_Schedule_Rules
-              toolName: Operator_Qualification_And_Shift
-          - name: Changeover
-            tool:
-              boxName: Manufacturing_Schedule_Rules
-              toolName: Changeover
-        - label: Maintenance Work Order
-          style: standard
-          source: scheduleTask2
-          resourceField: machine_id
-          startField: planned_start_date
-          endField: planned_end_date
-          barFields:
-          - maintenance_work_order_id
-          popoverFields:
-          - planName
-          - statusText
-          color: static
-          tone: success
-          exclusive: true
-          adjust: adjust
-          snap: day
-          targetField: planned_date
-          doneWhen:
-          - field: status
-            op: eq
-            value: completed
-        daysBefore: 1
-        daysAfter: 8
-        tick: auto
-        timeZone: local
+        title: Manufacturing Operation
+        source: scheduleTask1
+        taskName: operation_name
+        resourceKey: planned_machine_id
+        start: planned_start_date
+        end: planned_end_date
+        statusField: status
+        finishedValue: completed
+        target: orderDue
+        lineSource: scheduleResource
+        lineKey: machine_id
+        lineName: machine_name
+        exclusive: true
+        useBaseDate: true
+        calendarSource: scheduleTask2
+        downtimeResource: machine_id
+        downtimeStart: planned_start_date
+        downtimeEnd: planned_end_date
+        downtimeName: maintenance_work_order_id
+        adjustOperation: adjust
+        planBill: production_order_id
+        predecessorKey: predecessor_operation_id
+        resourceRuleTools:
+        - name: Work order kit
+          tool:
+            boxName: Manufacturing_Schedule_Rules
+            toolName: Work_Order_Kit
+          severity: hard
+        - name: Machine capability
+          tool:
+            boxName: Manufacturing_Schedule_Rules
+            toolName: Machine_Capability
+          severity: hard
+        - name: Operator qualification and shift
+          tool:
+            boxName: Manufacturing_Schedule_Rules
+            toolName: Operator_Qualification_And_Shift
+          severity: hard
+        - name: Changeover
+          tool:
+            boxName: Manufacturing_Schedule_Rules
+            toolName: Changeover
+          severity: soft
+    - id: maintenancePlan
+      type: x-openbkn.resourceSchedulingGantt
+      frame:
+        x: 0
+        y: 35
+        w: 12
+        h: 32
+      config:
+        title: Maintenance Work Order
+        source: scheduleTask2
+        taskName: maintenance_work_order_id
+        resourceKey: machine_id
+        start: planned_start_date
+        end: planned_end_date
+        statusField: status
+        finishedValue: completed
+        target: planned_date
+        lineSource: scheduleResource
+        lineKey: machine_id
+        lineName: machine_name
+        exclusive: true
+        useBaseDate: true
+        calendarSource: scheduleTask1
+        downtimeResource: planned_machine_id
+        downtimeStart: planned_start_date
+        downtimeEnd: planned_end_date
+        downtimeName: operation_id
+        adjustOperation: adjust
+        fixedResource: true
+        constraintStatus: status
+        evidence: planName
     - id: scheduleEdits
       type: scenarioBar
       frame:
-        x: 8
-        y: 3
-        w: 4
-        h: 28
+        x: 0
+        y: 67
+        w: 12
+        h: 10
       config:
         title: Scenario changes
         style: assumptions
@@ -298,58 +304,6 @@ theme:
   radius: 8
   shadow: subtle
   density: comfortable
-scheduleModel:
-  result: self
-  tasks:
-  - objectType: manufacturing_operations
-    assignField: planned_machine_id
-    start: planned_start_date
-    end: planned_end_date
-    status: status
-    doneWhen:
-    - field: status
-      op: eq
-      value: completed
-    target:
-      path:
-      - manufacturing_operations_production_order_id_to_production_orders
-      field: due_date
-    predecessors:
-      path:
-      - manufacturing_operations_predecessor_operation_id_to_manufacturing_operations
-    modify:
-      action: manufacturing_industry_en_us_adjust_operation_schedule
-    rules:
-    - name: Work order kit
-      tool:
-        boxName: Manufacturing_Schedule_Rules
-        toolName: Work_Order_Kit
-    - name: Machine capability
-      tool:
-        boxName: Manufacturing_Schedule_Rules
-        toolName: Machine_Capability
-    - name: Operator qualification and shift
-      tool:
-        boxName: Manufacturing_Schedule_Rules
-        toolName: Operator_Qualification_And_Shift
-    - name: Changeover
-      tool:
-        boxName: Manufacturing_Schedule_Rules
-        toolName: Changeover
-  - objectType: maintenance_work_orders
-    assignField: machine_id
-    start: planned_start_date
-    end: planned_end_date
-    status: status
-    doneWhen:
-    - field: status
-      op: eq
-      value: completed
-    target:
-      field: planned_date
-    modify:
-      action: manufacturing_industry_en_us_adjust_maintenance_work_order
-  resource:
-    objectType: production_machines
-    titleField: machine_name
-    groupField: work_center_id
+components:
+- type: x-openbkn.resourceSchedulingGantt
+  source: upload

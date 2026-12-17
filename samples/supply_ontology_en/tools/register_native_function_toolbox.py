@@ -21,6 +21,7 @@ from typing import Any
 
 from ownership_receipt import require_owned, remember
 from function_catalog import FUNCTION_CATALOG, KIT_PLAN_ACTIONS, KIT_SCHEDULE, SCHEDULE_RULES
+from managed_execution import OBJECT_ID_PREFIX
 from native_function_bundle import build_native_function_code
 
 
@@ -32,9 +33,19 @@ def _input(name: str, type_: str, description: str, *, required: bool = False) -
     return {"name": name, "type": type_, "required": required, "description": description}
 
 
+def _network_input() -> dict[str, Any]:
+    return _input("kn_id", "string", "Currently bound knowledge network ID. Legacy callers can omit it.")
+
+
+def _network_parameter(kn_id: str) -> dict[str, Any]:
+    return {"name": "kn_id", "type": "string", "value_from": "const", "value": kn_id,
+            "comment": _network_input()["description"]}
+
+
 def _operation_inputs(operation: str) -> list[dict[str, Any]]:
     product = _input("product", "string", "Product code.", required=True)
     common = [
+        _network_input(),
         _input("substitute_enabled", "boolean", "Allow alternates; default false, pass true only when the user allows them."),
         _input("warehouse_scope", "string", "Warehouse scope: all (default, every warehouse), finished_goods (the three finished-goods warehouses), production_available (the seven Suzhou plant production warehouses)."),
         _input("need_by", "string", "Need-by date YYYY-MM-DD; adds open purchase lines due from the business date through that date. Omit to use current stock only."),
@@ -85,7 +96,7 @@ def rule_tool_inputs() -> list[dict[str, Any]]:
     task = {"name": "items", "type": "object", "required": True, "description": "One task: key, start, end, resource, values."}
     tasks = _input("tasks", "array", "Tasks to check, at most 200 per call; values carry bill_no, product_code, line_code, planned_start, plan_status.")
     tasks["sub_parameters"] = [task]
-    return [tasks, _input("scenario", "object", "Scenario edits; the tasks already carry the edited values, so it may be omitted."),
+    return [_network_input(), tasks, _input("scenario", "object", "Scenario edits; the tasks already carry the edited values, so it may be omitted."),
             _input("mode", "string", "detail for one task's detail table (Kit_Check only); omit for the batch check."),
             _input("task", "object", "The task of a detail call, shaped like one item of tasks."),
             _input("locale", "string", "Label language of the detail: zh-CN or en-US."),
@@ -93,7 +104,7 @@ def rule_tool_inputs() -> list[dict[str, Any]]:
 
 
 def kit_tool_inputs() -> list[dict[str, Any]]:
-    return [_input(name, "string", description) for name, description in KIT_INPUTS]
+    return [_network_input(), *(_input(name, "string", description) for name, description in KIT_INPUTS)]
 
 
 def kit_action_definitions(kn_id: str, box_id: str, tool_id: str) -> list[dict[str, Any]]:
@@ -101,7 +112,7 @@ def kit_action_definitions(kn_id: str, box_id: str, tool_id: str) -> list[dict[s
     descriptions = dict(KIT_INPUTS)
     actions = []
     for key, (name, action_type, comment) in KIT_PLAN_ACTIONS.items():
-        parameters = []
+        parameters = [_network_parameter(kn_id)]
         for param, source in KIT_ACTION_PARAMETERS[key].items():
             kind, value = source if isinstance(source, tuple) else (source, param)
             item = {"name": param, "type": "string", "value_from": kind, "comment": descriptions[param]}
@@ -109,8 +120,8 @@ def kit_action_definitions(kn_id: str, box_id: str, tool_id: str) -> list[dict[s
                 item["value"] = value
             parameters.append(item)
         actions.append({
-            "id": f"{kn_id}_kitplan_{key}", "name": name, "branch": "main",
-            "operation_config": {"type": "object"}, "object_type_id": f"{kn_id}_kitplan",
+            "id": f"{OBJECT_ID_PREFIX}kitplan_{key}", "name": name, "branch": "main",
+            "operation_config": {"type": "object"}, "object_type_id": f"{OBJECT_ID_PREFIX}kitplan",
             "action_type": action_type, "action_intent": action_type,
             "action_source": {"type": "tool", "box_id": box_id, "tool_id": tool_id},
             "parameters": parameters, "comment": comment,

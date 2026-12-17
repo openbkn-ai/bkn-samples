@@ -71,7 +71,8 @@ def main():
         bind_resources(tables,bindings,apply=True)
     elif sys.argv[1]!='verify':raise ValueError('expected install or verify')
     # Operations and maintenance work orders on their datasets; the scheduling functions and actions.
-    schedule=register_schedule(cli,KN,apply=sys.argv[1]=='install',catalog_id=raw['catalog']['id'])
+    professional=raw.get('edition')!='community'  # functions, mounts, actions and Skills are Professional from 0.2.2
+    schedule=register_schedule(cli,KN,apply=sys.argv[1]=='install',catalog_id=raw['catalog']['id'],professional=professional)
     # One export carries every object's binding; reading it once keeps verify within the hook's time budget.
     network=cli('bkn','get',KN,'--export');require(tags<=set(network.get('tags',[])),'network ownership differs')
     require(len(network['object_types'])==len(specs) and len(network['relation_types'])==RELATIONS,'model counts differ')
@@ -83,16 +84,17 @@ def main():
         require(sources.get(table,{}).get('type')=='resource' and sources[table].get('id')==(bindings.get(table) or schedule['datasets'][table]),'binding differs: '+table)
     for table in queried:
         data=entries(cli('bkn','object-type','query',KN,table,'--body','{"limit":2}'));require(len(data)==2 and all(specs[table]['primary_key'] in r for r in data),'live object query failed '+table)
-    if sys.argv[1]=='install':skills=register_skills(apply=True,kn_id=KN)
+    if not professional:skills={'skills':[],'skipped':'Skills need the Professional edition'}
+    elif sys.argv[1]=='install':skills=register_skills(apply=True,kn_id=KN)
     else:
         skills=register_skills(apply=False)
         listed=entries(cli('skill','list','--all'))
         for local in skills['skills']:
             matches=[s for s in listed if s.get('name')==local['name']];require(len(matches)==1,'missing/ambiguous installed Skill')
             require_owned('skills',matches[0].get('skill_id') or matches[0].get('id'));require(matches[0].get('status')=='published','unpublished Skill')
-    require(len(skills['skills'])==2,'skill count differs')
+    require(not professional or len(skills['skills'])==2,'skill count differs')
     capabilities={'skills':skills,'schedule':schedule,'ownedExecution':read_receipt()}
-    result={'ok':True,'stage':'platform-'+sys.argv[1],'resources':{'catalogId':raw['catalog']['id'],'knowledgeNetworkId':KN,'ownedExecution':capabilities['ownedExecution'],'capabilitySummary':capabilities},'checks':[{'name':n,'ok':True} for n in ('ownership',f'{len(specs)}-object-types',f'{RELATIONS}-relations',f'{len(tables)}-resource-bindings',f'{len(specs)-len(tables)}-dataset-bindings',f'{len(queried)}-live-object-queries',f"{len(schedule['mounted_tool_ids'])}-mounted-rule-functions",f"{len(schedule['action_ids'])}-schedule-actions")],'degrade':[],'message':''}
+    result={'ok':True,'stage':'platform-'+sys.argv[1],'resources':{'catalogId':raw['catalog']['id'],'knowledgeNetworkId':KN,'ownedExecution':capabilities['ownedExecution'],'capabilitySummary':capabilities},'checks':[{'name':n,'ok':True} for n in ('ownership',f'{len(specs)}-object-types',f'{RELATIONS}-relations',f'{len(tables)}-resource-bindings',f'{len(specs)-len(tables)}-dataset-bindings',f'{len(queried)}-live-object-queries',*((f"{len(schedule['mounted_tool_ids'])}-mounted-rule-functions",f"{len(schedule['action_ids'])}-schedule-actions") if professional else ()))],'degrade':[],'message':''}
     Path(os.environ['BKN_SAMPLE_OUTPUT']).write_text(json.dumps(result));print(json.dumps(result))
 if __name__=='__main__':
     try:main()

@@ -31,10 +31,13 @@ PROFILE = "openbkn.ai/sample-install.v1"
 # the installation stages. Explicit operator configuration may restrict it.
 # `sample.experience-set` is this service recording and serving a package's
 # experience set; services without it reject such packages before download.
-# `sample.workshop-apps` is this service creating the Workshop apps a package brings.
+# `sample.workshop-apps` is this service creating the Workshop apps a package brings, and
+# `sample.workshop-components` uploading the custom component packages those apps draw with, and
+# `sample.workshop-metrics` binding the object metrics those apps show to this installation's metrics.
 CAPABILITIES = {"database.shared", "vega.catalog", "knowledge-network.import.kn-json",
                 "knowledge-network.import.bkn-directory",
-                "execution.function", "execution.skill", "sample.experience-set", "sample.workshop-apps"}
+                "execution.function", "execution.skill", "sample.experience-set", "sample.workshop-apps",
+                "sample.workshop-components", "sample.workshop-metrics"}
 
 
 class UniqueLoader(yaml.SafeLoader):
@@ -71,15 +74,12 @@ def safe_path(value):
     return Path(*parts)
 
 
-def compatibility(requires, platform_version, architecture, capabilities):
-    """The first profile supports bounded, stable three-component version ranges."""
-    require(requires["installationProfiles"] == [PROFILE] and not requires["requiredExtensions"],
-            "unsupported install profile or required extension")
-    require(architecture in requires["architectures"], "unsupported architecture")
+def check_platform_version(platform_version, version_range):
+    """Use the same version constraints for candidate plans and package imports."""
     version = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", platform_version)
     require(version, "platform version has not been configured")
     current = tuple(map(int, version.groups()))
-    terms = requires["platformVersion"].split()
+    terms = version_range.split()
     require(terms, "missing platform version range")
     for term in terms:
         match = re.fullmatch(r"(>=|<=|>|<|=)(\d+)\.(\d+)\.(\d+)", term)
@@ -88,6 +88,14 @@ def compatibility(requires, platform_version, architecture, capabilities):
         target = tuple(map(int, numbers))
         require({">=": current >= target, "<=": current <= target, ">": current > target,
                  "<": current < target, "=": current == target}[operator], "incompatible platform version")
+
+
+def compatibility(requires, platform_version, architecture, capabilities):
+    """The first profile supports bounded, stable three-component version ranges."""
+    require(requires["installationProfiles"] == [PROFILE] and not requires["requiredExtensions"],
+            "unsupported install profile or required extension")
+    require(architecture in requires["architectures"], "unsupported architecture")
+    check_platform_version(platform_version, requires["platformVersion"])
     required = set(requires["capabilities"])
     require(required <= CAPABILITIES and required <= set(capabilities), "required capability is unavailable")
 

@@ -223,9 +223,9 @@ def q(qid, scenario, level, role, question, expected, contract):
 
 
 on_sale = [p for p in PRODUCTS if MAT[p]['product_status'] == '已上架']
-q('Q-01', 'S01', '基础', 'PMC', '我们现在在售（已上架）的成品型号有几个？分在几条产品线？',
-  dict(on_sale_models=len(on_sale), product_lines=len({PRODUCTS[p]['huid_productline_name'] for p in on_sale})),
-  '型号数、产品线数')
+q('Q-01', 'S01', '基础', 'PMC', '按产品编码去重，我们现在有多少个已上架的成品？分在几条产品线？',
+  dict(on_sale_product_count=len(on_sale), product_lines=len({PRODUCTS[p]['huid_productline_name'] for p in on_sale})),
+  '已上架的成品产品编码数、产品线数')
 q('Q-02', 'S01', '基础', '采购', '外购件 606-000989 的标准采购提前期是几天？',
   dict(purchase_lead_days=num(MAT['606-000989']['purchase_fixedleadtime'])), '天数')
 level1 = structure('U00-000080', 1)
@@ -235,8 +235,8 @@ q('Q-04', 'S05', '基础', 'PMC', '382-000005 北斗导航农机驾驶仪在三�
   dict(qty=num(pool(FG)['382-000005'])), '数量（套）')
 q('Q-05', 'S02', '基础', 'PMC', '现在还有多少张销售订单没发完货？一共还欠客户多少套？',
   dict(orders=len(BACKLOG_ORDERS), unshipped_qty=sum(BACKLOG.values())), '订单数、欠交套数')
-q('Q-06', 'S03', '基础', 'PMC', '手上还挂着多少张没关闭的需求预测？合计多少套？',
-  dict(count=len(OPEN_FORECASTS), qty=num(sum((D(r['qty']) for r in OPEN_FORECASTS), D(0)))), '张数、套数')
+q('Q-06', 'S03', '基础', 'PMC', '未关闭的需求预测有多少条明细？按明细行计数，不按预测单号去重。预测数量字段的原值合计是多少（不换算单位）？',
+  dict(count=len(OPEN_FORECASTS), qty=num(sum((D(r['qty']) for r in OPEN_FORECASTS), D(0)))), '明细行数、预测数量原值合计')
 q('Q-07', 'S08', '基础', '采购', '现在还有多少条采购订单行没收完货？已关闭、已终止的不算。',
   dict(lines=len(OPEN_PO)), '行数')
 q('Q-08', 'S10', '基础', 'PMC', 'MRP 算出来但还没投放的计划订单有多少张？',
@@ -262,13 +262,13 @@ q('Q-12', 'S08', '中等', '采购', '逾期没到货的采购行最多的是哪
   '供应商名称、行数、未到数量')
 buyer = '杨强云'
 buyer_suppliers = {s['supplier_code'] for s in SUPPLIERS.values() if s['purchaserid_name'] == buyer}
-q('Q-13', 'S08', '中等', '采购', f'{buyer}负责的供应商里，有几家现在有逾期未到的采购行？',
+q('Q-13', 'S08', '中等', '采购', f'{buyer}一共负责多少家供应商？其中有几家现在有逾期未到的采购行？',
   dict(suppliers=len(buyer_suppliers), with_overdue=len(buyer_suppliers & {r['supplier_number'] for r in OVERDUE_PO})),
   '负责供应商总数、其中有逾期的家数')
 q('Q-14', 'S04', '中等', 'PMC', '密封圈 165-002537 用在哪些成品上？',
   dict(product_codes=where_used('165-002537')), '完整成品编码清单')
 common = sorted(set(structure('367-000130')) & set(structure('367-000131')))
-q('Q-15', 'S04', '中等', 'PMC', '两款 YN580 农业无人飞机（367-000130、367-000131）有多少种主料是通用的？',
+q('Q-15', 'S04', '中等', 'PMC', '两款 YN580 农业无人飞机（367-000130、367-000131），按各自 BOM 第 1 层及以下的全部层级统计，只算主料、排除替代料，每款按物料编码去重后，有多少种主料是两款通用的？',
   dict(shared_count=len(common)), '通用物料种数（全层级主料，不含替代料）')
 bad = [r for r in INVENTORY if r['stock_status'] == '不良']
 q('Q-16', 'S05', '中等', 'PMC', '有哪些库存被判为不良、不能投产？合计多少数量？',
@@ -282,9 +282,9 @@ fc_by = defaultdict(D)
 for r in OPEN_FORECASTS:
     fc_by[r['material_number']] += D(r['qty'])
 top_fc = max(fc_by, key=fc_by.get)
-q('Q-18', 'S03', '中等', 'PMC', '没关闭的预测里，哪个产品的预测量最大？是它现有成品库存的多少倍？',
+q('Q-18', 'S03', '中等', 'PMC', '未关闭的预测里，哪个产品的预测量最大？是该产品所有仓库可用库存合计的多少倍？',
   dict(product_code=top_fc, forecast_qty=num(fc_by[top_fc]), fg_qty=num(pool()[top_fc]),
-       ratio=round(float(fc_by[top_fc] / pool()[top_fc]), 1)), '产品编码、预测量、成品库存、倍数（保留1位小数）')
+       ratio=round(float(fc_by[top_fc] / pool()[top_fc]), 1)), '产品编码、预测量、全仓可用库存、倍数（保留1位小数）')
 window = [r for r in OPEN_PO if BUSINESS_DATE < r['deliverdate'] <= days_after(BUSINESS_DATE, 30)]
 q('Q-19', 'S08', '中等', '采购', '接下来 30 天内按交期应到货的采购行有几行？来自几家供应商？',
   dict(lines=len(window), suppliers=len({r['supplier_number'] for r in window})), '行数、供应商数')
@@ -354,14 +354,23 @@ q('Q-31', 'S07', '复杂', 'PMC', '两个新单一起来：P61-000351 要 60 套
   dict(P61_000351=dict(covered=first['covered'], shortages={k: num(v) for k, v in first['gaps'].items()}),
        U00_000151=dict(covered=second['covered'], shortages={k: num(v) for k, v in second['gaps'].items()})),
   '两单各自能否满足及完整缺料清单')
-users = where_used('527-000017')
-q('Q-32', 'S04', '复杂', 'PMC', '贴片无源晶振 527-000017 用在哪些成品上？这些成品里，哪些的欠货光靠现货补不齐、必须生产，会被这颗料直接影响？各要生产多少套？',
-  dict(product_codes=users,
-       must_build={p: BACKLOG[p] - num(fg[p]) for p in users if BACKLOG[p] > fg[p]}),
-  '完整成品清单、需生产补欠货的产品及套数')
+crystal = '527-000017'
+crystal_users = where_used(crystal)
+crystal_stocks = pool()
+crystal_coverage = {product: allocate(product, BACKLOG[product], crystal_stocks) for product in crystal_users}
+q('Q-32', 'S04', '复杂', 'PMC',
+  '贴片无源晶振 527-000017 是哪些成品 BOM 的主料？这些成品的已签约欠货按产品汇总，'
+  '哪些扣掉可用成品现货后仍需生产，各需生产多少套？再按产品编码升序共用全公司各仓的可用库存，'
+  '先扣成品现货，再逐层净扣 BOM 子件库存，不计在途、不用替代料。'
+  '需生产的成品中，哪些净扣后仍直接缺这颗晶振，各缺多少颗？',
+  dict(product_codes=crystal_users,
+       must_build={product: num(row['make']) for product, row in crystal_coverage.items() if row['make'] > 0},
+       crystal_shortages={product: num(row['gaps'][crystal]) for product, row in crystal_coverage.items()
+                          if crystal in row['gaps']}),
+  '使用该晶振的完整成品编码清单、需生产的产品编码及套数、净扣后直接缺该晶振的产品编码及缺口颗数')
 _blocked = allocate('382-000005', capacity('382-000005', pool, alternatives=True) + 1, pool(), True, finished=False)['gaps']
 LIMITING_382 = max(_blocked, key=lambda k: (_blocked[k], k))
-q('Q-33', 'S09', '复杂', '采购', '382-000005 允许用替代料时最多还能做多少套？是哪颗料卡住的？这颗料有没有在途？',
+q('Q-33', 'S09', '复杂', '采购', '382-000005 允许用替代料时最多还能做多少套？是哪颗料卡住的？这颗料在全公司各仓的可用库存合计是多少？有没有在途？',
   dict(buildable_qty=capacity('382-000005', pool, alternatives=True), limiting_material=LIMITING_382,
        limiting_stock=num(pool()[LIMITING_382]), has_open_po=bool(po_lines(LIMITING_382))),
   '可做套数、卡脖子物料、其库存、是否有在途')
@@ -394,9 +403,12 @@ q('Q-39', 'S02', '基础', 'PMC', '现在还在执行中的销售订单有几张
   dict(orders=sum(r['order_status'] == '执行中' for r in SALES)), '张数')
 
 today = [r for r in OPEN_PO if r['deliverdate'] == BUSINESS_DATE]
-q('Q-40', 'S08', '中等', '采购', '今天按交期应该到货的采购有哪些？是哪家供应商、什么料、还差多少没到？',
-  dict(lines=[dict(po=r['billno'], supplier=r['supplier_name'], material_code=r['material_number'],
-                   open_qty=num(open_qty(r))) for r in today]), '完整采购行清单')
+q('Q-40', 'S08', '中等', '采购',
+  '哪些在途采购订单行的交货日期正好是今天（业务日期当天）？请按采购订单行号逐行列出采购单号、行号、供应商、物料编码和未到数量；'
+  '同一采购单上同一种物料的多条明细分别列出。',
+  dict(lines=[dict(po=r['billno'], entry_id=r['entry_id'], supplier=r['supplier_name'],
+                   material_code=r['material_number'], open_qty=num(open_qty(r))) for r in today]),
+  '完整采购行清单（采购单号、行号、供应商、物料编码和未到量）')
 march = [r for r in OPEN_PO if r['deliverdate'][:7] == '2027-03']
 q('Q-41', 'S08', '中等', '采购', '3 月份按交期要到货的采购行有多少行？来自几家供应商？',
   dict(lines=len(march), suppliers=len({r['supplier_number'] for r in march})), '行数、供应商数')
@@ -411,7 +423,7 @@ q('Q-43', 'S02', '中等', 'PMC', f'销售员{seller}手上还有多少张单没
 q('Q-44', 'S08', '中等', '采购', '纸护角 606-001059 还有哪些采购没到？哪些已经逾期？',
   dict(lines=sorted(po_lines('606-001059'), key=lambda x: x['deliver_date'])), '完整采购行清单（订单号、未到数量、交期、是否逾期）')
 zero = sorted(p for p in fc_by if pool()[p] == 0)
-q('Q-45', 'S03', '中等', 'PMC', '有未关闭预测的产品里，哪些现在一套成品库存都没有？',
+q('Q-45', 'S03', '中等', 'PMC', '有未关闭预测的产品里，哪些产品在所有仓库的可用库存合计为零（含没有库存记录的产品）？',
   dict(product_codes=zero), '完整产品编码清单')
 
 stock_only = capacity('U00-000080', pool)
@@ -437,14 +449,32 @@ q('Q-48', 'S09', '复杂', 'PMC', f'D 类音频功放 {amp}，3 月 1 日前要�
 gain = {p: capacity(p, lambda: pool_with_po(need_by='2027-03-31')) - capacity(p, pool) for p in sorted(stuck)}
 q('Q-49', 'S06', '复杂', 'PMC', '3 月底前按期到货的在途采购，能让欠货补不上的那几个产品各多做出几套？',
   dict(extra_buildable=gain), '每个产品可多做的套数')
-result, items = blockers('367-000130', BACKLOG['367-000130'])
+chase_product = '367-000130'
+chase_qty = BACKLOG[chase_product]
+_, items = blockers(chase_product, chase_qty)
 with_po = [i for i in items if i['open_po']]
-q('Q-50', 'S08', '复杂', '采购', 'YN580 367-000130 欠单的缺料里，哪些有没到的采购可以催？把这些采购全催回来，够不够补上缺口？',
+chase_codes = {item['material_code'] for item in with_po}
+direct_lines = [row for row in OPEN_PO if row['material_number'] in chase_codes]
+direct_pool = pool()
+for row in direct_lines:
+    direct_pool[row['material_number']] += open_qty(row)
+both_gaps = {
+    'direct_shortages_only': allocate(chase_product, chase_qty, direct_pool)['gaps'],
+    'all_relevant_in_transit': allocate(
+        chase_product, chase_qty, pool_with_po(need_by=EVERY_OPEN_LINE, chase_overdue=True)
+    )['gaps'],
+}
+q('Q-50', 'S08', '复杂', '采购',
+  'YN580 367-000130 的已签约欠单，按现有库存确定的底层缺料中，哪些有未到采购可以催？'
+  '请给出各物料的缺量、未到量和合计采购行数。再分别核算两种情景：'
+  '① 只催回上述底层缺料的未到采购；② 催回这批欠单 BOM 涉及的全部未到采购（含上层组件及逾期行）。'
+  '两种情景各能否补齐欠单？分别还缺哪些底层物料？',
   dict(materials={i['material_code']: dict(shortage_qty=i['shortage_qty'], open_po_qty=i['open_po_qty'],
                                            enough=i['open_po_qty'] >= i['shortage_qty']) for i in with_po},
-       # chasing every open line also refills upstream assemblies, so the remaining gaps come from netting again
-       still_short_after_chasing=sorted(allocate('367-000130', BACKLOG['367-000130'], pool_with_po(need_by=EVERY_OPEN_LINE, chase_overdue=True))['gaps'])),
-  '可催物料清单（缺量、在途量、是否够）、全部催回后仍缺的物料')
+       purchase_line_count=len(direct_lines),
+       scenarios={name: dict(covered=not gaps, remaining_materials=sorted(gaps))
+                  for name, gaps in both_gaps.items()}),
+  '可催底层缺料清单、每种缺量与未到量、未到采购行数；两种催回范围分别给出欠单是否齐套和完整剩余料号')
 
 
 def main():

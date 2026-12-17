@@ -63,16 +63,34 @@ def ownership_tags(payload: dict) -> list[str]:
     ]
 
 
-def commands(config_path: Path) -> list[list[str]]:
+# Steps that need the Professional edition: from 0.2.2 Execution Factory (functions, actions), object metrics
+# and Skills are not part of the Community edition.
+PROFESSIONAL_STEPS = {
+    "setup_metrics.py": "metrics",
+    "register_native_function_toolbox.py": "functions",
+    "register_skills.py": "skills",
+}
+
+
+def commands(config_path: Path, edition: str | None = None, components: dict | None = None) -> list[list[str]]:
     python = sys.executable
-    return [
+    steps = [
         [python, str(TOOLS / "import_kn.py")],
         [python, str(TOOLS / "setup_catalog.py"), "--config", str(config_path)],
         [python, str(TOOLS / "bind_kn_resources.py"), "--config", str(config_path)],
         [python, str(TOOLS / "setup_kit_plan_dataset.py"), "--config", str(config_path)],
+        [python, str(TOOLS / "setup_metrics.py"), "--config", str(config_path)],
         [python, str(TOOLS / "register_native_function_toolbox.py"), "--apply", "--kn-id", KN_ID],
         [python, str(TOOLS / "register_skills.py"), "--apply", "--kn-id", KN_ID],
     ]
+    enabled = components or {}
+    skipped = [Path(step[1]).name for step in steps
+               if Path(step[1]).name in PROFESSIONAL_STEPS
+               and (edition == "community" or enabled.get(PROFESSIONAL_STEPS[Path(step[1]).name]) is False)]
+    if skipped:
+        reason = "requires the Professional edition" if edition == "community" else "components disabled"
+        print(f"skipped ({reason}): " + ", ".join(skipped), file=sys.stderr)
+    return [step for step in steps if Path(step[1]).name not in skipped]
 
 
 def capability_summary(payload: dict) -> str:
@@ -80,7 +98,8 @@ def capability_summary(payload: dict) -> str:
     components = payload.get("components") or {}
     digest = hashlib.sha256()
     if components.get("functions"):
-        for name in ("function_catalog.py", "native_function_bundle.py", "kit_schedule.py", "schedule_rules.py"):
+        for name in ("function_catalog.py", "native_function_bundle.py", "kit_schedule.py", "schedule_rules.py",
+                     "date_change.py"):
             path = TOOLS / name
             digest.update(name.encode())
             digest.update(b"\0")
@@ -139,10 +158,10 @@ def main() -> int:
         receipt.write_text(json.dumps({"toolboxes": [], "skills": []}), encoding="utf-8")
     os.environ["BKN_SAMPLE_OWNERSHIP_TAGS"] = ",".join(ownership_tags(payload))
     if os.environ.get("BKN_SAMPLE_PRINT_ONLY") == "1":
-        print(json.dumps(commands(config_path), ensure_ascii=False))
+        print(json.dumps(commands(config_path, payload.get("edition"), payload.get("components")), ensure_ascii=False))
         write_output(payload, True)
         return 0
-    for argv in commands(config_path):
+    for argv in commands(config_path, payload.get("edition"), payload.get("components")):
         result = run_sample_command(argv, check=False)
         if result.returncode == 2 and Path(argv[1]).name == "import_kn.py":
             write_output(
@@ -155,6 +174,9 @@ def main() -> int:
         if result.returncode != 0:
             write_output(payload, False, f"{Path(argv[1]).name} failed")
             return result.returncode
+    if payload.get('edition') != 'community':
+        import scheduling
+        scheduling.run(payload['catalog']['id'], verify=False)
     write_output(payload, True)
     return 0
 

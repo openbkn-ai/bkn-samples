@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Create the kit-schedule plan dataset, bind its object type and load the installed plan history.
+"""Create the datasets the sample's functions write, bind their object types and load their history.
 
-The plan object is written by the kit-schedule Function, so it is backed by a Vega dataset in the
-sample's own catalog rather than by a database table. The dataset schema follows the object type in
-``kn/``; the history rows come from ``data/kit_schedule_plan.csv``. Re-running is idempotent: an
-existing dataset with the same name in the catalog is reused and history rows are rewritten by plan ID.
+The kit-schedule plan is written by the kit-schedule Function and the date change order by the two
+date change actions, so each is backed by a Vega dataset in the sample's own catalog rather than by a
+database table. A dataset's schema follows its object type in ``kn/``; the plan's history rows come
+from ``data/kit_schedule_plan.csv``, and date change orders start empty. Re-running is idempotent: an
+existing dataset with the same name in the catalog is reused and history rows are rewritten by key.
 """
 
 from __future__ import annotations
@@ -29,6 +30,8 @@ from bind_kn_resources import _object_type_from_get, _sanitize_ot_for_bind_updat
 SAMPLE_DIR = Path(__file__).resolve().parents[1]
 OBJECT_SUFFIX = "_kitplan"
 DATASET_NAME = "kit_schedule_plan"
+CHANGE_SUFFIX = "_datechange"
+CHANGE_DATASET = "date_change_order"
 VEGA = "/api/vega-backend/v1"
 
 
@@ -39,9 +42,9 @@ def run_cmd(args: list[str]) -> str:
     return proc.stdout
 
 
-def plan_object(kn_id: str) -> dict[str, Any]:
+def plan_object(kn_id: str, suffix: str = OBJECT_SUFFIX) -> dict[str, Any]:
     network = json.loads(next((SAMPLE_DIR / "kn").glob("*.json")).read_text(encoding="utf-8"))
-    return next(item for item in network["object_types"] if item["id"] == kn_id + OBJECT_SUFFIX)
+    return next(item for item in network["object_types"] if item["id"] == kn_id + suffix)
 
 
 def dataset_schema(plan: dict[str, Any]) -> list[dict[str, Any]]:
@@ -49,10 +52,13 @@ def dataset_schema(plan: dict[str, Any]) -> list[dict[str, Any]]:
              "description": p.get("comment") or ""} for p in plan["data_properties"]]
 
 
-def history_rows(plan: dict[str, Any]) -> list[dict[str, Any]]:
+def history_rows(plan: dict[str, Any], name: str = DATASET_NAME) -> list[dict[str, Any]]:
     types = {p["mapped_field"]["name"]: p["mapped_field"]["type"] for p in plan["data_properties"]}
     rows = []
-    with (SAMPLE_DIR / "data" / f"{DATASET_NAME}.csv").open(encoding="utf-8") as handle:
+    source = SAMPLE_DIR / "data" / f"{name}.csv"
+    if not source.exists():
+        return rows
+    with source.open(encoding="utf-8") as handle:
         for raw in csv.DictReader(handle):
             row: dict[str, Any] = {}
             for key, value in raw.items():
@@ -77,10 +83,11 @@ def _entries(payload: Any) -> list[dict[str, Any]]:
     return payload if isinstance(payload, list) else []
 
 
-def run(config: dict, *, cmd: Callable[[list[str]], str] = run_cmd) -> dict[str, Any]:
+def run(config: dict, *, cmd: Callable[[list[str]], str] = run_cmd, suffix: str = OBJECT_SUFFIX,
+        name: str = DATASET_NAME) -> dict[str, Any]:
     kn_id = config["openbkn"]["kn_id"]
     catalog_id = config["vega"]["catalog_id"]
-    plan = plan_object(kn_id)
+    plan = plan_object(kn_id, suffix)
 
     def call(path: str, method: str = "GET", body: Any = None) -> Any:
         args = ["openbkn", "--json", "call", path, "-X", method]
@@ -91,9 +98,9 @@ def run(config: dict, *, cmd: Callable[[list[str]], str] = run_cmd) -> dict[str,
 
     listed = _entries(parse_cli_json(cmd(["openbkn", "--json", "vega", "catalog", "resources", catalog_id,
                                           "--category", "dataset", "--limit", "-1"])))
-    existing = next((r for r in listed if r.get("name") == DATASET_NAME), None)
+    existing = next((r for r in listed if r.get("name") == name), None)
     if existing is None:
-        created = call(f"{VEGA}/resources", "POST", {"catalog_id": catalog_id, "name": DATASET_NAME, "category": "dataset",
+        created = call(f"{VEGA}/resources", "POST", {"catalog_id": catalog_id, "name": name, "category": "dataset",
                                                      "description": plan["comment"], "schema_definition": dataset_schema(plan)})
         resource_id = created["id"]
     else:
@@ -110,9 +117,10 @@ def run(config: dict, *, cmd: Callable[[list[str]], str] = run_cmd) -> dict[str,
     finally:
         Path(body_file).unlink(missing_ok=True)
 
-    rows = history_rows(plan)
+    rows = history_rows(plan, name)
+    key = plan["primary_keys"][0]
     for row in rows:
-        call(f"{VEGA}/resources/{resource_id}/data/{row['plan_id']}", "PUT", row)
+        call(f"{VEGA}/resources/{resource_id}/data/{row[key]}", "PUT", row)
     return {"resource_id": resource_id, "created": existing is None, "object_type_id": plan["id"], "history_rows": len(rows)}
 
 
@@ -121,7 +129,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", required=True, type=Path)
     args = parser.parse_args(argv)
     config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
-    print(json.dumps(run(config), ensure_ascii=False, indent=2))
+    reports = [run(config), run(config, suffix=CHANGE_SUFFIX, name=CHANGE_DATASET)]
+    print(json.dumps(reports, ensure_ascii=False, indent=2))
     return 0
 
 

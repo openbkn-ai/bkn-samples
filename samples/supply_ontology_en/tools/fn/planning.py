@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -43,6 +44,14 @@ def is_open_po(row: Mapping[str, Any]) -> bool:
             and _d(row.get("qty")) - _d(row.get("actqty")) > 0)
 
 
+def purchase_due_day(value: Any) -> str | None:
+    """Use the purchase order's calendar date for date and datetime projections."""
+    try:
+        return date.fromisoformat(str(value)[:10]).isoformat()
+    except ValueError:
+        return None
+
+
 def unshipped(row: Mapping[str, Any]) -> int:
     return int(_d(row.get("signing_quantity")) - _d(row.get("shipping_quantity")))
 
@@ -61,9 +70,11 @@ class Plan:
                 self.stock[str(row["material_code"])] += _d(row.get("available_inventory_qty"))
         self.in_transit: dict[str, Decimal] = defaultdict(Decimal)
         for row in rows.get("purchase_order", ()):
-            due = str(row.get("deliverdate") or "")
+            due = purchase_due_day(row.get("deliverdate"))
+            if due is None or not is_open_po(row):
+                continue
             on_time = need_by is not None and business_date <= due <= need_by
-            if is_open_po(row) and (on_time or (chase_overdue_po and due < business_date)):
+            if on_time or (chase_overdue_po and due < business_date):
                 self.in_transit[str(row["material_number"])] += _d(row.get("qty")) - _d(row.get("actqty"))
         self.backlog_orders = sorted((r for r in rows.get("sales_order", ()) if unshipped(r) > 0),
                                      key=lambda r: (str(r.get("promised_delivery_date")), str(r.get("sales_order_id"))))

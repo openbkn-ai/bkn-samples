@@ -1,0 +1,39 @@
+{
+  "sampleId": "manufacturing-industry-zh-cn",
+  "version": "0.1.14",
+  "packageDigest": "sha256:f56e572c8ea5d196e825db4fee14c779205417d4faa8232558ffef179471fb08",
+  "sourceCommit": "817ed260080b430b19351860cdd43a58020dac35",
+  "platformVersion": "0.3.0",
+  "architectureTested": "arm64",
+  "freshInstallation": true,
+  "dataImageRef": null,
+  "databaseRuntime": "shared-mariadb",
+  "checks": [
+    {
+      "name": "database",
+      "passed": true,
+      "details": "Shared MariaDB database and discovery stages succeeded."
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "details": "Knowledge installation and model checks passed. See acceptance.json for the checks performed."
+    },
+    {
+      "name": "capabilities",
+      "passed": true,
+      "details": "Capability installation and verification hooks completed. Checks: ownership, 40-object-types, 73-relations, 38-resource-bindings, 2-dataset-bindings, 40-live-object-queries, 4-mounted-rule-functions, 2-schedule-actions."
+    },
+    {
+      "name": "scenario",
+      "passed": true,
+      "details": "Workshop preview allowed a move of OP-2703-09-10 to MACH-MILL-01 and blocked an overlapping extension of MWO-042."
+    }
+  ],
+  "evidence": "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-manufacturing-industry-zh-cn-v0.1.14/acceptance.json",
+  "evidenceDigest": "sha256:9fa9f95d49615701f9fba76b8939fc651060c6d915fb1ad8bd246eeae97dab1c",
+  "limits": [
+    "Enterprise arm64 on 0.3.0-main. Offline installation and Workshop preview only. No live Community, Professional or amd64 certification.",
+    "No production approvals or execution writes. Local installer with the updated SDK."
+  ]
+}

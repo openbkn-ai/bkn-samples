@@ -16,6 +16,7 @@ from pathlib import Path
 
 import yaml
 
+from installer.remote_bundle import check_platform_version
 from tools.publication.build_candidate import build, require
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,10 +51,12 @@ def _version_key(value):
     return tuple(map(int, value.split('.')))
 
 
-def prepare(sample_dir, version, output):
+def prepare(sample_dir, version, output, *, product=None):
     document = yaml.safe_load((sample_dir / 'sample.yaml').read_text(encoding='utf-8'))
     meta, spec = document['metadata'], document['spec']
     sample_id = meta['name']
+    if product is not None and 'platformVersion' in spec:
+        check_platform_version(product, spec['platformVersion'])
     previous = sorted(sample_dir.glob('releases/*/sample.json'), key=lambda p: _version_key(p.parent.name))
     baseline = json.loads(previous[-1].read_text()) if previous else None
     if previous:
@@ -64,6 +67,8 @@ def prepare(sample_dir, version, output):
     with tarfile.open(candidate / 'package.tar.gz') as archive:
         descriptor = json.load(archive.extractfile('offline-release.json'))
 
+    target = product or product_version()
+    check_platform_version(target, descriptor['requires']['platformVersion'])
     old = baseline['spec'] if baseline else {}
     old_network = next(iter(old.get('contents', {}).get('knowledgeNetworks', [])), {})
     network_id = old_network.get('contentId', f'{sample_id}-network')
@@ -102,7 +107,7 @@ def prepare(sample_dir, version, output):
         },
     }
     (candidate / 'sample.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
-    return {'sample': sample_id, 'version': version, 'tag': tag, 'title': release_title(meta['displayName'], version),
+    return {'sample': sample_id, 'version': version, 'tag': tag, 'title': release_title(meta['displayName'], version, target),
             'package': str(candidate / 'package.tar.gz'),
             'manifest': str(candidate / 'sample.json'), 'status': 'candidate-not-verified'}
 
@@ -112,9 +117,10 @@ def main():
     parser.add_argument('sample_dir', type=Path)
     parser.add_argument('--version', required=True)
     parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--product-version', help='Target platform for compatibility checks and the release title (defaults to VERSION)')
     args = parser.parse_args()
     try:
-        print(json.dumps(prepare(args.sample_dir.resolve(), args.version, args.output.resolve()), ensure_ascii=False))
+        print(json.dumps(prepare(args.sample_dir.resolve(), args.version, args.output.resolve(), product=args.product_version), ensure_ascii=False))
     except (ValueError, OSError, KeyError) as error:
         parser.exit(1, f'Release preparation failed: {error}\n')
 

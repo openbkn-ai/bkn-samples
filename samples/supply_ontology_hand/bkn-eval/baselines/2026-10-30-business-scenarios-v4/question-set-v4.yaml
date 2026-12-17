@@ -10,8 +10,8 @@ questions:
   scenario: S01
   difficulty: 基础
   role: PMC
-  question: 我们现在在售（已上架）的成品型号有几个？分在几条产品线？
-  output_contract: 型号数、产品线数
+  question: 按产品编码去重，我们现在有多少个已上架的成品？分在几条产品线？
+  output_contract: 已上架的成品产品编码数、产品线数
 - id: Q-02
   scenario: S01
   difficulty: 基础
@@ -40,8 +40,8 @@ questions:
   scenario: S03
   difficulty: 基础
   role: PMC
-  question: 手上还挂着多少张没关闭的需求预测？合计多少套？
-  output_contract: 张数、套数
+  question: 未关闭的需求预测有多少条明细？按明细行计数，不按预测单号去重。预测数量字段的原值合计是多少（不换算单位）？
+  output_contract: 明细行数、预测数量原值合计
 - id: Q-07
   scenario: S08
   difficulty: 基础
@@ -82,7 +82,7 @@ questions:
   scenario: S08
   difficulty: 中等
   role: 采购
-  question: 杨强云负责的供应商里，有几家现在有逾期未到的采购行？
+  question: 杨强云一共负责多少家供应商？其中有几家现在有逾期未到的采购行？
   output_contract: 负责供应商总数、其中有逾期的家数
 - id: Q-14
   scenario: S04
@@ -94,7 +94,7 @@ questions:
   scenario: S04
   difficulty: 中等
   role: PMC
-  question: 两款 YN580 农业无人飞机（367-000130、367-000131）有多少种主料是通用的？
+  question: 两款 YN580 农业无人飞机（367-000130、367-000131），按各自 BOM 第 1 层及以下的全部层级统计，只算主料、排除替代料，每款按物料编码去重后，有多少种主料是两款通用的？
   output_contract: 通用物料种数（全层级主料，不含替代料）
 - id: Q-16
   scenario: S05
@@ -112,8 +112,8 @@ questions:
   scenario: S03
   difficulty: 中等
   role: PMC
-  question: 没关闭的预测里，哪个产品的预测量最大？是它现有成品库存的多少倍？
-  output_contract: 产品编码、预测量、成品库存、倍数（保留1位小数）
+  question: 未关闭的预测里，哪个产品的预测量最大？是该产品所有仓库可用库存合计的多少倍？
+  output_contract: 产品编码、预测量、全仓可用库存、倍数（保留1位小数）
 - id: Q-19
   scenario: S08
   difficulty: 中等
@@ -196,13 +196,13 @@ questions:
   scenario: S04
   difficulty: 复杂
   role: PMC
-  question: 贴片无源晶振 527-000017 用在哪些成品上？这些成品里，哪些的欠货光靠现货补不齐、必须生产，会被这颗料直接影响？各要生产多少套？
-  output_contract: 完整成品清单、需生产补欠货的产品及套数
+  question: 贴片无源晶振 527-000017 是哪些成品 BOM 的主料？这些成品的已签约欠货按产品汇总，哪些扣掉可用成品现货后仍需生产，各需生产多少套？再按产品编码升序共用全公司各仓的可用库存，先扣成品现货，再逐层净扣 BOM 子件库存，不计在途、不用替代料。需生产的成品中，哪些净扣后仍直接缺这颗晶振，各缺多少颗？
+  output_contract: 使用该晶振的完整成品编码清单、需生产的产品编码及套数、净扣后直接缺该晶振的产品编码及缺口颗数
 - id: Q-33
   scenario: S09
   difficulty: 复杂
   role: 采购
-  question: 382-000005 允许用替代料时最多还能做多少套？是哪颗料卡住的？这颗料有没有在途？
+  question: 382-000005 允许用替代料时最多还能做多少套？是哪颗料卡住的？这颗料在全公司各仓的可用库存合计是多少？有没有在途？
   output_contract: 可做套数、卡脖子物料、其库存、是否有在途
 - id: Q-34
   scenario: S10
@@ -244,8 +244,8 @@ questions:
   scenario: S08
   difficulty: 中等
   role: 采购
-  question: 今天按交期应该到货的采购有哪些？是哪家供应商、什么料、还差多少没到？
-  output_contract: 完整采购行清单
+  question: 哪些在途采购订单行的交货日期正好是今天（业务日期当天）？请按采购订单行号逐行列出采购单号、行号、供应商、物料编码和未到数量；同一采购单上同一种物料的多条明细分别列出。
+  output_contract: 完整采购行清单（采购单号、行号、供应商、物料编码和未到量）
 - id: Q-41
   scenario: S08
   difficulty: 中等
@@ -274,7 +274,7 @@ questions:
   scenario: S03
   difficulty: 中等
   role: PMC
-  question: 有未关闭预测的产品里，哪些现在一套成品库存都没有？
+  question: 有未关闭预测的产品里，哪些产品在所有仓库的可用库存合计为零（含没有库存记录的产品）？
   output_contract: 完整产品编码清单
 - id: Q-46
   scenario: S09
@@ -304,5 +304,5 @@ questions:
   scenario: S08
   difficulty: 复杂
   role: 采购
-  question: YN580 367-000130 欠单的缺料里，哪些有没到的采购可以催？把这些采购全催回来，够不够补上缺口？
-  output_contract: 可催物料清单（缺量、在途量、是否够）、全部催回后仍缺的物料
+  question: YN580 367-000130 的已签约欠单，按现有库存确定的底层缺料中，哪些有未到采购可以催？请给出各物料的缺量、未到量和合计采购行数。再分别核算两种情景：① 只催回上述底层缺料的未到采购；② 催回这批欠单 BOM 涉及的全部未到采购（含上层组件及逾期行）。两种情景各能否补齐欠单？分别还缺哪些底层物料？
+  output_contract: 可催底层缺料清单、每种缺量与未到量、未到采购行数；两种催回范围分别给出欠单是否齐套和完整剩余料号

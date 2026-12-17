@@ -6,6 +6,8 @@ OpenBKN 官方样例集合，提供知识网络模型、数据、对象关系和
 
 每个样例都是独立交付包，拥有自己的数据库、知识网络和发布版本。函数、指标和 Skill 按样例实际声明提供。
 
+OpenBKN 0.2.2 的同一份样例包支持各版本安装：社区版保留数据与知识网络；专业版增加样例声明的指标、函数、行动和 Skill；企业版再安装随包提供的 Workshop 应用。不支持的组件及其校验会跳过。新候选包与发版验收要求见[版本兼容清单](docs/sample-editions-0.2.2.md)；旧发布包须在新包通过验收后替换。
+
 ## 开始体验
 
 准备已启用标准样例安装服务的 OpenBKN 0.2.x 环境，并使用具备样例安装权限的账号。制造业、金融 FIBO 及零售 GS1 样例要求 **OpenBKN 0.2.1 及以上**，当前清单兼容范围为 `>=0.2.1 <0.3.0`。
@@ -24,7 +26,7 @@ OpenBKN 0.2.1 提供 **12 个标准样例**：供应链、世界杯、制造业�
 
 | 样例 | 语言 | 场景 | 可用版本 |
 | --- | --- | --- | --- |
-| [Order Basics](samples/order-basics/) | 中文 | A small starting point for orders, products and object relationships | 原始 020： 0.1.2；0.2.1 不提供 |
+| [Order Basics](samples/order-basics/) | 中文 | 已退役，仅保留历史制品识别和清理支持 | 原始 020：0.1.2；0.2.1、0.2.2 均不提供 |
 | [Supply Chain](samples/supply_ontology_hand/) | 中文 | PMC 生产计划与采购：欠货、可做与可承诺数量、缺料与跟进 | 原始 020： [0.1.16](https://github.com/openbkn-ai/bkn-samples/releases/tag/sample-supply-chain-v0.1.16)；0.2.1： [0.1.18](https://github.com/openbkn-ai/bkn-samples/releases/tag/sample-supply-chain-v0.1.18) |
 | [Supply Chain](samples/supply_ontology_en/) | 英文 | 英文版 PMC 与采购场景 | 原始 020： [0.1.1](https://github.com/openbkn-ai/bkn-samples/releases/tag/sample-supply-chain-en-v0.1.1)；0.2.1： [0.1.13](https://github.com/openbkn-ai/bkn-samples/releases/tag/sample-supply-chain-en-v0.1.13) |
 | [World Cup](samples/world-cup/) | 中文模型、英文数据 | 赛事、球队、球员和比赛事件 | 原始 020： 0.1.2；0.2.1： [0.1.8](https://github.com/openbkn-ai/bkn-samples/releases/tag/sample-world-cup-v0.1.8) |

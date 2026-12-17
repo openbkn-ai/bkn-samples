@@ -1,7 +1,7 @@
 ---
 name: supply-en-pmc-supply-planning
 description: >
-  Use for PMC production-planning questions on knowledge network supply_ontology_en:
+  Use for PMC production-planning questions on the currently bound knowledge network:
   sales backlog and overdue orders, finished-goods stock, forecasts, BOM structure and
   where-used, how many units can be built or promised, whether new orders or work orders
   are covered, which materials block them, and kit schedule plans (which demand is
@@ -28,6 +28,8 @@ Unless the user says otherwise, answer with these rules and name the rule you us
 - Open forecast = close status is not Closed. One forecast can cover several products, all delivered on the same day: the delivery date is `startdate` (Forecast Delivery Date) and `enddate` closes the demand window. An open forecast whose delivery date is before the business date is late. How much forecast current stock can support is the available to promise, not finished-goods stock alone.
 
 ## When to call a calculation function
+
+Use the currently bound knowledge network ID for queries. If a function declares `kn_id`, pass that same ID as `arguments.kn_id`.
 
 The calculation functions are mounted on the network: call them directly with Context Loader `execute_tool`, copying `toolbox_id` (owner_id) and `tool_id` (capability_id) from discovery as they are. Substitutes (default false), warehouse scope (default all), need-by date and overdue purchases (default false) are business assumptions; when the user does not say, pass the default explicitly and state in the answer what the result assumes. Check `body.exit_code` and `result`: HTTP 200 alone does not mean the calculation succeeded.
 

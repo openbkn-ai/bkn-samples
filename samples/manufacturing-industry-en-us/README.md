@@ -5,7 +5,7 @@ A fictional precision machining company: two plants, Shenzhen and Suzhou, machin
 ## Install and try
 
 1. Sign in to OpenBKN and open **Quick start** on the home page.
-2. Refresh the official catalog, choose **Manufacturing Operations** and click **Install**; it needs **OpenBKN >=0.2.1 <0.3.0**.
+2. Refresh the official catalog, choose **Manufacturing Operations** and click **Install**; it needs **OpenBKN >=0.3.0 <0.4.0**.
 3. Wait for installation and verification to finish, then open the knowledge network.
 4. Try the experience cards in smart Q&A, data query and graph exploration, or connect an external agent over MCP to query objects and use the Skills.
 
@@ -21,7 +21,7 @@ Every question can be answered with Cypher; the sample uses no metrics. From 0.1
 - **Machine scheduling**: operations carry a planned machine, start and end day, standard duration and predecessor; maintenance work orders carry planned start and end days (the planned date stays the due day); the March roster is filled in. Operations and maintenance work orders are stored in datasets of the sample catalog so the schedule can be changed.
 - **Rule functions** (toolbox "Manufacturing_Schedule_Rules", mounted on the network; Q&A and Skills call them with execute_tool): Work order kit (material by the network formula, competing work orders in start order, BOM frozen; hard), Machine capability (hard), Operator qualification and shift (none is hard, too few for parallel operations is soft), Changeover (soft). Each answers per operation with pass, severity, text and related operations, and returns a paged detail table on request; they are the rule tools of the Workshop schedule Gantt.
 - **Actions** "Adjust operation schedule" and "Adjust maintenance work order": modify the planned fields of the selected object; their functions are in the "Manufacturing_Schedule_Adjustments" toolbox.
-- **Workshop app** "Machine Scheduling" (`workshop/apps/machine-scheduling.app.yaml`): opens from the Workshop app list after installation; schedule March operations and maintenance work orders by machine with the four rule functions marked, drag to replan and apply; removed on uninstallation.
+- **Workshop app** "Machine Scheduling" (`workshop/apps/machine-scheduling.app.yaml`) shares the same machines and scenario across two Resource Scheduling Gantt views. Check the four rules before moving an operation. Reschedule maintenance on its own machine. Adding a change simulates it. Adopting the scenario invokes the write actions.
 - **Skills**: organised by user as "Orders and materials" (order fulfilment manager, purchasing and materials manager) and "Production and quality" (production lead, quality manager), stating the business rules, Cypher patterns and how to answer.
 
 ## Experience cards

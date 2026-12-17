@@ -264,9 +264,13 @@ def _functions(cli: Callable[..., Any], kn_id: str, bid: str, operations: tuple[
 
 
 # --- toolboxes, functions, actions ----------------------------------------------------------------------
-def run(cli: Callable[..., Any], kn_id: str, *, apply: bool, catalog_id: str) -> dict[str, Any]:
+def run(cli: Callable[..., Any], kn_id: str, *, apply: bool, catalog_id: str, professional: bool = True) -> dict[str, Any]:
+    """``professional=False`` (the Community edition) binds the datasets only: from 0.2.2 toolboxes, functions,
+    mounts and actions are part of the Professional edition."""
     zh = is_zh()
     bound = datasets(cli, kn_id, catalog_id, apply)
+    if not professional:
+        return {"datasets": bound, "toolbox_ids": {}, "tool_ids": {}, "action_ids": [], "mounted_tool_ids": [], "source_sha256": {}}
     tool_ids: dict[str, str] = {}
     hashes: dict[str, str] = {}
     box_ids = {}

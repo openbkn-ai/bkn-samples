@@ -1,0 +1,69 @@
+{
+  "id": "01a1e822-e2ed-7e99-9f52-b48ea3bc1a22",
+  "version": 1,
+  "code": "inv_reserved_qty_total",
+  "name": "预留库存数量",
+  "description": "预留库存数量之和",
+  "owner_object_type_id": "supply_ontology_hand_inventory",
+  "metric_type": "atomic",
+  "result_semantics": {
+    "statistical_grain": {
+      "group_by_dimensions": []
+    },
+    "value": {
+      "physical_type": "decimal",
+      "semantic_type": "measure",
+      "precision": 18,
+      "scale": 2,
+      "rounding_mode": "half_up"
+    },
+    "no_data_policy": "zero",
+    "partial_data_policy": "reject"
+  },
+  "specification": {
+    "kind": "atomic",
+    "measure": {
+      "expression": {
+        "node_type": "property",
+        "property_ref": {
+          "object_type_id": "supply_ontology_hand_inventory",
+          "property_name": "reserved_inventory_qty"
+        }
+      },
+      "aggregation": "sum"
+    }
+  },
+  "query_capabilities": {
+    "analysis_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_inventory",
+        "property_name": "warehouse"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_inventory",
+        "property_name": "material_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_inventory",
+        "property_name": "stock_type"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_inventory",
+        "property_name": "stock_status"
+      }
+    ],
+    "time_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_inventory",
+        "property_name": "inbound_date"
+      }
+    ]
+  },
+  "lifecycle": {
+    "ontology_version": "current",
+    "expression_language_version": "1.0",
+    "function_registry_version": "1.0",
+    "aggregation_registry_version": "1.0",
+    "unit_registry_version": "1.0"
+  }
+}

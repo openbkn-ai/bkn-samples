@@ -6,7 +6,7 @@
     "手工版",
     "生态伙伴"
   ],
-  "comment": "面向生态伙伴与客户的供应链本体体验网络，覆盖销售订单、需求预测、产品BOM、物料需求计划、采购申请、采购订单、库存和生产工单。业务日期为 2026-08-25，“现在、今天、当前”都指这一天；数据快照日期为 2026-08-13。组织与仓库名称已按体验场景统一配置，便于直接联查。",
+  "comment": "面向生态伙伴与客户的供应链本体体验网络，覆盖销售订单、需求预测、产品BOM、物料需求计划、采购申请、采购订单、库存和生产工单。业务日期为 2027-02-25，“现在、今天、当前”都指这一天。组织与仓库名称已按体验场景统一配置，便于直接联查。",
   "icon": "icon-dip-graph",
   "color": "#52C41A",
   "detail": "---\ntype: network\nid: supply_ontology_hand\nname: 供应链本体知识网络-手工版\ntags: ['体验版', '手工版', '生态伙伴']\nbranch: main\n---\n\n# 供应链本体知识网络-手工版\n\n面向生态伙伴与客户的供应链本体体验网络。覆盖从需求预测到采购执行、库存齐套与生产安排的完整业务链路：产品需求预测 → 产品BOM → 物料需求计划 → 采购申请 → 采购订单 → 库存齐套 → 工厂生产计划；并支持销售订单与产品的关联分析。组织与仓库名称已按体验场景统一配置，便于直接联查与演示。\n\n## 可体验的业务能力\n\n- 看清产品需求与预测\n- 沿 BOM 展开物料结构\n- 跟踪 MRP、采购申请与采购订单\n- 核查库存齐套与生产计划\n- 从销售订单追溯到产品\n",
@@ -121,7 +121,7 @@
           "name": "alt_method",
           "display_name": "替代方式",
           "type": "string",
-          "comment": "直接替代或者需要改造改制后替代",
+          "comment": "替代组的替代方式，按组填写：同一替代组的主料行和替代料行都填“替代”，不属于替代组的行为空。不能据此判断某一行是否为替代料：替代件 alt_part 为“√”且优先级 alt_priority 大于 0 的是替代料；alt_priority 为 0 且 alt_part 为空的是主料。",
           "mapped_field": {
             "name": "alt_method",
             "type": "string",
@@ -2269,7 +2269,7 @@
           "name": "billno",
           "display_name": "采购订单单号",
           "type": "string",
-          "comment": "采购订单单号",
+          "comment": "采购订单单据编号。同一单号包含多条采购行，同一物料也可能出现多行。",
           "mapped_field": {
             "name": "billno",
             "type": "string",
@@ -2775,7 +2775,7 @@
           "name": "deliverdate",
           "display_name": "预计交货日期",
           "type": "date",
-          "comment": "交货日期。早于业务日期且未到齐即为逾期在途。",
+          "comment": "交货日期。早于业务日期且未到齐即为逾期在途。“今天应到”是交货日期等于业务日期。",
           "mapped_field": {
             "name": "deliverdate",
             "type": "date",
@@ -2877,7 +2877,7 @@
           "name": "actqty",
           "display_name": "实际入库数量",
           "type": "decimal",
-          "comment": "实际入库数量（入库数量 − 退库数量）；qty − actqty 为未到数量。",
+          "comment": "该采购行的实收量（入库数量减退库数量）。与同一行的采购量相减得到该行未到量。",
           "mapped_field": {
             "name": "actqty",
             "type": "decimal",
@@ -2885,10 +2885,32 @@
           }
         },
         {
+          "name": "open_qty",
+          "display_name": "未到数量",
+          "type": "decimal",
+          "comment": "该行采购量减实收量。统计在途未到数量时筛选是否在途为 1。",
+          "mapped_field": {
+            "name": "open_qty",
+            "type": "decimal",
+            "display_name": "open_qty"
+          }
+        },
+        {
+          "name": "is_in_transit",
+          "display_name": "是否在途",
+          "type": "integer",
+          "comment": "1 表示有效未到采购行，行关闭状态和行终止状态均为正常且未到数量大于零；其他情况为 0。查应到未到或逾期在途时按 1 筛选，再按交货日期限定时间范围。",
+          "mapped_field": {
+            "name": "is_in_transit",
+            "type": "integer",
+            "display_name": "is_in_transit"
+          }
+        },
+        {
           "name": "entry_id",
-          "display_name": "entry_id",
+          "display_name": "采购订单行号",
           "type": "string",
-          "comment": "",
+          "comment": "采购订单明细行的唯一标识。逐行列示采购明细时以此区分同单同料的不同记录。",
           "mapped_field": {
             "name": "entry_id",
             "type": "string",
@@ -3054,7 +3076,7 @@
       "tags": [
         "已审核"
       ],
-      "comment": "发给供应商的正式采购订单，一行一个物料。在途 = 关闭状态和终止状态都是“正常”，且 qty − actqty > 0。交期不早于业务日期的在途按交期计入供给；交期早于业务日期的是逾期在途，交期已失信，要催货但不算确定能到。 “接下来 N 天”应到货指交期在业务日期次日至第 N 天（含）之间，不含今天。",
+      "comment": "发给供应商的正式采购订单明细，每条记录对应一条采购行，行号 entry_id 唯一。同一采购订单单号和物料编码可对应多条独立采购行，其采购量、实收量和到货状态分别归属各自行号。应到未到明细以行号区分；有效在途用 is_in_transit = 1 筛选，未到量取 open_qty。交期不早于业务日期的在途按交期计入供给；交期早于业务日期的是逾期在途，交期已失信，要催货但不算确定能到。 “接下来 N 天”应到货指交期在业务日期次日至第 N 天（含）之间，不含今天。",
       "icon": "icon-dip-suanziguanli",
       "color": "#52C41A",
       "branch": "main"
@@ -4796,6 +4818,232 @@
       "icon": "icon-dip-suanziguanli",
       "color": "#52C41A",
       "branch": "main"
+    },
+    {
+      "id": "supply_ontology_hand_datechange",
+      "name": "交期变更单",
+      "data_properties": [
+        {
+          "name": "change_id",
+          "display_name": "变更单号",
+          "type": "string",
+          "comment": "业务协同平台的单号，如 GQ20261120003。",
+          "mapped_field": {
+            "name": "change_id",
+            "type": "string",
+            "display_name": "变更单号"
+          }
+        },
+        {
+          "name": "change_type",
+          "display_name": "变更类型",
+          "type": "string",
+          "comment": "采购改期申请 或 订单交期变更。",
+          "mapped_field": {
+            "name": "change_type",
+            "type": "string",
+            "display_name": "变更类型"
+          }
+        },
+        {
+          "name": "target_type",
+          "display_name": "变更对象类型",
+          "type": "string",
+          "comment": "采购订单 或 销售订单。",
+          "mapped_field": {
+            "name": "target_type",
+            "type": "string",
+            "display_name": "变更对象类型"
+          }
+        },
+        {
+          "name": "material_number",
+          "display_name": "物料编码",
+          "type": "string",
+          "comment": "采购改期时为采购订单行的物料编码，与单号一起定位采购订单行（同一采购单同一物料的多行一起改）；否则为空。",
+          "mapped_field": {
+            "name": "material_number",
+            "type": "string",
+            "display_name": "物料编码"
+          }
+        },
+        {
+          "name": "sales_order_id",
+          "display_name": "销售订单号",
+          "type": "string",
+          "comment": "订单交期变更时为销售订单号，否则为空。",
+          "mapped_field": {
+            "name": "sales_order_id",
+            "type": "string",
+            "display_name": "销售订单号"
+          }
+        },
+        {
+          "name": "bill_no",
+          "display_name": "单号",
+          "type": "string",
+          "comment": "采购订单号或销售订单号。",
+          "mapped_field": {
+            "name": "bill_no",
+            "type": "string",
+            "display_name": "单号"
+          }
+        },
+        {
+          "name": "partner_name",
+          "display_name": "单位",
+          "type": "string",
+          "comment": "供应商或客户名称。",
+          "mapped_field": {
+            "name": "partner_name",
+            "type": "string",
+            "display_name": "单位"
+          }
+        },
+        {
+          "name": "item_name",
+          "display_name": "物料或产品",
+          "type": "string",
+          "comment": "",
+          "mapped_field": {
+            "name": "item_name",
+            "type": "string",
+            "display_name": "物料或产品"
+          }
+        },
+        {
+          "name": "field_name",
+          "display_name": "变更字段",
+          "type": "string",
+          "comment": "交货日期 或 承诺交期。",
+          "mapped_field": {
+            "name": "field_name",
+            "type": "string",
+            "display_name": "变更字段"
+          }
+        },
+        {
+          "name": "old_date",
+          "display_name": "原日期",
+          "type": "date",
+          "comment": "",
+          "mapped_field": {
+            "name": "old_date",
+            "type": "date",
+            "display_name": "原日期"
+          }
+        },
+        {
+          "name": "requested_date",
+          "display_name": "申请日期",
+          "type": "date",
+          "comment": "",
+          "mapped_field": {
+            "name": "requested_date",
+            "type": "date",
+            "display_name": "申请日期"
+          }
+        },
+        {
+          "name": "approved_date",
+          "display_name": "批准日期",
+          "type": "date",
+          "comment": "通过或调整后通过时的生效日期；驳回时为空。",
+          "mapped_field": {
+            "name": "approved_date",
+            "type": "date",
+            "display_name": "批准日期"
+          }
+        },
+        {
+          "name": "status",
+          "display_name": "处理结果",
+          "type": "string",
+          "comment": "已通过、调整后通过、已驳回。",
+          "mapped_field": {
+            "name": "status",
+            "type": "string",
+            "display_name": "处理结果"
+          }
+        },
+        {
+          "name": "effective",
+          "display_name": "是否生效",
+          "type": "string",
+          "comment": "是：批准日期已生效，计算交期时应以它替代原日期；否：未生效。",
+          "mapped_field": {
+            "name": "effective",
+            "type": "string",
+            "display_name": "是否生效"
+          }
+        },
+        {
+          "name": "reason",
+          "display_name": "变更原因",
+          "type": "text",
+          "comment": "",
+          "mapped_field": {
+            "name": "reason",
+            "type": "text",
+            "display_name": "变更原因"
+          }
+        },
+        {
+          "name": "applicant",
+          "display_name": "申请人",
+          "type": "string",
+          "comment": "",
+          "mapped_field": {
+            "name": "applicant",
+            "type": "string",
+            "display_name": "申请人"
+          }
+        },
+        {
+          "name": "approver",
+          "display_name": "处理人",
+          "type": "string",
+          "comment": "",
+          "mapped_field": {
+            "name": "approver",
+            "type": "string",
+            "display_name": "处理人"
+          }
+        },
+        {
+          "name": "submitted_at",
+          "display_name": "提交时间",
+          "type": "datetime",
+          "comment": "",
+          "mapped_field": {
+            "name": "submitted_at",
+            "type": "datetime",
+            "display_name": "提交时间"
+          }
+        },
+        {
+          "name": "approved_at",
+          "display_name": "处理时间",
+          "type": "datetime",
+          "comment": "",
+          "mapped_field": {
+            "name": "approved_at",
+            "type": "datetime",
+            "display_name": "处理时间"
+          }
+        }
+      ],
+      "logic_properties": [],
+      "primary_keys": [
+        "change_id"
+      ],
+      "display_key": "change_id",
+      "incremental_key": "",
+      "tags": [],
+      "comment": "采购改期申请、订单交期变更处理完后的结果，由“申请采购改期”“变更订单承诺交期”两个行动写入（样例里提交即批准），不修改采购订单与销售订单原始数据。是否生效为“是”时，批准日期就是新的交货日期（关联的采购订单行：同一采购单号、同一物料编码的行）或新的承诺交期（关联的销售订单），计算交期、齐套与倒计时应以它替代原日期；同一对象有多张生效的变更单时以处理时间最晚的为准。",
+      "icon": "icon-dip-suanziguanli",
+      "color": "#FA8C16",
+      "branch": "main"
     }
   ],
   "relation_types": [
@@ -5337,6 +5585,64 @@
       ],
       "tags": [],
       "comment": "计划排到的产线。",
+      "icon": "",
+      "color": "",
+      "branch": "main"
+    },
+    {
+      "id": "supply_ontology_hand_dc2po",
+      "name": "交期变更单关联采购订单行",
+      "source_object_type_id": "supply_ontology_hand_datechange",
+      "target_object_type_id": "supply_ontology_hand_po",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "bill_no",
+            "display_name": "单号"
+          },
+          "target_property": {
+            "name": "billno",
+            "display_name": "采购订单单号"
+          }
+        },
+        {
+          "source_property": {
+            "name": "material_number",
+            "display_name": "物料编码"
+          },
+          "target_property": {
+            "name": "material_number",
+            "display_name": "物料编码"
+          }
+        }
+      ],
+      "tags": [],
+      "comment": "采购改期申请对应的采购订单行：同一采购单号、同一物料编码。",
+      "icon": "",
+      "color": "",
+      "branch": "main"
+    },
+    {
+      "id": "supply_ontology_hand_dc2so",
+      "name": "交期变更单关联销售订单",
+      "source_object_type_id": "supply_ontology_hand_datechange",
+      "target_object_type_id": "supply_ontology_hand_salesorder",
+      "type": "direct",
+      "mapping_rules": [
+        {
+          "source_property": {
+            "name": "sales_order_id",
+            "display_name": "销售订单号"
+          },
+          "target_property": {
+            "name": "sales_order_id",
+            "display_name": "销售订单号"
+          }
+        }
+      ],
+      "tags": [],
+      "comment": "订单交期变更对应的销售订单。",
       "icon": "",
       "color": "",
       "branch": "main"

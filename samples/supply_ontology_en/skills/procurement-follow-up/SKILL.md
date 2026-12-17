@@ -1,7 +1,7 @@
 ---
 name: supply-en-procurement-follow-up
 description: >
-  Use for purchasing-manager questions on knowledge network supply_ontology_en: open and
+  Use for purchasing-manager questions on the currently bound knowledge network: open and
   overdue purchase order lines, deliveries due today or in a period, which suppliers and
   buyers to chase, which shortage materials have open orders and which need a new order,
   purchase lead times and earliest arrival, and tracing a purchase line back to its
@@ -25,6 +25,8 @@ Unless the user says otherwise, answer with these rules and name the rule you us
 - Shortages are the bottom-level gaps after netting the BOM level by level: finished goods first, then component stock at each level, expanding only the net shortage. A material with open purchases at least as large as its shortage can be expedited; with too little or nothing on order it needs a new order.
 
 ## When to call a calculation function
+
+Use the currently bound knowledge network ID for queries. If a function declares `kn_id`, pass that same ID as `arguments.kn_id`.
 
 The calculation functions are mounted on the network: call them directly with Context Loader `execute_tool`, copying `toolbox_id` (owner_id) and `tool_id` (capability_id) from discovery as they are. Substitutes (default false), warehouse scope (default all), need-by date and overdue purchases (default false) are business assumptions; when the user does not say, pass the default explicitly and state in the answer what the result assumes. Check `body.exit_code` and `result`: HTTP 200 alone does not mean the calculation succeeded.
 

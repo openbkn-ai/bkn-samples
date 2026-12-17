@@ -131,13 +131,21 @@ def run_platform_hook(root: Path, stage: str, payload: dict, run, env: dict | No
                 except json.JSONDecodeError:
                     result = None
                 if isinstance(result, dict) and (completed.returncode == 0 or result.get("ok") is False or result.get("code")):
+                    # Older sample hooks report only the failed script name. Keep
+                    # the subprocess cause in the installation record as well.
+                    if completed.returncode and completed.stderr:
+                        detail = diagnostics.command_failure(completed)
+                        message = result.get("message") or "platform hook failed"
+                        if detail and detail not in message:
+                            result["message"] = f"{message}: {detail}"
                     if isinstance(result.get("message"), str):
                         result["message"] = diagnostics.redact(result["message"])
                     outcome["ok"] = completed.returncode == 0 and result.get("ok") is True
                     if not outcome["ok"]:
                         outcome["reason"] = result.get("message") or "platform hook failed"
                     return result
-            return {"ok": False, "message": "platform hook failed"}
+            detail = diagnostics.command_failure(completed) if completed.returncode else ""
+            return {"ok": False, "message": "platform hook failed" + (f": {detail}" if detail else "")}
 
 
 def _record_database_image(state_dir, sample, version, deployed):
@@ -155,6 +163,30 @@ def _record_database_image(state_dir, sample, version, deployed):
     write_json(state_dir / f"{sample}.json", current)
 
 
+# Object metrics are part of the Professional edition and above; below it this route answers 404.
+OBJECT_METRICS_CAPABILITIES = "/api/bkn-backend/v1/object-metrics/capabilities"
+
+
+def platform_edition(authorization: str | None) -> str | None:
+    """Detect data-only, professional and Workshop capabilities independently.
+
+    Only a missing route is a negative response. Never turn authorization or
+    connectivity errors into a successful installation of a reduced edition.
+    """
+    if not authorization:
+        return None
+    from installer.uninstall import platform_client
+    try:
+        api = platform_client(authorization)
+        if api("GET", OBJECT_METRICS_CAPABILITIES) is None:
+            return "community"
+        return "enterprise" if apps_module.available(api) else "professional"
+    except Exception as error:  # an unreachable or failing probe must not change what the install does
+        diagnostics.emit("progress", stage="capabilities", step="edition",
+                         reason=f"the edition could not be told ({type(error).__name__}); installing as declared")
+        return None
+
+
 def workshop_app_step(root: Path, sample: str, knowledge_network: dict, authorization: str | None):
     """The install step for the Workshop apps the sample brings, or None when it brings none."""
     sample_dir, _document = _sample(root, sample)
@@ -165,7 +197,6 @@ def workshop_app_step(root: Path, sample: str, knowledge_network: dict, authoriz
     def step(recorded, remember, resources):
         from installer.uninstall import platform_client
         try:
-            specs = apps_module.specs(sample_dir, network["id"])
             if not authorization:
                 raise apps_module.AppError("workshop_unavailable", "Creating the sample's Workshop apps needs the caller's sign-in.")
             api = platform_client(authorization)
@@ -174,8 +205,10 @@ def workshop_app_step(root: Path, sample: str, knowledge_network: dict, authoriz
                                  reason="the platform has no Workshop; the sample is installed without its apps")
                 remember([])
                 return
+            specs = apps_module.specs(sample_dir, network["id"])
             toolboxes = ((resources.get("ownedExecution") or {}).get("toolboxes") or []) if isinstance(resources, dict) else []
-            apps_module.install(api, specs, network, recorded, remember, toolboxes)
+            apps_module.install(api, specs, network, recorded, remember, toolboxes, apps_module.packages(sample_dir),
+                                apps_module.metric_codes(sample_dir))
         except apps_module.AppError as error:
             raise ControlError(error.code, error.message) from None
         except ApiError as error:
@@ -210,6 +243,7 @@ def install_sample(*, sample: str, actor_role: str, state_dir: Path, root: Path,
             raise DeployError("runtime_upgrade_required", "The product sample database is not configured; upgrade the sample service Chart.")
         database = shared_database.prepare(root, sample, version, state_dir, run)
         expected_tables, knowledge_network, components = sample_contract(root, sample)
+        edition = platform_edition(authorization)
         record = create_installation(
             sample=sample,
             version=version,
@@ -221,7 +255,9 @@ def install_sample(*, sample: str, actor_role: str, state_dir: Path, root: Path,
             expected_tables=expected_tables,
             knowledge_network=knowledge_network,
             components=components,
-            workshop_apps=workshop_app_step(root, sample, knowledge_network, authorization),
+            workshop_apps=(workshop_app_step(root, sample, knowledge_network, authorization)
+                           if edition not in ("community", "professional") else None),
+            edition=edition,
         )
         record_experience_set(root, sample, state_dir)
     except DeployError as exc:
@@ -251,6 +287,7 @@ def retry_sample(*, sample: str, installation_id: str, actor_role: str, state_di
             raise DeployError("runtime_upgrade_required", "The product sample database is not configured; upgrade the sample service Chart.")
         database = shared_database.prepare(root, sample, version, state_dir, run)
         expected_tables, knowledge_network, components = sample_contract(root, sample)
+        edition = platform_edition(authorization)
         record = retry_installation(
             sample=sample,
             version=version,
@@ -263,7 +300,9 @@ def retry_sample(*, sample: str, installation_id: str, actor_role: str, state_di
             knowledge_network=knowledge_network,
             components=components,
             accepted=accepted,
-            workshop_apps=workshop_app_step(root, sample, knowledge_network, authorization),
+            workshop_apps=(workshop_app_step(root, sample, knowledge_network, authorization)
+                           if edition not in ("community", "professional") else None),
+            edition=edition,
         )
         record_experience_set(root, sample, state_dir)
     except (DeployError, ControlError) as exc:

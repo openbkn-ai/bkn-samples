@@ -6,11 +6,11 @@ prd: docs/PRD.zh-CN.md
 generation_method: independent raw CSV Decimal oracle (oracle.py)
 answers:
 - id: Q-01
-  question: 我们现在在售（已上架）的成品型号有几个？分在几条产品线？
+  question: 按产品编码去重，我们现在有多少个已上架的成品？分在几条产品线？
   expected:
-    on_sale_models: 28
+    on_sale_product_count: 28
     product_lines: 7
-  answer: '{"on_sale_models": 28, "product_lines": 7}'
+  answer: '{"on_sale_product_count": 28, "product_lines": 7}'
 - id: Q-02
   question: 外购件 606-000989 的标准采购提前期是几天？
   expected:
@@ -39,7 +39,7 @@ answers:
     unshipped_qty: 470
   answer: '{"orders": 192, "unshipped_qty": 470}'
 - id: Q-06
-  question: 手上还挂着多少张没关闭的需求预测？合计多少套？
+  question: 未关闭的需求预测有多少条明细？按明细行计数，不按预测单号去重。预测数量字段的原值合计是多少（不换算单位）？
   expected:
     count: 90
     qty: 56340
@@ -88,7 +88,7 @@ answers:
     open_qty: 1924000
   answer: '{"supplier": "俅门信和达电子有限公司", "lines": 24, "open_qty": 1924000}'
 - id: Q-13
-  question: 杨强云负责的供应商里，有几家现在有逾期未到的采购行？
+  question: 杨强云一共负责多少家供应商？其中有几家现在有逾期未到的采购行？
   expected:
     suppliers: 51
     with_overdue: 8
@@ -104,7 +104,7 @@ answers:
     - 367-000131
   answer: '{"product_codes": ["367-000061", "367-000097", "367-000102", "367-000130", "367-000131"]}'
 - id: Q-15
-  question: 两款 YN580 农业无人飞机（367-000130、367-000131）有多少种主料是通用的？
+  question: 两款 YN580 农业无人飞机（367-000130、367-000131），按各自 BOM 第 1 层及以下的全部层级统计，只算主料、排除替代料，每款按物料编码去重后，有多少种主料是两款通用的？
   expected:
     shared_count: 1017
   answer: '{"shared_count": 1017}'
@@ -127,7 +127,7 @@ answers:
     remaining_qty: 505
   answer: '{"work_orders": 8, "remaining_qty": 505}'
 - id: Q-18
-  question: 没关闭的预测里，哪个产品的预测量最大？是它现有成品库存的多少倍？
+  question: 未关闭的预测里，哪个产品的预测量最大？是该产品所有仓库可用库存合计的多少倍？
   expected:
     product_code: U00-000080
     forecast_qty: 20000
@@ -265,7 +265,7 @@ answers:
       shortages: {}
   answer: '{"P61_000351": {"covered": false, "shortages": {"606-000069": 53, "606-000071": 42, "994-000645": 32}}, "U00_000151": {"covered": true, "shortages": {}}}'
 - id: Q-32
-  question: 贴片无源晶振 527-000017 用在哪些成品上？这些成品里，哪些的欠货光靠现货补不齐、必须生产，会被这颗料直接影响？各要生产多少套？
+  question: 贴片无源晶振 527-000017 是哪些成品 BOM 的主料？这些成品的已签约欠货按产品汇总，哪些扣掉可用成品现货后仍需生产，各需生产多少套？再按产品编码升序共用全公司各仓的可用库存，先扣成品现货，再逐层净扣 BOM 子件库存，不计在途、不用替代料。需生产的成品中，哪些净扣后仍直接缺这颗晶振，各缺多少颗？
   expected:
     product_codes:
     - 367-000061
@@ -285,10 +285,13 @@ answers:
       367-000130: 21
       367-000131: 15
       590-000100: 18
+    crystal_shortages:
+      367-000102: 6
+      367-000130: 8
   answer: '{"product_codes": ["367-000061", "367-000097", "367-000102", "367-000130", "367-000131", "590-000064", "590-000072", "590-000073", "590-000074", "590-000075", "590-000100"], "must_build": {"367-000097":
-    4, "367-000102": 9, "367-000130": 21, "367-000131": 15, "590-000100": 18}}'
+    4, "367-000102": 9, "367-000130": 21, "367-000131": 15, "590-000100": 18}, "crystal_shortages": {"367-000102": 6, "367-000130": 8}}'
 - id: Q-33
-  question: 382-000005 允许用替代料时最多还能做多少套？是哪颗料卡住的？这颗料有没有在途？
+  question: 382-000005 允许用替代料时最多还能做多少套？是哪颗料卡住的？这颗料在全公司各仓的可用库存合计是多少？有没有在途？
   expected:
     buildable_qty: 344
     limiting_material: 606-000989
@@ -334,119 +337,146 @@ answers:
     orders: 16
   answer: '{"orders": 16}'
 - id: Q-40
-  question: 今天按交期应该到货的采购有哪些？是哪家供应商、什么料、还差多少没到？
+  question: 哪些在途采购订单行的交货日期正好是今天（业务日期当天）？请按采购订单行号逐行列出采购单号、行号、供应商、物料编码和未到数量；同一采购单上同一种物料的多条明细分别列出。
   expected:
     lines:
     - po: 01-HDKJ-CGDD-270224-014286
+      entry_id: 0000039571
       supplier: 浙江巨传电子股份有限公司
       material_code: 588-000828
       open_qty: 580
     - po: 01-HDKJ-CGDD-270214-014227
+      entry_id: 0000039155
       supplier: 昆山诚意智能科技有限公司
       material_code: 606-000009
       open_qty: 350
     - po: 01-HDKJ-CGDD-270131-013848
+      entry_id: '0000037175'
       supplier: 深圳市扬展康电子有限公司
       material_code: 356-000587
       open_qty: 10500
     - po: 01-HDKJ-CGDD-270224-013817
+      entry_id: '0000037010'
       supplier: 支付宝(中国)网络技术有限公司
       material_code: 849-001306
       open_qty: 120
     - po: 01-HDKJ-CGDD-270208-013680
+      entry_id: 0000036279
       supplier: 仗兴科技（深圳）有限公司
       material_code: 165-002416
       open_qty: 20800
     - po: 01-HDKJ-CGDD-270224-013565
+      entry_id: '0000035742'
       supplier: 浙江巨传电子股份有限公司
       material_code: 588-000836
       open_qty: 33
     - po: 01-HDKJ-CGDD-270224-013501
+      entry_id: 0000035428
       supplier: 支付宝(中国)网络技术有限公司
       material_code: 849-001308
       open_qty: 550
     - po: 01-HDKJ-CGDD-270208-013444
+      entry_id: 0000035368
       supplier: 兴化市兏远不锈钢制品有限公司
       material_code: 849-000075
       open_qty: 20000
     - po: HD20260407-D01
+      entry_id: 0000035181
       supplier: 苏州誉腾模塑科技有限公司
       material_code: 525-000140
       open_qty: 15
     - po: 01-HDKJ-CGDD-270224-012764
+      entry_id: '0000032536'
       supplier: 苏州华誉智能科技有限公司
       material_code: 588-000736
       open_qty: 9
     - po: 01-HDKJ-CGDD-270217-012615
+      entry_id: 0000032309
       supplier: 苏州华誉智能科技有限公司
       material_code: 588-000545
       open_qty: 598
     - po: 01-HDKJ-CGDD-270224-012611
+      entry_id: 0000032298
       supplier: 浙江巨传电子股份有限公司
       material_code: 588-000829
       open_qty: 4
     - po: 01-HDKJ-CGDD-270224-012610
+      entry_id: 0000032286
       supplier: 浙江巨传电子股份有限公司
       material_code: 588-000835
       open_qty: 420
     - po: 01-HDKJ-CGDD-270224-012610
+      entry_id: 0000032291
       supplier: 浙江巨传电子股份有限公司
       material_code: 588-000836
       open_qty: 420
     - po: 01-HDKJ-CGDD-270224-012610
+      entry_id: 0000032287
       supplier: 浙江巨传电子股份有限公司
       material_code: 588-000835
       open_qty: 3310
     - po: 01-HDKJ-CGDD-270224-012610
+      entry_id: 0000032292
       supplier: 浙江巨传电子股份有限公司
       material_code: 588-000836
       open_qty: 3310
     - po: 01-HDKJ-CGDD-270224-012610
+      entry_id: 0000032293
       supplier: 浙江巨传电子股份有限公司
       material_code: 588-000836
       open_qty: 54
     - po: 01-HDKJ-CGDD-270224-016250
+      entry_id: 0000045168
       supplier: 上海量讯物联计术有限公司
       material_code: 182-000028
       open_qty: 600
     - po: 01-HDKJ-CGDD-270224-016221
+      entry_id: '0000045154'
       supplier: 超城紧固系统（苏州）有限公司
       material_code: 849-001389
       open_qty: 200
     - po: 01-HDKJ-CGDD-270224-016221
+      entry_id: '0000045153'
       supplier: 超城紧固系统（苏州）有限公司
       material_code: 849-001322
       open_qty: 200
     - po: 01-HDKJ-CGDD-270127-016121
+      entry_id: '0000045062'
       supplier: 东莞市旺洋五金电子科技有限公司
       material_code: 165-002704
       open_qty: 67
     - po: 01-HDKJ-CGDD-270127-016121
+      entry_id: '0000045064'
       supplier: 东莞市旺洋五金电子科技有限公司
       material_code: 549-001813
       open_qty: 2
     - po: 01-HDKJ-CGDD-270207-015899
+      entry_id: 0000044852
       supplier: 苏州蓝欣橡塑五金有限公司
       material_code: 468-000565
       open_qty: 1000
     - po: 01-HDKJ-CGDD-270204-015584
+      entry_id: 0000044695
       supplier: 上海南森兾智能科技有限公司
       material_code: 165-000647
       open_qty: 5000
-  answer: '{"lines": [{"po": "01-HDKJ-CGDD-270224-014286", "supplier": "浙江巨传电子股份有限公司", "material_code": "588-000828", "open_qty": 580}, {"po": "01-HDKJ-CGDD-270214-014227", "supplier": "昆山诚意智能科技有限公司", "material_code":
-    "606-000009", "open_qty": 350}, {"po": "01-HDKJ-CGDD-270131-013848", "supplier": "深圳市扬展康电子有限公司", "material_code": "356-000587", "open_qty": 10500}, {"po": "01-HDKJ-CGDD-270224-013817", "supplier": "支付宝(中国)网络技术有限公司",
-    "material_code": "849-001306", "open_qty": 120}, {"po": "01-HDKJ-CGDD-270208-013680", "supplier": "仗兴科技（深圳）有限公司", "material_code": "165-002416", "open_qty": 20800}, {"po": "01-HDKJ-CGDD-270224-013565",
-    "supplier": "浙江巨传电子股份有限公司", "material_code": "588-000836", "open_qty": 33}, {"po": "01-HDKJ-CGDD-270224-013501", "supplier": "支付宝(中国)网络技术有限公司", "material_code": "849-001308", "open_qty": 550}, {"po":
-    "01-HDKJ-CGDD-270208-013444", "supplier": "兴化市兏远不锈钢制品有限公司", "material_code": "849-000075", "open_qty": 20000}, {"po": "HD20260407-D01", "supplier": "苏州誉腾模塑科技有限公司", "material_code": "525-000140", "open_qty":
-    15}, {"po": "01-HDKJ-CGDD-270224-012764", "supplier": "苏州华誉智能科技有限公司", "material_code": "588-000736", "open_qty": 9}, {"po": "01-HDKJ-CGDD-270217-012615", "supplier": "苏州华誉智能科技有限公司", "material_code":
-    "588-000545", "open_qty": 598}, {"po": "01-HDKJ-CGDD-270224-012611", "supplier": "浙江巨传电子股份有限公司", "material_code": "588-000829", "open_qty": 4}, {"po": "01-HDKJ-CGDD-270224-012610", "supplier": "浙江巨传电子股份有限公司",
-    "material_code": "588-000835", "open_qty": 420}, {"po": "01-HDKJ-CGDD-270224-012610", "supplier": "浙江巨传电子股份有限公司", "material_code": "588-000836", "open_qty": 420}, {"po": "01-HDKJ-CGDD-270224-012610",
-    "supplier": "浙江巨传电子股份有限公司", "material_code": "588-000835", "open_qty": 3310}, {"po": "01-HDKJ-CGDD-270224-012610", "supplier": "浙江巨传电子股份有限公司", "material_code": "588-000836", "open_qty": 3310}, {"po":
-    "01-HDKJ-CGDD-270224-012610", "supplier": "浙江巨传电子股份有限公司", "material_code": "588-000836", "open_qty": 54}, {"po": "01-HDKJ-CGDD-270224-016250", "supplier": "上海量讯物联计术有限公司", "material_code": "182-000028",
-    "open_qty": 600}, {"po": "01-HDKJ-CGDD-270224-016221", "supplier": "超城紧固系统（苏州）有限公司", "material_code": "849-001389", "open_qty": 200}, {"po": "01-HDKJ-CGDD-270224-016221", "supplier": "超城紧固系统（苏州）有限公司",
-    "material_code": "849-001322", "open_qty": 200}, {"po": "01-HDKJ-CGDD-270127-016121", "supplier": "东莞市旺洋五金电子科技有限公司", "material_code": "165-002704", "open_qty": 67}, {"po": "01-HDKJ-CGDD-270127-016121",
-    "supplier": "东莞市旺洋五金电子科技有限公司", "material_code": "549-001813", "open_qty": 2}, {"po": "01-HDKJ-CGDD-270207-015899", "supplier": "苏州蓝欣橡塑五金有限公司", "material_code": "468-000565", "open_qty": 1000}, {"po":
-    "01-HDKJ-CGDD-270204-015584", "supplier": "上海南森兾智能科技有限公司", "material_code": "165-000647", "open_qty": 5000}]}'
+  answer: '{"lines": [{"po": "01-HDKJ-CGDD-270224-014286", "entry_id": "0000039571", "supplier": "浙江巨传电子股份有限公司", "material_code": "588-000828", "open_qty": 580}, {"po": "01-HDKJ-CGDD-270214-014227", "entry_id":
+    "0000039155", "supplier": "昆山诚意智能科技有限公司", "material_code": "606-000009", "open_qty": 350}, {"po": "01-HDKJ-CGDD-270131-013848", "entry_id": "0000037175", "supplier": "深圳市扬展康电子有限公司", "material_code":
+    "356-000587", "open_qty": 10500}, {"po": "01-HDKJ-CGDD-270224-013817", "entry_id": "0000037010", "supplier": "支付宝(中国)网络技术有限公司", "material_code": "849-001306", "open_qty": 120}, {"po": "01-HDKJ-CGDD-270208-013680",
+    "entry_id": "0000036279", "supplier": "仗兴科技（深圳）有限公司", "material_code": "165-002416", "open_qty": 20800}, {"po": "01-HDKJ-CGDD-270224-013565", "entry_id": "0000035742", "supplier": "浙江巨传电子股份有限公司", "material_code":
+    "588-000836", "open_qty": 33}, {"po": "01-HDKJ-CGDD-270224-013501", "entry_id": "0000035428", "supplier": "支付宝(中国)网络技术有限公司", "material_code": "849-001308", "open_qty": 550}, {"po": "01-HDKJ-CGDD-270208-013444",
+    "entry_id": "0000035368", "supplier": "兴化市兏远不锈钢制品有限公司", "material_code": "849-000075", "open_qty": 20000}, {"po": "HD20260407-D01", "entry_id": "0000035181", "supplier": "苏州誉腾模塑科技有限公司", "material_code":
+    "525-000140", "open_qty": 15}, {"po": "01-HDKJ-CGDD-270224-012764", "entry_id": "0000032536", "supplier": "苏州华誉智能科技有限公司", "material_code": "588-000736", "open_qty": 9}, {"po": "01-HDKJ-CGDD-270217-012615",
+    "entry_id": "0000032309", "supplier": "苏州华誉智能科技有限公司", "material_code": "588-000545", "open_qty": 598}, {"po": "01-HDKJ-CGDD-270224-012611", "entry_id": "0000032298", "supplier": "浙江巨传电子股份有限公司", "material_code":
+    "588-000829", "open_qty": 4}, {"po": "01-HDKJ-CGDD-270224-012610", "entry_id": "0000032286", "supplier": "浙江巨传电子股份有限公司", "material_code": "588-000835", "open_qty": 420}, {"po": "01-HDKJ-CGDD-270224-012610",
+    "entry_id": "0000032291", "supplier": "浙江巨传电子股份有限公司", "material_code": "588-000836", "open_qty": 420}, {"po": "01-HDKJ-CGDD-270224-012610", "entry_id": "0000032287", "supplier": "浙江巨传电子股份有限公司", "material_code":
+    "588-000835", "open_qty": 3310}, {"po": "01-HDKJ-CGDD-270224-012610", "entry_id": "0000032292", "supplier": "浙江巨传电子股份有限公司", "material_code": "588-000836", "open_qty": 3310}, {"po": "01-HDKJ-CGDD-270224-012610",
+    "entry_id": "0000032293", "supplier": "浙江巨传电子股份有限公司", "material_code": "588-000836", "open_qty": 54}, {"po": "01-HDKJ-CGDD-270224-016250", "entry_id": "0000045168", "supplier": "上海量讯物联计术有限公司", "material_code":
+    "182-000028", "open_qty": 600}, {"po": "01-HDKJ-CGDD-270224-016221", "entry_id": "0000045154", "supplier": "超城紧固系统（苏州）有限公司", "material_code": "849-001389", "open_qty": 200}, {"po": "01-HDKJ-CGDD-270224-016221",
+    "entry_id": "0000045153", "supplier": "超城紧固系统（苏州）有限公司", "material_code": "849-001322", "open_qty": 200}, {"po": "01-HDKJ-CGDD-270127-016121", "entry_id": "0000045062", "supplier": "东莞市旺洋五金电子科技有限公司",
+    "material_code": "165-002704", "open_qty": 67}, {"po": "01-HDKJ-CGDD-270127-016121", "entry_id": "0000045064", "supplier": "东莞市旺洋五金电子科技有限公司", "material_code": "549-001813", "open_qty": 2}, {"po": "01-HDKJ-CGDD-270207-015899",
+    "entry_id": "0000044852", "supplier": "苏州蓝欣橡塑五金有限公司", "material_code": "468-000565", "open_qty": 1000}, {"po": "01-HDKJ-CGDD-270204-015584", "entry_id": "0000044695", "supplier": "上海南森兾智能科技有限公司", "material_code":
+    "165-000647", "open_qty": 5000}]}'
 - id: Q-41
   question: 3 月份按交期要到货的采购行有多少行？来自几家供应商？
   expected:
@@ -485,7 +515,7 @@ answers:
   answer: '{"lines": [{"po": "01-HDKJ-CGDD-270208-016176", "supplier": "昆山诚意智能科技有限公司", "open_qty": 800, "deliver_date": "2027-03-06", "overdue": false}, {"po": "01-HDKJ-CGDD-270213-015729", "supplier":
     "昆山诚意智能科技有限公司", "open_qty": 8, "deliver_date": "2027-03-13", "overdue": false}]}'
 - id: Q-45
-  question: 有未关闭预测的产品里，哪些现在一套成品库存都没有？
+  question: 有未关闭预测的产品里，哪些产品在所有仓库的可用库存合计为零（含没有库存记录的产品）？
   expected:
     product_codes:
     - 367-000102
@@ -532,7 +562,7 @@ answers:
       734-000001: 0
   answer: '{"extra_buildable": {"367-000097": 0, "367-000102": 0, "367-000130": 0, "367-000131": 0, "734-000001": 0}}'
 - id: Q-50
-  question: YN580 367-000130 欠单的缺料里，哪些有没到的采购可以催？把这些采购全催回来，够不够补上缺口？
+  question: YN580 367-000130 的已签约欠单，按现有库存确定的底层缺料中，哪些有未到采购可以催？请给出各物料的缺量、未到量和合计采购行数。再分别核算两种情景：① 只催回上述底层缺料的未到采购；② 催回这批欠单 BOM 涉及的全部未到采购（含上层组件及逾期行）。两种情景各能否补齐欠单？分别还缺哪些底层物料？
   expected:
     materials:
       165-002537:
@@ -543,14 +573,32 @@ answers:
         shortage_qty: 84
         open_po_qty: 808
         enough: true
-    still_short_after_chasing:
-    - 165-002076
-    - 165-003483
-    - 165-003484
-    - 165-003486
-    - 606-001069
-    - 606-001070
-    - 795-000761
-    - 795-000776
-  answer: '{"materials": {"165-002537": {"shortage_qty": 80, "open_po_qty": 560, "enough": true}, "606-001059": {"shortage_qty": 84, "open_po_qty": 808, "enough": true}}, "still_short_after_chasing": ["165-002076",
-    "165-003483", "165-003484", "165-003486", "606-001069", "606-001070", "795-000761", "795-000776"]}'
+    purchase_line_count: 3
+    scenarios:
+      direct_shortages_only:
+        covered: false
+        remaining_materials:
+        - 165-002076
+        - 165-003483
+        - 165-003484
+        - 165-003486
+        - 501-000002
+        - 527-000017
+        - 606-001069
+        - 606-001070
+        - 795-000761
+        - 795-000776
+      all_relevant_in_transit:
+        covered: false
+        remaining_materials:
+        - 165-002076
+        - 165-003483
+        - 165-003484
+        - 165-003486
+        - 606-001069
+        - 606-001070
+        - 795-000761
+        - 795-000776
+  answer: '{"materials": {"165-002537": {"shortage_qty": 80, "open_po_qty": 560, "enough": true}, "606-001059": {"shortage_qty": 84, "open_po_qty": 808, "enough": true}}, "purchase_line_count": 3, "scenarios":
+    {"direct_shortages_only": {"covered": false, "remaining_materials": ["165-002076", "165-003483", "165-003484", "165-003486", "501-000002", "527-000017", "606-001069", "606-001070", "795-000761", "795-000776"]},
+    "all_relevant_in_transit": {"covered": false, "remaining_materials": ["165-002076", "165-003483", "165-003484", "165-003486", "606-001069", "606-001070", "795-000761", "795-000776"]}}}'

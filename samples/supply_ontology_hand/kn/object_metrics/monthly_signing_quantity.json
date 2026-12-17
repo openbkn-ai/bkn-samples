@@ -1,0 +1,68 @@
+{
+  "id": "01a1e822-f1d7-7bb6-adbd-2732d7aa6d1d",
+  "version": 1,
+  "code": "monthly_signing_quantity",
+  "name": "月签约数量",
+  "description": "按签约时间按月汇总的签约数量（基于签约数量合计）",
+  "owner_object_type_id": "supply_ontology_hand_salesorder",
+  "metric_type": "derived",
+  "result_semantics": {
+    "statistical_grain": {
+      "group_by_dimensions": [],
+      "time_granularity": "month",
+      "timezone": "Asia/Shanghai"
+    },
+    "value": {
+      "physical_type": "int64",
+      "semantic_type": "measure"
+    },
+    "no_data_policy": "zero",
+    "partial_data_policy": "reject"
+  },
+  "specification": {
+    "kind": "derived",
+    "base_metric": {
+      "metric_id": "01a1e822-dce4-7dea-9d6e-7dfc54612378",
+      "version": 1
+    },
+    "business_qualifiers": {
+      "event_time": {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "signing_date"
+      }
+    }
+  },
+  "query_capabilities": {
+    "analysis_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "product_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "customer_name"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "salesperson"
+      },
+      {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "order_status"
+      }
+    ],
+    "time_dimensions": [
+      {
+        "object_type_id": "supply_ontology_hand_salesorder",
+        "property_name": "signing_date"
+      }
+    ]
+  },
+  "lifecycle": {
+    "ontology_version": "current",
+    "expression_language_version": "1.0",
+    "function_registry_version": "1.0",
+    "aggregation_registry_version": "1.0",
+    "unit_registry_version": "1.0"
+  }
+}

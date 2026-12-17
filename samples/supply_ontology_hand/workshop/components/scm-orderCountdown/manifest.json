@@ -1,0 +1,509 @@
+{
+  "type": "x-scm.orderCountdown",
+  "kind": "component",
+  "version": "0.4.0",
+  "workshopApi": 1,
+  "element": "scm-order-countdown",
+  "entry": "index.js",
+  "label": {
+    "zh-CN": "订单倒计时",
+    "en-US": "Order Countdown"
+  },
+  "description": "从一张未交订单往上看：按 BOM 逐层扣库存、按承诺日期先后共用在途，算出预计可交日；以承诺交期为终点画出每种物料的到货泳道，关键路径发光，顶部倒计时“还剩 N 天 / 已逾期 N 天”；左侧可搜索、按风险筛选订单",
+  "category": "relation",
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "leadDays": {
+        "type": "integer",
+        "title": "生产周期（天）",
+        "description": "物料到齐后到可交付的天数",
+        "default": 7,
+        "minimum": 0,
+        "maximum": 90,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "soonDays": {
+        "type": "integer",
+        "title": "临期天数",
+        "description": "距承诺日期不超过这么多天算临期",
+        "default": 7,
+        "minimum": 1,
+        "maximum": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "structureObjectType": {
+        "type": "string",
+        "title": "构成关系来自哪类对象",
+        "description": "如产品 BOM：每行“父件 由 子件 组成”，带所属产品",
+        "x-workshop": {
+          "widget": "objectType",
+          "tab": "data"
+        }
+      },
+      "structureRootField": {
+        "type": "string",
+        "title": "所属产品编码属性",
+        "description": "取值须与订单的产品编码一致",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "structureParentField": {
+        "type": "string",
+        "title": "父件编码属性",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "structurePartField": {
+        "type": "string",
+        "title": "子件编码属性",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "structurePartLabelField": {
+        "type": "string",
+        "title": "子件名称属性（可选）",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "structureQtyField": {
+        "type": "string",
+        "title": "用量分子属性（可选）",
+        "description": "不填按 1",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "structureQtyDenField": {
+        "type": "string",
+        "title": "用量分母属性（可选）",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "structureWhereField": {
+        "type": "string",
+        "title": "只取满足条件的行：属性（可选）",
+        "description": "如替代优先级，配合下一项只取主料",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "structureWhereValue": {
+        "type": "string",
+        "title": "只取满足条件的行：取值",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "structureVersionField": {
+        "type": "string",
+        "title": "版本属性（可选）",
+        "description": "填了只取每个产品的最新版本",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "stockObjectType": {
+        "type": "string",
+        "title": "库存来自哪类对象（可选）",
+        "x-workshop": {
+          "widget": "objectType",
+          "tab": "data"
+        }
+      },
+      "stockPartField": {
+        "type": "string",
+        "title": "库存的物料编码属性",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "stockQtyField": {
+        "type": "string",
+        "title": "库存的可用数量属性",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "stockWhereField": {
+        "type": "string",
+        "title": "只算满足条件的库存：属性（可选）",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "stockWhereValue": {
+        "type": "string",
+        "title": "只算满足条件的库存：取值",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyObjectType": {
+        "type": "string",
+        "title": "在途供给来自哪类对象",
+        "description": "如采购订单行",
+        "x-workshop": {
+          "widget": "objectType",
+          "tab": "data"
+        }
+      },
+      "supplyPartField": {
+        "type": "string",
+        "title": "供给的物料编码属性",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyDueField": {
+        "type": "string",
+        "title": "供给的到期日期属性",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyQtyField": {
+        "type": "string",
+        "title": "供给的计划数量属性",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyDoneField": {
+        "type": "string",
+        "title": "供给的已完成数量属性（可选）",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyStatusFields": {
+        "type": "string",
+        "title": "供给的状态属性（可选）",
+        "description": "多个用逗号分隔，都等于下一项的取值才算在途",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyOpenValue": {
+        "type": "string",
+        "title": "算作在途的状态取值",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyKeyField": {
+        "type": "string",
+        "title": "供给的主键属性（可选）",
+        "description": "填了才能把相关采购交给 AI",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyLabelField": {
+        "type": "string",
+        "title": "供给的单号属性（可选）",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplySourceField": {
+        "type": "string",
+        "title": "供给的来源属性（可选）",
+        "description": "如供应商名称",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "changeObjectType": {
+        "type": "string",
+        "title": "已批准的交期变更来自哪类对象（可选）",
+        "description": "如交期变更单；填了就用批准日期替代订单承诺日、采购交货日参与计算",
+        "x-workshop": {
+          "widget": "objectType",
+          "tab": "data"
+        }
+      },
+      "changeOrderField": {
+        "type": "string",
+        "title": "变更单上的订单编号属性",
+        "description": "与订单编号一致时替代该订单的承诺日",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "changeSupplyLabelField": {
+        "type": "string",
+        "title": "变更单上的采购单号属性",
+        "description": "与供给的单号属性一致",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "changeSupplyPartField": {
+        "type": "string",
+        "title": "变更单上的物料编码属性",
+        "description": "与单号一起定位供给行",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "changeDateField": {
+        "type": "string",
+        "title": "变更单上的批准日期属性",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "changeTimeField": {
+        "type": "string",
+        "title": "变更单上的处理时间属性（可选）",
+        "description": "同一对象多张变更单时取最晚的",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "changeWhereField": {
+        "type": "string",
+        "title": "只用满足条件的变更单：属性（可选）",
+        "description": "如是否生效",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "changeWhereValue": {
+        "type": "string",
+        "title": "只用满足条件的变更单：取值",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyAction": {
+        "type": "string",
+        "title": "催货行动（可选）",
+        "description": "作用于在途供给对象类的行动类型 id，如“发送采购订单告警邮件”",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "supplyActionParams": {
+        "type": "string",
+        "title": "催货行动的固定参数",
+        "description": "每行一个“参数名=取值”，如 alert_type=保交期催货；其余参数在确认框里由人填",
+        "maxLength": 300,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "rescheduleAction": {
+        "type": "string",
+        "title": "申请改期行动（可选）",
+        "description": "作用于在途供给对象类的行动类型 id，如“申请采购改期”；组件把新日期定为承诺日减生产周期",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "rescheduleActionParams": {
+        "type": "string",
+        "title": "申请改期行动的固定参数",
+        "description": "写法同上",
+        "maxLength": 300,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "orderAction": {
+        "type": "string",
+        "title": "订单行动（可选）",
+        "description": "作用于订单对象类的行动类型 id，如“发送销售订单告警邮件”",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "orderActionParams": {
+        "type": "string",
+        "title": "订单行动的固定参数",
+        "description": "写法同上",
+        "maxLength": 300,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "promiseAction": {
+        "type": "string",
+        "title": "变更承诺交期行动（可选）",
+        "description": "作用于订单对象类的行动类型 id；组件把新日期定为预计可交日",
+        "maxLength": 120,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "promiseActionParams": {
+        "type": "string",
+        "title": "变更承诺交期行动的固定参数",
+        "description": "写法同上",
+        "maxLength": 300,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "actionNoteParam": {
+        "type": "string",
+        "title": "说明参数名（可选）",
+        "description": "填了就把组件生成的说明（哪张订单、哪些物料、何时要到）写进这个参数",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "changeDateParam": {
+        "type": "string",
+        "title": "改期类行动的新日期参数名",
+        "default": "new_value",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "changeReasonParam": {
+        "type": "string",
+        "title": "改期类行动的原因参数名",
+        "default": "reason",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "orderVariable": {
+        "type": "string",
+        "title": "跟随的筛选（选中订单，可选）",
+        "description": "页面上一个取值筛选的名字，它变化时切到这张订单",
+        "maxLength": 60,
+        "x-workshop": {
+          "tab": "data"
+        }
+      },
+      "maxLanes": {
+        "type": "integer",
+        "title": "最多画几条物料泳道",
+        "default": 14,
+        "minimum": 3,
+        "maximum": 30,
+        "x-workshop": {
+          "tab": "display"
+        }
+      },
+      "visualStyle": {
+        "type": "string",
+        "title": "配色",
+        "enum": [
+          "neon",
+          "theme"
+        ],
+        "default": "neon",
+        "description": "neon 为深空霓虹；theme 跟随应用主题",
+        "x-workshop": {
+          "tab": "display"
+        }
+      },
+      "animate": {
+        "type": "boolean",
+        "title": "动画",
+        "default": true,
+        "x-workshop": {
+          "tab": "display"
+        }
+      }
+    }
+  },
+  "data": {
+    "source": true,
+    "fields": [
+      {
+        "role": "key",
+        "type": "string"
+      },
+      {
+        "role": "label",
+        "type": "string"
+      },
+      {
+        "role": "anchor",
+        "type": "string"
+      },
+      {
+        "role": "anchorLabel",
+        "type": "string"
+      },
+      {
+        "role": "due",
+        "type": "date"
+      },
+      {
+        "role": "plan",
+        "type": "number"
+      },
+      {
+        "role": "done",
+        "type": "number"
+      }
+    ]
+  },
+  "follows": true,
+  "emits": [],
+  "capabilities": [
+    "query",
+    "ask",
+    "act"
+  ],
+  "describes": true,
+  "defaultSize": {
+    "w": 12,
+    "h": 16
+  },
+  "minSize": {
+    "w": 8,
+    "h": 9
+  },
+  "network": []
+}
