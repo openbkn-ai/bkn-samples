@@ -1,0 +1,39 @@
+{
+  "sampleId": "supply-chain",
+  "version": "0.1.39",
+  "packageDigest": "sha256:2d1acea66a4c0458ac84f690bba3af87b47465955f6044dd3f0464b06a803186",
+  "sourceCommit": "3a28793b72aee44c58e770420a34a8bacc628b9c",
+  "platformVersion": "0.3.0",
+  "architectureTested": "arm64",
+  "freshInstallation": true,
+  "dataImageRef": null,
+  "databaseRuntime": "shared-mariadb",
+  "checks": [
+    {
+      "name": "database",
+      "passed": true,
+      "details": "Shared MariaDB database and discovery stages succeeded."
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "details": "Knowledge installation and model checks passed. See acceptance.json for the checks performed."
+    },
+    {
+      "name": "capabilities",
+      "passed": true,
+      "details": "Capability installation and verification hooks completed. Checks: tables-discovered, object-query, cross-table-query, capability-callable, skill-discoverable, metrics-published."
+    },
+    {
+      "name": "scenario",
+      "passed": true,
+      "details": "Forecast YCD2026100200000061 showed one of six products ready and five at risk. Changing assembly from three to five days moved material 606-000065 from March 27 to March 25. Approved a conditional reservation for 500 units on L-UR-NAV. The receipt and ledger showed a requisition is needed. Native checks closed the booking risk for detail 0000033799 (76 to 75) and left all four material alert counts unchanged."
+    }
+  ],
+  "evidence": "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-supply-chain-v0.1.39/acceptance.json",
+  "evidenceDigest": "sha256:4071d2faca0a897aa85ba44057a85d00c5865f838bbdfa0c9cbf2dab8c6056f7",
+  "limits": [
+    "Enterprise arm64 on 0.3.0-main. Fresh offline installation and published Workshop apps with initial checks and explicit native reruns. Next-day firing was not observed. No live Community, Professional or amd64 certification.",
+    "Simulated orders only. One test account approved and executed. No segregation-of-duties test."
+  ]
+}
