@@ -68,14 +68,15 @@ def main():
     # An export on retry can also contain the enterprise event class.
     objects = [item.get("id") if isinstance(item, dict) else item for item in network["object_types"]]
     if enterprise:
-        for extra in (EVENT["id"], LEDGER):
+        import risk_monitor
+        for extra in (EVENT["id"], LEDGER, *risk_monitor.EVENTS, "dispatch_baseline"):
             if extra in objects:
                 objects.remove(extra)
     # An event creates a platform-managed relationship to its subject.
     relations = network["relation_types"]
     if enterprise:
         event_link = EVENT["id"] + "_subject"
-        relations = [r for r in relations if (r.get("id") if isinstance(r, dict) else r) != event_link]
+        relations = [r for r in relations if (r.get("id") if isinstance(r, dict) else r) not in risk_monitor.LINKS | {event_link}]
     require(len(objects)==len(specs) and len(relations)==sum(len(s.get('foreign_keys',{})) for s in specs.values()),'model counts differ')
     for table,spec in specs.items():
         obj=single(cli('bkn','object-type','get',KN,table));require(obj['data_source']['id']==bindings[table],'binding differs')
@@ -88,6 +89,20 @@ def main():
     if enterprise:
         ensure_action(cli, KN, capabilities, apply)
         ensure_event(cli, KN, apply)
+        def api(path, body=None, method=None):
+            if method or body is not None:
+                args = ["call", path, "-X", method or "POST"]
+                if body is not None:
+                    args.extend(["-d", json.dumps(body, ensure_ascii=False)])
+                return cli(*args)
+            return cli("call", path)
+        import dispatch_baseline
+        catalog = raw["catalog"]["id"]
+        datasets = cli("vega", "catalog", "resources", catalog, "--category", "dataset", "--limit", "-1")
+        if not isinstance(datasets, list):
+            datasets = next(datasets[k] for k in ("entries", "resources", "data") if k in datasets)
+        dispatch_baseline.ensure(api, KN, catalog, datasets, apply)
+        risk_monitor.install_monitor(api, KN, apply)
     result={'ok':True,'stage':'platform-'+sys.argv[1],'resources':{'catalogId':raw['catalog']['id'],'knowledgeNetworkId':KN,'ownedExecution':capabilities['ownedExecution'],'capabilitySummary':capabilities},'checks':[{'name':n,'ok':True} for n in ('ownership','15-object-types',str(sum(len(s.get('foreign_keys',{})) for s in specs.values()))+'-relations','15-resource-bindings','15-live-object-queries')],'degrade':[],'message':''}
     Path(os.environ['BKN_SAMPLE_OUTPUT']).write_text(json.dumps(result));print(json.dumps(result))
 if __name__=='__main__':

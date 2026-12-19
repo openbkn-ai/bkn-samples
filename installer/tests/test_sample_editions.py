@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLES = ROOT / "samples"
-TOOL_MODULES = ("register_capabilities", "register_skills", "ownership_receipt", "function_bundle", "managed_execution")
+TOOL_MODULES = ("register_capabilities", "register_skills", "ownership_receipt", "function_bundle", "managed_execution", "risk_monitor", "dispatch_baseline")
 
 
 def load(path, name):
@@ -265,10 +265,20 @@ class NetworkHooksTest(unittest.TestCase):
             (directory / "in.json").write_text(json.dumps(hook_input(sample_dir, edition)))
             env = {"BKN_SAMPLE_INPUT": str(directory / "in.json"), "BKN_SAMPLE_OUTPUT": str(directory / "out.json")}
             existing = subprocess.CompletedProcess([], 0, json.dumps({"tags": tags}), "")
-            with patch.dict(os.environ, env), patch("sys.argv", ["hook", stage]), patch.object(module, "cli", side_effect=cli), \
+            with contextlib.ExitStack() as stack, patch.dict(os.environ, env), patch("sys.argv", ["hook", stage]), patch.object(module, "cli", side_effect=cli), \
                     patch.object(module, "run_sample_command", return_value=existing), \
                     patch.object(module, "register_capabilities", side_effect=register), contextlib.redirect_stdout(io.StringIO()):
+                if has_center:
+                    monitor = stack.enter_context(patch("risk_monitor.install_monitor"))
+                    if sample.startswith("energy"):
+                        baseline = stack.enter_context(patch("dispatch_baseline.ensure"))
                 module.main()
+                if has_center:
+                    self.assertEqual(monitor.call_count, int(with_center))
+                    if with_center:
+                        self.assertEqual(monitor.call_args.args[1:], (module.KN, stage == "install"))
+                    if sample.startswith("energy"):
+                        self.assertEqual(baseline.call_count, int(with_center))
             self.assertEqual(len(event_calls), 2 * int(with_center))
             return json.loads((directory / "out.json").read_text()), registered
 

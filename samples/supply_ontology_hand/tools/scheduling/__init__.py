@@ -79,6 +79,9 @@ def install(api, cli, catalog, verify=False):
     actual = api(root+'/object-types/'+event['id'])['entries'][0]['event']
     if any(actual.get(k)!=event['event'][k] for k in ('subject','source','handlings')):
         raise ValueError('申请与审批行动未正确关联')
+    from .risk_monitor import install_monitor, bind_arrival_view
+    bind_arrival_view(api, kn, catalog, not verify)
+    install_monitor(api, kn, not verify)
     return bid
 
 
