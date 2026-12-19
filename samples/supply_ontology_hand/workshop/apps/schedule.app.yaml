@@ -112,8 +112,8 @@ sources:
     - when:
       - field: kit_status
         op: eq
-        value: 齐套（待下单）
-      value: 待下单
+        value: 待齐套（需申购）
+      value: 待齐套（需申购）
       tone: warning
     - when:
       - field: kit_status
@@ -229,13 +229,13 @@ pages:
           - field: kind
             op: eq
             value: 缺料
-        - label: 待下单
+        - label: 待齐套（需申购）
           aggregate: count
           tone: warning
           when:
           - field: kind
             op: eq
-            value: 待下单
+            value: 待齐套（需申购）
         - label: 已齐套
           aggregate: count
           tone: success
@@ -267,9 +267,9 @@ pages:
         - label: 缺料
           values:
           - 缺料
-        - label: 待下单
+        - label: 待齐套（需申购）
           values:
-          - 待下单
+          - 待齐套（需申购）
         - label: 已齐套
           values:
           - 已齐套
@@ -363,6 +363,52 @@ pages:
 
 
           物料不足先核对采购链路。首次排产选择产线与日期并试算。通过后再提交申请，在审批页核实并查回执。'
+- id: riskTracking
+  title: 风险跟踪
+  linking: manual
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: riskGuide
+      type: text
+      frame: {x: 0, y: 0, w: 24, h: 4}
+      surface: card
+      config:
+        content: '每日 08:00 复核。先查采购计划和物料到货，按预测单到「交付倒排」查看全部缺料。再查「产线试排」，预留产线需单独审批。'
+    - id: riskEvents0
+      type: eventList
+      frame: {x: 0, y: 4, w: 12, h: 20}
+      surface: card
+      config:
+        title: 交付风险 · 计划、申请、订单与到货
+        types: [delivery_material, request_missing, order_missing, arrival_shortfall]
+        show: all
+        limit: 100
+    - id: riskEvents1
+      type: eventList
+      frame: {x: 12, y: 4, w: 12, h: 20}
+      surface: card
+      config:
+        title: 资源与执行 · 开放需求待排产
+        types: [booking_pending]
+        show: all
+        limit: 100
+    - id: riskTasks
+      type: taskInbox
+      frame: {x: 0, y: 24, w: 24, h: 22}
+      surface: card
+      config:
+        title: 计划经理待办
+        types: [delivery_material, request_missing, order_missing, arrival_shortfall, booking_pending]
+        show: all
+        limit: 100
 - id: main
   title: 交付倒排
   linking: manual
@@ -585,7 +631,7 @@ pages:
         content: '**核验执行结果**　　按预测单、产品和产线对照审批回执。仅试排或被驳回的方案不应写入。
 
 
-          这里展示样例生产安排台账，未向工厂系统下达生产指令。'
+          「待齐套占位」仅预留产线。物料状态为「待齐套（需申购）」时，请尽快发起采购申请，开工前复核到货。此处未下达生产指令。'
     - id: writeback
       type: objectTable
       frame:
@@ -616,6 +662,15 @@ pages:
         - field: planned_finish
           label: 完工
           format: date
+        - field: plan_status
+          label: 计划状态
+          format: text
+        - field: kit_status
+          label: 物料状态
+          format: text
+        - field: key_material
+          label: 关键物料
+          format: text
         - field: decision_note
           label: 审批依据
           format: text
@@ -662,6 +717,41 @@ scenarioParams:
   type: number
   default: 0
 eventTypes:
+- id: request_missing
+  grouping:
+    mode: none
+  dueHours: 8
+  decision: 核对外购计划下推记录及申请来源，查重后再发起采购申请。
+  strategies:
+  - 核对来源单据
+- id: order_missing
+  grouping:
+    mode: none
+  dueHours: 8
+  decision: 按申请单号和行号查订单，确认审批状态、未转数量与承诺日。
+  strategies:
+  - 核对来源单据
+- id: arrival_shortfall
+  grouping:
+    mode: none
+  dueHours: 8
+  decision: 按预测单进入交付倒排，核对缺料的用料日、可用库存与未收采购量。协调到货后复核，必要时另提排产申请。
+  strategies:
+  - 核对库存与到货
+- id: delivery_material
+  grouping:
+    mode: none
+  dueHours: 8
+  decision: 按预测单核实未投放的外购物料计划，结合库存和采购到货日复算齐套。
+  strategies:
+  - 已核实并跟进
+- id: booking_pending
+  grouping:
+    mode: none
+  dueHours: 8
+  decision: 按单号和产品核对有效生产安排，进入产线试排后申请时段。
+  strategies:
+  - 已核实并跟进
 - id: sh_first_request
   report:
     fields:

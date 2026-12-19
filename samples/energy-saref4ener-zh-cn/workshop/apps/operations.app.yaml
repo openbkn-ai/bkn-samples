@@ -344,6 +344,52 @@ pages:
 
 
           优先保留已承诺的功率。其余设备在同一响应时段共享，按事件优先级和成本安排。信息不足时先补证。'
+- id: riskTracking
+  title: 风险跟踪
+  linking: manual
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: riskGuide
+      type: text
+      frame: {x: 0, y: 0, w: 24, h: 4}
+      surface: card
+      config:
+        content: '按 2 月 28 日联合调度基线对照目标。补调后查台账，拟议设备需另行确认。 风险待办由调度员认领，执行变更需另行审批。'
+    - id: riskEvents0
+      type: eventList
+      frame: {x: 0, y: 4, w: 12, h: 20}
+      surface: card
+      config:
+        title: 目标达成 · 联合调度功率不足
+        types: [response_shortfall]
+        show: all
+        limit: 100
+    - id: riskEvents1
+      type: eventList
+      frame: {x: 12, y: 4, w: 12, h: 20}
+      surface: card
+      config:
+        title: 资源与执行 · 设备调度待确认
+        types: [device_pending]
+        show: all
+        limit: 100
+    - id: riskTasks
+      type: taskInbox
+      frame: {x: 0, y: 24, w: 24, h: 22}
+      surface: card
+      config:
+        title: 调度员待办
+        types: [response_shortfall, device_pending]
+        show: all
+        limit: 100
 - id: joint
   title: 联合调度
   layout:
@@ -358,20 +404,11 @@ pages:
   regions:
     cells:
     - id: eventChoice
-      type: dropdownFilter
-      frame:
-        x: 0
-        y: 0
-        w: 7
-        h: 4
+      type: text
+      frame: {x: 0, y: 0, w: 7, h: 4}
       surface: card
       config:
-        title: 响应事件
-        source: future
-        field: event_id
-        multiple: false
-        showCounts: false
-        writes: event
+        content: '切换响应时，先到「响应总览」点选事件编号，再回到这里核对试算结果。'
     - id: logic
       type: text
       frame:
@@ -407,6 +444,9 @@ pages:
       config:
         title: 联合调度试算　·　已考虑同日同时段的设备与场所限制
         source: dispatch
+        filters:
+        - variable: event
+          field: event_id
         columns:
         - field: event_id
           label: 响应事件
@@ -713,6 +753,20 @@ theme:
   density: comfortable
   surface: card
 eventTypes:
+- id: response_shortfall
+  grouping:
+    mode: none
+  dueHours: 2
+  decision: 对照调度基线和补调回执，核对目标缺口。部分补调继续跟进。
+  strategies:
+  - 已核实并跟进
+- id: device_pending
+  grouping:
+    mode: none
+  dueHours: 2
+  decision: 逐笔核实拟议分配。已承诺或已取消后退出待确认清单，补调不会确认原设备。
+  strategies:
+  - 已核实并跟进
 - id: dispatch_review_case
   dueHours: 12
   decision: 对已公告的未来事件，使用共享资源以外的模拟备用合同。每个事件最多补调一次，上限 50 kW，不得超过重算缺口。

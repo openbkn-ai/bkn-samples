@@ -148,8 +148,8 @@ sources:
     - when:
       - field: planKit
         op: eq
-        value: 齐套（待下单）
-      value: 齐套（待下单）
+        value: 待齐套（需申购）
+      value: 待齐套（需申购）
       tone: warning
     otherwise:
       value: 齐套待核实
@@ -380,7 +380,7 @@ pages:
         target: startdate
         status: deliveryStatus
         readyValues: 齐套
-        riskValues: 缺料,齐套（待下单）
+        riskValues: 缺料,待齐套（需申购）
         evidence: planLine
         reason: planned
   linking: manual

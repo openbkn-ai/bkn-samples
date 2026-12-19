@@ -4,7 +4,7 @@ from datetime import datetime
 import pytest
 
 from fn import CannotCompute, DEFAULT_BUSINESS_DATE
-from fn.kitplan import KIT_COVERED, KIT_PENDING, KIT_SHORT
+from fn.kitplan import KIT_COVERED, KIT_PENDING, KIT_SHORT, booking_receipt
 from fn.kitrules import kit_rule
 from kit_schedule import OT_PLAN, moment, schedule
 from support_bkn_rows import DATA, FakeObjectQuery, csv_rows
@@ -165,3 +165,26 @@ def test_a_plan_kitted_once_purchase_requests_are_placed_is_recorded_as_pending_
     assert plan["kit_status"] == KIT_PENDING and plan["kit_date"] <= "2027-07-31"
     assert "2027-07-31" in plan["shortage_note"] and "未下采购申请" in plan["shortage_note"]
     assert_record_matches_rule(plan, rule)
+
+
+@pytest.mark.parametrize("status", [KIT_PENDING, "齐套（待下单）"])
+def test_conditional_booking_receipt_keeps_material_risk_visible_on_replay(status):
+    row = dict(plan_id="P1", line_code="L1", planned_start="2027-03-25T08:00:00+08:00",
+               planned_finish="2027-03-29", plan_status="待齐套占位", kit_status=status, key_material="M1")
+    for replay in (False, True):
+        text = booking_receipt(row, replay=replay)
+        assert ("未重复创建" in text) == replay
+        assert "P1" in text and "L1" in text and "2027-03-25 至 2027-03-29" in text
+        assert "待齐套占位" in text and "物料状态：待齐套（需申购）" in text
+        assert "关键物料 M1" in text and "发起采购申请" in text and "未下达生产指令" in text
+        assert "齐套（待下单）" not in text
+    assert row["kit_status"] == status
+
+
+@pytest.mark.parametrize("status, expected", [(KIT_COVERED, "复核实际可用量"), (KIT_SHORT, "核对缺口和到货日期")])
+def test_receipt_only_recommends_requisition_for_conditional_coverage(status, expected):
+    row = dict(plan_id="P2", line_code="L2", planned_start="2027-04-01", planned_finish="2027-04-02",
+               plan_status="已排" if status == KIT_COVERED else "待齐套占位", kit_status=status)
+    text = booking_receipt(row)
+    assert expected in text and "发起采购申请" not in text and "关键物料" not in text
+    assert "物料状态：" + status in text and "未下达生产指令" in text

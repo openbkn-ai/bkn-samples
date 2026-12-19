@@ -28,7 +28,7 @@ RID='__LEDGER_ID__'
 EVENT='sh_first_request'
 DECISION='同意排产并写入生产安排台账'
 from sandbox_sdk import bkn
-from kit_schedule import schedule,OT_PLAN
+from fn.kitplan import KIT_COVERED, booking_receipt
 def prepare(key,d,start,end,current,h):
     demand=next(x for x in read_ot(SUBJECT) if x['id']==key)
     bill,product=demand['billno'],demand['material_number']
@@ -49,10 +49,10 @@ def prepare(key,d,start,end,current,h):
     r=schedule(dict(bill_no=bill,product_code=product,line_code=line,planned_start=start,planned_finish=end,planner=h['decided_by_name'],source_scenario='首次排产申请'),query,lambda *args:None)
     require(r['action']=='created','不可覆盖原计划')
     row=r['plan']
-    if row.get('kit_status')!='齐套':
+    if row.get('kit_status') != KIT_COVERED:
         require('占位' in h['reason'],'未齐套需明确批准占位')
         row['plan_status']='待齐套占位'
-    return row,line+' · '+str(row.get('kit_status'))+' · '+str(row.get('key_material') or '')
+    return row
 
 import re
 from datetime import date
@@ -93,11 +93,12 @@ def apply_booking(record_key:str,event_id:str)->dict:
     existing=[x for x in current if x.get('request_ref')==event_id]
     if existing:
         require(len(existing)==1,'申请重复，请人工核对')
-        return dict(summary='已执行，未重复创建 '+existing[0][ID])
-    row,summary=prepare(record_key,request,start,end,current,h)
+        return dict(summary=booking_receipt(existing[0], replay=True))
+    row=prepare(record_key,request,start,end,current,h)
     require(not any(x[ID]==row[ID] for x in current),'编号冲突')
     require(authorize(APP,event_id,record_key,task_id)[1]['id']==h['id'],'决定已变更')
+    summary = booking_receipt(row)
     row.update(request_ref=event_id,decision_note=h['reason'])
     from urllib.parse import quote
     bkn_osdk.call('/api/vega-backend/v1/resources/'+RID+'/data/'+quote(row[ID],safe=''),method='PUT',body=row)
-    return dict(summary='生产安排台账已写入 '+row[ID]+' · '+summary)
+    return dict(summary=summary)

@@ -1,0 +1,62 @@
+{
+  "links": [
+    [
+      "forecast_booking",
+      "预测单关联生产安排",
+      "supply_ontology_hand_forecast",
+      "sh_trial_booking",
+      "billno",
+      "bill_no"
+    ],
+    [
+      "forecast_arrival",
+      "预测明细关联到货风险",
+      "supply_ontology_hand_forecast",
+      "sh_arrival_watch",
+      "id",
+      "fid"
+    ]
+  ],
+  "rules": [
+    {
+      "id": "delivery_material",
+      "title": "外购物料计划未投放",
+      "subject": "supply_ontology_hand_forecast",
+      "hours": 8,
+      "note": "按预测单核实未投放的外购物料计划，结合库存和采购到货日复算齐套。",
+      "query": "MATCH (v:sh_arrival_watch) WHERE v.stage='mrp'\nRETURN v.fid AS key,v.finding AS name,v.code AS material,v.need_date AS need,v.gap_qty AS gap,v.reason AS reason,v.gaps AS items"
+    },
+    {
+      "id": "booking_pending",
+      "title": "开放需求待排产",
+      "subject": "supply_ontology_hand_forecast",
+      "hours": 8,
+      "note": "按单号和产品核对有效生产安排，进入产线试排后申请时段。",
+      "query": "MATCH (a:supply_ontology_hand_forecast) WHERE a.closestatus_title <> '已关闭'\nOPTIONAL MATCH (a)-[:forecast_booking]->(b:sh_trial_booking)\nWHERE b.plan_status <> '已取消' AND (b.product_code IS NULL OR b.product_code='' OR b.product_code=a.material_number)\nWITH a,count(b.plan_id) AS n WHERE n=0\nRETURN a.id AS key,a.billno AS name,a.material_number AS product,a.startdate AS due"
+    },
+    {
+      "id": "arrival_shortfall",
+      "title": "物料到货风险",
+      "subject": "supply_ontology_hand_forecast",
+      "hours": 8,
+      "note": "按预测单进入交付倒排，核对缺料的用料日、可用库存与未收采购量。协调到货后复核，必要时另提排产申请。",
+      "query": "MATCH (v:sh_arrival_watch) WHERE v.stage='po'\nRETURN v.fid AS key,v.finding AS name,v.code AS material,v.need_date AS need,v.gap_qty AS gap,v.reason AS reason,v.gaps AS items"
+    },
+    {
+      "id": "request_missing",
+      "title": "未查到关联采购申请",
+      "subject": "supply_ontology_hand_forecast",
+      "hours": 8,
+      "note": "核对外购计划下推记录及申请来源，查重后再发起采购申请。",
+      "query": "MATCH (v:sh_arrival_watch) WHERE v.stage='pr'\nRETURN v.fid AS key,v.finding AS name,v.code AS material,v.need_date AS need,v.gap_qty AS gap,v.reason AS reason,v.gaps AS items"
+    },
+    {
+      "id": "order_missing",
+      "title": "采购申请待转订单",
+      "subject": "supply_ontology_hand_forecast",
+      "hours": 8,
+      "note": "按申请单号和行号查订单，确认审批状态、未转数量与承诺日。",
+      "query": "MATCH (v:sh_arrival_watch) WHERE v.stage='order'\nRETURN v.fid AS key,v.finding AS name,v.code AS material,v.need_date AS need,v.gap_qty AS gap,v.reason AS reason,v.gaps AS items"
+    }
+  ]
+}

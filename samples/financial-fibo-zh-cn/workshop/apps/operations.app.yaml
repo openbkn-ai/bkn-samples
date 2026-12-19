@@ -15,6 +15,10 @@ sources:
     label: 组合与主体
     kind: text
     template: '{portfolio_id} · {entity_id}'
+- id: issuerAmounts
+  objectType: issuer_exposures
+  label: 发行方持仓与计算基数
+  key: exposure_id
 - id: checks
   label: 限额评估
   objectType: limit_assessments
@@ -58,6 +62,48 @@ sources:
       other: limit_id
     field: threshold
     type: number
+  - name: planAmount
+    label: 计划持仓金额
+    kind: matched
+    source: issuerAmounts
+    pairs:
+    - field: issuer_exposure_id
+      other: exposure_id
+    where:
+    - field: view_kind
+      op: eq
+      value: 计划
+    - field: exposure_status
+      op: eq
+      value: 完整
+    - field: currency
+      op: eq
+      value: USD
+    field: exposure_amount
+    type: number
+  - name: planBase
+    label: 组合总额
+    kind: matched
+    source: issuerAmounts
+    pairs:
+    - field: issuer_exposure_id
+      other: exposure_id
+    where:
+    - field: view_kind
+      op: eq
+      value: 计划
+    - field: exposure_status
+      op: eq
+      value: 完整
+    - field: currency
+      op: eq
+      value: USD
+    field: denominator_amount
+    type: number
+  - name: overAmount
+    label: 超出上限的金额
+    kind: formula
+    expr: planAmount - planBase * ceiling
   - name: dimension
     label: 组合与主体
     kind: text
@@ -247,6 +293,12 @@ sources:
       value: 待核对
       tone: neutral
   formats:
+    overAmount:
+      decimals: 4
+    planAmount:
+      decimals: 2
+    planBase:
+      decimals: 2
     observed_value:
       decimals: 6
     ceiling:
@@ -309,6 +361,34 @@ sources:
     - field: view_kind
       op: eq
       value: 计划
+- id: reductionBasis
+  label: 计划超限调减依据
+  objectType: limit_assessments
+  key: assessment_id
+  from:
+    source: checks
+    where:
+    - field: as_of_date
+      op: onOrAfter
+      value: '2027-02-28'
+    - field: as_of_date
+      op: onOrBefore
+      value: '2027-03-31'
+    - field: known_date
+      op: onOrBefore
+      value: '2027-02-28'
+    - field: view_kind
+      op: eq
+      value: 计划
+    - field: assessment_status
+      op: eq
+      value: 超限
+    - field: metricName
+      op: eq
+      value: 发行方集中度
+    - field: planBase
+      op: gt
+      value: 0
 - id: executionBook
   objectType: portfolio_adjustments
   label: 模拟组合调仓单
@@ -518,6 +598,52 @@ pages:
 
 
           发行方集中度按比例展示，0.20 表示 20%。交易对手未结算应收按美元展示。两者分开判断，不合计金额。'
+- id: riskTracking
+  title: 风险跟踪
+  linking: manual
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: riskGuide
+      type: text
+      frame: {x: 0, y: 0, w: 24, h: 4}
+      surface: card
+      config:
+        content: '按评估日复核发行方限额。另查 3 月到期的指令，合并分批结算量后核对缺口。 风险待办由风控人员认领，执行变更需另行审批。'
+    - id: riskEvents0
+      type: eventList
+      frame: {x: 0, y: 4, w: 12, h: 20}
+      surface: card
+      config:
+        title: 目标达成 · 计划发行方集中度超限
+        types: [issuer_excess]
+        show: all
+        limit: 100
+    - id: riskEvents1
+      type: eventList
+      frame: {x: 12, y: 4, w: 12, h: 20}
+      surface: card
+      config:
+        title: 资源与执行 · 计划交割数量不足
+        types: [settlement_gap]
+        show: all
+        limit: 100
+    - id: riskTasks
+      type: taskInbox
+      frame: {x: 0, y: 24, w: 24, h: 22}
+      surface: card
+      config:
+        title: 风控人员待办
+        types: [issuer_excess, settlement_gap]
+        show: all
+        limit: 100
 - id: investigate
   title: 限额研判
   layout:
@@ -687,6 +813,47 @@ pages:
         filters:
         - variable: focus
           field: dimension
+    - id: reduction
+      type: objectTable
+      frame:
+        x: 0
+        y: 41
+        w: 16
+        h: 10
+      surface: card
+      config:
+        title: 申请前复算 · 资金留在组合内（美元）
+        source: reductionBasis
+        columns:
+        - field: assessment_id
+          label: 评估编号
+          format: text
+        - field: planAmount
+          label: 计划持仓
+          format: number
+        - field: planBase
+          label: 组合总额
+          format: number
+        - field: ceiling
+          label: 适用上限
+          format: number
+        - field: overAmount
+          label: 超限金额
+          format: number
+        pageSize: 5
+        filters:
+        - variable: focus
+          field: dimension
+    - id: mathNote
+      type: text
+      frame:
+        x: 16
+        y: 41
+        w: 8
+        h: 10
+      surface: card
+      config:
+        content: '**调减多少才合规？** 计划持仓减去组合总额乘以上限，得到超限金额。最低调减额向上取到美分。用调减后持仓除以原组合总额，确认占比不超过上限，再申请。'
     - id: boundary
       type: text
       frame:
@@ -859,6 +1026,20 @@ theme:
   density: comfortable
   surface: card
 eventTypes:
+- id: issuer_excess
+  grouping:
+    mode: none
+  dueHours: 4
+  decision: 核对评估日生效的限额与已执行的调减金额。仍超限时退回投资经理。
+  strategies:
+  - 已核实并跟进
+- id: settlement_gap
+  grouping:
+    mode: none
+  dueHours: 4
+  decision: 按交易核对指令和分批结算回报。调减计划持仓不会改变交割结果。
+  strategies:
+  - 已核实并跟进
 - id: limit_review
   decision: 仅对计划发行方集中度超限执行一次模拟调减。调减额转入模拟现金，组合分母保持不变。
   dueHours: 24

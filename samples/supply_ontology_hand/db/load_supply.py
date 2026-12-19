@@ -164,6 +164,8 @@ def _ensure_po_derived_columns(database: str) -> None:
     try:
         with engine.begin() as conn:
             conn.execute(text(PO_DERIVED_COLUMNS.read_text(encoding="utf-8")))
+            for filename in ("arrival_watch.sql", "arrival_view.sql"):
+                conn.exec_driver_sql(Path(__file__).with_name(filename).read_text(encoding="utf-8"))
     finally:
         engine.dispose()
 
@@ -194,7 +196,6 @@ def load_supply() -> None:
         _drop_database(loading)
         raise SystemExit(f"row counts do not match the published list: {report}")
     _create_indexes(loading)
-    _ensure_po_derived_columns(loading)
     _create_database(database)
     admin = _engine(_admin_database())
     tables = resolve_load_order(mapping)
@@ -205,6 +206,7 @@ def load_supply() -> None:
         conn.execute(text(f"RENAME TABLE {renames}"))
     admin.dispose()
     _drop_database(loading)
+    _ensure_po_derived_columns(database)
     _write_meta(database, version)
     print(f"loaded {len(report)} tables into {database}")
 

@@ -1,0 +1,38 @@
+{
+  "links": [
+    [
+      "response_reserve",
+      "响应关联补调回执",
+      "response_events",
+      "dispatch_reserve_orders",
+      "event_id",
+      "business_key"
+    ],
+    [
+      "response_baseline",
+      "响应关联联合调度基线",
+      "response_events",
+      "dispatch_baseline",
+      "event_id",
+      "event_id"
+    ]
+  ],
+  "rules": [
+    {
+      "id": "response_shortfall",
+      "title": "联合调度功率不足",
+      "subject": "response_events",
+      "hours": 2,
+      "note": "对照调度基线和补调回执，核对目标缺口。部分补调继续跟进。",
+      "query": "MATCH (a:response_events)-[:response_baseline]->(s:dispatch_baseline)\nWHERE a.status_code='active' AND a.target_kw > s.available_kw AND a.response_date>'2027-02-28' AND a.announced_date<='2027-02-28'\nOPTIONAL MATCH (a)-[:response_reserve]->(b:dispatch_reserve_orders)\nWHERE b.executed_at IS NOT NULL AND b.request_ref IS NOT NULL AND b.approved_by IS NOT NULL AND b.remaining IN ['0.000000','0.00','0']\nWITH a,s,count(b.business_key) AS n WHERE n=0\nRETURN a.event_id AS key,a.name AS name,a.target_kw AS target,s.available_kw AS planned"
+    },
+    {
+      "id": "device_pending",
+      "title": "设备调度待确认",
+      "subject": "dispatch_allocations",
+      "hours": 2,
+      "note": "逐笔核实拟议分配。已承诺或已取消后退出待确认清单，补调不会确认原设备。",
+      "query": "MATCH (a:dispatch_allocations)-[:allocation_to_event]->(b:response_events)\nWHERE a.status_code='proposed' AND b.response_date > '2027-02-28' AND b.status_code='active' AND b.announced_date <= '2027-02-28' AND a.known_date <= '2027-02-28'\nRETURN a.allocation_id AS key,b.name AS name,b.event_id AS response,a.device_id AS device"
+    }
+  ]
+}
