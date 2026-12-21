@@ -1,0 +1,37 @@
+---
+type: object_type
+id: as_collaboration_record
+name: 售后协同处置记录
+tags: [源表实体, 电商]
+---
+
+## ObjectType: 售后协同处置记录
+
+读取业务库中的售后处置状态与记录，登记或审批不代表退款到账。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | ecommerce_resource_as_collaboration_record | after_sales_handling_records |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| record_id | 登记编号 | string | 登记编号 | record_id |
+| case_id | 售后单编号 | integer | 售后单编号 | case_id |
+| handling_type | 处置类型 | string | 处置类型 | handling_type |
+| escalation_id | 升级编号 | string | 升级编号 | escalation_id |
+| payload_json | 处置内容 | string | 处置内容 | payload_json |
+| snapshot_json | 登记时事实 | string | 登记时事实 | snapshot_json |
+| case_version | 售后版本 | string | 售后版本 | case_version |
+| created_at | 登记时间 | datetime | 登记时间 | created_at |
+
+### Logic Properties
+
+### Keys
+
+Primary Keys: record_id
+Display Key: record_id
+Incremental Key:

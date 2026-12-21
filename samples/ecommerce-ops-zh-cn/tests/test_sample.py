@@ -24,6 +24,199 @@ PLATFORM = module('ecommerce_platform', 'platform/network.py')
 
 
 class SampleTests(unittest.TestCase):
+    def test_edition_install_and_first_scan(self):
+        from contextlib import ExitStack, redirect_stdout
+        from io import StringIO
+        bindings = PLATFORM.load(ROOT / 'tools/assets/bindings.json')
+        tables = [{'name': b['table'], 'id': b['table']} for b in bindings.values()]
+        for edition in ('community', 'professional', 'enterprise'):
+            with self.subTest(edition=edition), tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
+                source, output, receipt = [Path(tmp) / n for n in ('input', 'output', 'receipt')]
+                payload = dict(sample=PLATFORM.SAMPLE, edition=edition, version='0.2.0',
+                               knowledgeNetwork={'id': PLATFORM.KN}, database={'name': PLATFORM.KN},
+                               catalog={'id': 'test'}, services={'commerce-admin': {'actions': 'http://demo'}})
+                stack.enter_context(patch.dict(os.environ, BKN_SAMPLE_INPUT=str(source),
+                                    BKN_SAMPLE_OUTPUT=str(output), BKN_SAMPLE_RECEIPT=str(receipt)))
+                stack.enter_context(redirect_stdout(StringIO()))
+                mocks = {name: stack.enter_context(patch.object(PLATFORM, name)) for name in
+                         ('api', 'cli', 'register_tools', 'register_skills', 'bind_capabilities',
+                          'install_model', 'install_groups', 'scan_events', 'verify')}
+                mocks['cli'].side_effect = [tables, []]
+                mocks['verify'].return_value = {}
+                def run(mode):
+                    PLATFORM.persist(source, payload)
+                    with patch('sys.argv', ['network.py', mode]):
+                        PLATFORM.main()
+                run('install')
+                self.assertEqual(mocks['install_model'].call_args.args[-1], edition == 'community')
+                for step in ('register_tools', 'register_skills', 'bind_capabilities'):
+                    self.assertEqual(mocks[step].called, edition != 'community')
+                self.assertEqual(PLATFORM.load(output)['resources']['postWorkshopCheck'], edition == 'enterprise')
+                run('verify')
+                self.assertEqual(mocks['scan_events'].called, edition == 'professional')
+                if edition == 'enterprise':
+                    payload['workshopPublished'] = True
+                    run('verify')
+                    mocks['scan_events'].assert_called_once()
+
+    def test_community_native_model(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / 'kn'
+            shutil.copytree(ROOT / 'kn', dest)
+            PLATFORM.community_model(dest)
+            self.assertEqual({p.stem for p in (dest / 'object_types').glob('*.bkn')},
+                             set(PLATFORM.load(ROOT / 'model-contract.json')['bindings']))
+            self.assertEqual(len(list((dest / 'relation_types').glob('*.bkn'))), 58)
+            for omitted in ('action_types', 'object_metrics', 'concept_groups/ecommerce_exceptions.bkn'):
+                self.assertFalse((dest / omitted).exists())
+                self.assertNotIn(omitted, (dest / 'network.bkn').read_text(encoding='utf8'))
+
+    def test_collaboration_uses_only_installed_gateway_and_tables(self):
+        endpoint = 'http://sample-gateway:8080'
+        with self.assertRaises(ValueError):
+            PLATFORM.action_endpoint({})
+        payload = {'services': {'commerce-admin': {'actions': endpoint}}}
+        state = self.capability_state()
+        state.value['map']['ecommerce_collaboration_gateway'] = PLATFORM.action_endpoint(payload)
+        functions = state.render(PLATFORM.load(ROOT / 'tools/assets/functions.json'))
+        workflow, = [f for f in functions if f['name'] == 'aftersales_collaboration_workflow']
+        code = workflow['function_input']['code']
+        self.assertIn(endpoint + '/api/after-sales', code)
+        self.assertNotIn('dataset', code.lower())
+        contract = PLATFORM.load(ROOT / 'model-contract.json')
+        actions = PLATFORM.load(ROOT / 'tools/assets/actions.json')
+        ids = {a['id'] for a in actions if a['id'].startswith('as_')}
+        self.assertEqual(len(ids), 7)
+        self.assertNotIn('as_sync_collaboration_records', ids)
+        spec = PLATFORM.yaml.safe_load((ROOT / 'workshop/apps/morning.app.yaml').read_text(encoding='utf8'))
+        desk = next(cell for page in spec['pages'] for cell in page['regions']['cells']
+                    if cell['type'] == 'x-ecom.handlingDesk')
+        config = json.loads(desk['config']['definition'])
+        self.assertEqual({a['id'] for a in config['actions']}, ids)
+        for key, table in [('summaryType', 'after_sales_case_progress'),
+                           ('recordType', 'after_sales_handling_records')]:
+            self.assertEqual(contract['bindings'][config[key]]['table'], table)
+
+    def test_native_logic_properties(self):
+        objects = PLATFORM.load(ROOT / 'tools/assets/object-semantics.json')
+        props = [(oid, lp) for oid, obj in objects.items() for lp in obj.get('logic_properties') or []]
+        self.assertEqual(len(props), 5)
+        for oid, prop in props:
+            with self.subTest(oid=oid, name=prop['name']):
+                source = prop['data_source']
+                self.assertEqual((prop['type'], source['type']), ('cypher', 'cypher'))
+                self.assertEqual(set(source), {'type', 'statement'})
+                self.assertTrue(all(p['type'] == 'integer' for p in prop['parameters']))
+                text = (ROOT / 'kn/object_types' / (oid + '.bkn')).read_text(encoding='utf8')
+                self.assertIn(source['statement'], text)
+                self.assertEqual(set(re.findall(r'[$]([a-z_]+)', source['statement'])),
+                                 {p['name'] for p in prop['parameters']})
+
+    def test_recognition_conditions(self):
+        paths = list((ROOT / 'kn/action_types').glob('*.bkn'))
+        groups = []
+        for path in paths:
+            text = path.read_text(encoding='utf8')
+            self.assertNotIn('sub_conditions:', text)
+            if 'sub_conds:' in text:
+                trigger = text.split('### Trigger Condition')[1].split('```yaml')[1].split('```')[0]
+                terms = PLATFORM.yaml.safe_load(trigger)['sub_conds']
+                self.assertGreaterEqual(len(terms), 2)
+                self.assertTrue(all(term['field'] for term in terms))
+                groups.append(path)
+        self.assertEqual(len(groups), 4)
+
+    def test_event_detectors_use_exported_classes(self):
+        functions = PLATFORM.load(ROOT / 'tools/assets/functions.json')
+        names = {'ecommerce_business_event_candidates', 'ecommerce_record_business_event_check'}
+        detectors = [x for x in functions if x['name'] in names]
+        self.assertEqual(len(detectors), 2)
+        for detector in detectors:
+            code = detector['function_input']['code']
+            compile(code, detector['name'], 'exec')
+            self.assertIn("model['object_types']", code)
+            self.assertIn("obj=self.objects[self.code]", code)
+            self.assertNotIn("'/object-types/'+self.code", code)
+
+    def test_wait_for_schedule_without_replaying_action(self):
+        event = {'code': 'abc', 'recognition': 'recognize'}
+        schedule = {'id': 'sched', 'action_type_id': 'recognize'}
+        replies = [[], [], [schedule], {'execution_id': 'exec'}, [{'event_type': 'abc', 'time': 1, 'status': 'ok'}]]
+        with patch.object(PLATFORM, 'api', side_effect=replies) as api, patch.object(PLATFORM.time, 'sleep') as pause:
+            PLATFORM.run_recognition(event)
+            pause.assert_called_once_with(2)
+            self.assertEqual(sum(c.args[0] == 'POST' for c in api.call_args_list), 1)
+        with patch.object(PLATFORM, 'api', side_effect=[[], [schedule, schedule]]) as api:
+            with self.assertRaisesRegex(ValueError, 'single recognition schedule'):
+                PLATFORM.run_recognition(event)
+            self.assertFalse(any(c.args[0] == 'POST' for c in api.call_args_list))
+
+    def test_refresh_contract(self):
+        schema, _ = DB.fixture()
+        manifest = PLATFORM.load(ROOT / 'sample.yaml')
+        self.assertEqual(manifest['spec']['database']['expectedTables'], len(schema['tables']) + len(list(DB.ordered_views(schema))))
+        self.assertEqual(len(list(DB.ordered_views(schema))), 15)
+        for name in ('after_sales_escalations', 'after_sales_handling_records'):
+            self.assertEqual(schema['tables'][name]['rows'], 0)
+        for name, spec in schema['tables'].items():
+            with DB.gzip.open(ROOT / 'data' / spec['file']) as stream:
+                raw = stream.read()
+            self.assertEqual(DB.hashlib.sha256(raw).hexdigest(), spec['logical_sha256'], name)
+            self.assertEqual(raw.count(b'\n'), spec['rows'], name)
+
+    def test_snapshot_text_identifiers_sort_by_bytes(self):
+        from unittest.mock import Mock
+        schema, _ = DB.fixture()
+        spec = schema['tables']['simulation_metadata']
+        with DB.gzip.open(ROOT / 'data' / spec['file']) as stream:
+            rows = [json.loads(line) for line in stream]
+        self.assertNotEqual(rows, sorted(rows, key=lambda row: row[0].casefold()))
+        cursor = Mock()
+        cursor.fetchmany.side_effect = [sorted(rows, key=lambda row: row[0].encode()), []]
+        DB.verify_table(cursor, 'simulation_metadata', spec)
+        self.assertIn('ORDER BY BINARY '+DB.quote('meta_key'), cursor.execute.call_args.args[0])
+
+    def test_morning_queries_use_business_conditions(self):
+        app = PLATFORM.yaml.safe_load((ROOT / 'workshop/apps/morning.app.yaml').read_text(encoding='utf8'))
+        config = app['pages'][0]['regions']['cells'][0]['config']
+        story = json.loads(config['definition'])
+        requests = {q['id']: json.loads(q['request']) for q in story['queries']}
+        self.assertTrue(all(r['kind'] == 'cypher' for r in requests.values()))
+        metrics = {q['id']: q for q in config['metricQueries']}
+        self.assertEqual({key: q['period'] for key, q in metrics.items()},
+                         {'baseNet': 'previous', 'curNet': 'current', 'curReceipts': 'current', 'curRefunds': 'current'})
+        self.assertEqual(metrics['baseNet']['metric'], metrics['curNet']['metric'])
+        self.assertNotIn('$ids', str(requests))
+        self.assertNotIn('demoAfterSales', str(app))
+        self.assertIn('approved_amount >= 10000', requests['highCases']['statement'])
+        self.assertIn('refund_amount < c.approved_amount', requests['shortCases']['statement'])
+        for q in story['queries']:
+            r = requests[q['id']]
+            if '$fr' in r.get('statement', ''):
+                self.assertIn(q['period'], ['previous', 'current'])
+        for section in story['stages']:
+            for card in section['cards']:
+                self.assertIn(card['query'], requests.keys() | metrics.keys())
+
+    def test_morning_brief(self):
+        schema, _ = DB.fixture()
+        def rows(table):
+            spec = schema['tables'][table]
+            fields = [c['Field'] for c in spec['columns']]
+            with DB.gzip.open(ROOT / 'data' / spec['file']) as stream:
+                for line in stream:
+                    yield dict(zip(fields, map(DB.decode, json.loads(line)), strict=True))
+        orders = [o for o in rows('orders') if o['created_at'].date() >= datetime.date(2026, 12, 7)]
+        self.assertEqual(len(orders), 600)
+        self.assertEqual(sum(o['actual_amount'] for o in orders), 1254000)
+        payments = [p for p in rows('payments') if p['created_at'].date() >= datetime.date(2026, 12, 7)]
+        self.assertEqual(sum(p['payment_amount'] for p in payments if p['paid_at']), 1146000)
+        self.assertEqual(sum(p['refund_amount'] for p in payments if p['refund_at']), 36000)
+        cases = [c for c in rows('after_sales_cases') if c['synthetic_batch'] == 'DEMO_ECOM_20261214']
+        self.assertEqual(len(cases), 120)
+        self.assertEqual(sum(c['approved_amount'] - c['refund_amount'] for c in cases if c['status'] == 'completed'), 3000)
+
     def capability_state(self):
         tokens = set()
         for d in PLATFORM.load(ROOT / 'tools/assets/functions.json'):
@@ -41,8 +234,8 @@ class SampleTests(unittest.TestCase):
         args = request.call_args.args
         self.assertEqual(args[:2], ('POST', PLATFORM.BASE + '/capabilities'))
         mounts = args[2]['capabilities']
-        self.assertEqual(len(mounts), 52)
-        self.assertEqual(sum(m['capability_type'] == 'function' for m in mounts), 49)
+        self.assertEqual(len(mounts), 53)
+        self.assertEqual(sum(m['capability_type'] == 'function' for m in mounts), 50)
         self.assertEqual(sum(m['capability_type'] == 'skill' for m in mounts), 3)
         self.assertNotIn('knowledge_base', {m['capability_type'] for m in mounts})
         phase.assert_called_once_with('mounts')
@@ -86,8 +279,8 @@ class SampleTests(unittest.TestCase):
 
     def test_all_function_sources_compile_and_are_scoped_to_sample(self):
         functions = PLATFORM.load(ROOT / 'tools/assets/functions.json')
-        self.assertEqual(len(functions), 49)
-        self.assertEqual(sum(d['metadata_type'] == 'function' for d in functions), 39)
+        self.assertEqual(len(functions), 50)
+        self.assertEqual(sum(d['metadata_type'] == 'function' for d in functions), 40)
         for d in functions:
             f = d.get('function_input', {})
             if f.get('script_type') == 'python':
@@ -110,11 +303,11 @@ class SampleTests(unittest.TestCase):
                 for child in v: visit(child)
         for d in definitions: visit(d)
 
-    def test_event_managed_definitions_are_not_imported_twice(self):
+    def test_native_event_classes_have_managed_subject_relations(self):
         events = PLATFORM.load(ROOT / 'tools/assets/events.json')
-        self.assertEqual(len(events), 7)
+        self.assertEqual(len(events), 11)
         for event in events:
-            self.assertFalse((ROOT / 'kn/object_types' / (event['code'] + '.bkn')).exists())
+            self.assertIn('kinds:', (ROOT / 'kn/object_types' / (event['code'] + '.bkn')).read_text(encoding='utf8'))
             self.assertFalse((ROOT / 'kn/relation_types' / (event['code'] + '_subject.bkn')).exists())
         policies = {e['code']: e['rule'] for e in events}
         self.assertEqual(policies['payment_failure_unrecovered']['thresholds']['quiet_wait_minutes'], 15)
@@ -162,25 +355,25 @@ class SampleTests(unittest.TestCase):
         calls = []
         def request(method, path, body=None):
             if method == 'GET':
-                return {'entries': events} if path.endswith('/event-types') else {'concept_groups': current}
+                return {'concept_groups': current}
             calls.append((method, path, body)); return {}
         class FakeState:
             render = staticmethod(lambda value: value)
             phase = staticmethod(lambda name: None)
         with patch.object(PLATFORM, 'api', side_effect=request):
-            PLATFORM.install_events(FakeState())
+            PLATFORM.install_groups(FakeState(), False)
         memberships = [body for method, path, body in calls if path.endswith('strict_mode=true')]
         self.assertEqual(len(memberships), 1)
         self.assertEqual({i['id'] for i in memberships[0]['entries']}, {e['code'] for e in events})
 
     def test_http_success_with_unknown_event_check_is_rejected(self):
         native = next(e for e in PLATFORM.load(ROOT / 'tools/assets/events.json') if e.get('rule_tool'))
-        original_load = PLATFORM.load
-        def selected_load(path):
-            return [native] if Path(path).name == 'events.json' else original_load(path)
-        with patch.object(PLATFORM, 'load', side_effect=selected_load), patch.object(PLATFORM, 'api', return_value={'check': {'status': 'unknown'}}):
+        responses = [[], [{'action_type_id': native['recognition'], 'id': 's1'}],
+                     {'execution_id': 'run1'}, [{'event_type': native['code'], 'time': 2, 'status': 'unknown'}]]
+        with patch.object(PLATFORM, 'api', side_effect=responses):
             with self.assertRaisesRegex(ValueError, 'native event check incomplete'):
-                PLATFORM.scan_events(None)
+                PLATFORM.run_recognition(native)
+
 
     def test_index_restore_keeps_fresh_physical_schema_and_new_columns(self):
         current = [{'name': 'id', 'type': 'integer', 'original_type': 'BIGINT', 'filterable': False},

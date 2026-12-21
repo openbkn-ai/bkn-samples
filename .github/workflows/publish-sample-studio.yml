@@ -2,7 +2,7 @@ name: Publish sample catalog service
 
 on:
   push:
-    branches: [main, "validation/66-swr-*"]
+    branches: [main, "validation/66-swr-*", "feat/ecommerce-ops-zh-cn-sample"]
     tags:
       - "v*"
   workflow_dispatch:
@@ -54,6 +54,8 @@ jobs:
             stamp="$(TZ=UTC git show -s --format=%cd --date=format-local:%Y%m%d%H%M%S HEAD)"
             sha="$(git rev-parse --short=7 HEAD)"
             version="${base_version}-release.${stamp}.sha${sha}"
+          elif [[ "${GITHUB_REF_NAME}" == feat/ecommerce-ops-zh-cn-sample ]]; then
+            version="$(cat VERSION)-ecommerce.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}"
           elif [[ "${GITHUB_REF_NAME}" == validation/66-swr-* ]]; then
             version="$(cat VERSION)-rc.66.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}"
           elif [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
@@ -169,6 +171,28 @@ jobs:
         run: |
           echo "${{ github.token }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
           helm push "/tmp/charts/bkn-sample-studio-${{ steps.version.outputs.value }}.tgz" "oci://ghcr.io/openbkn-ai/charts"
+      - name: Publish optional commerce chart separately
+        continue-on-error: true
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          helm lint deploy/charts/bkn-commerce-admin
+          helm package deploy/charts/bkn-commerce-admin --version "$VERSION" --destination /tmp/charts
+          helm push "/tmp/charts/bkn-commerce-admin-${VERSION}.tgz" "oci://ghcr.io/openbkn-ai/charts"
+      - name: Mirror candidate charts to SWR and verify downloads
+        if: github.ref == 'refs/heads/feat/ecommerce-ops-zh-cn-sample'
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          set -euo pipefail
+          registry=swr.cn-east-3.myhuaweicloud.com
+          echo "$SWR_PASSWORD" | helm registry login "$registry" -u "$SWR_USERNAME" --password-stdin
+          mkdir -p /tmp/verified
+          for name in bkn-commerce-admin bkn-sample-studio; do
+            helm push "/tmp/charts/$name-$VERSION.tgz" "oci://$registry/openbkn-ai/charts"
+            helm pull "oci://$registry/openbkn-ai/charts/$name" --version "$VERSION" -d /tmp/verified
+            cmp "/tmp/charts/$name-$VERSION.tgz" "/tmp/verified/$name-$VERSION.tgz"
+          done
       - uses: actions/upload-artifact@v4
         if: startsWith(github.ref, 'refs/heads/validation/66-swr-')
         with:

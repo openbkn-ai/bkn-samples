@@ -1,0 +1,23 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bkn-commerce-admin
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+spec:
+  {{- with .Values.ingress.ingressClass }}
+  ingressClassName: {{ . | quote }}
+  {{- end }}
+  rules:
+    - http:
+        paths:
+          - path: /ecommerce-admin
+            pathType: Prefix
+            backend:
+              service:
+                name: bkn-commerce-admin
+                port:
+                  number: 8000
+{{- end }}

@@ -62,7 +62,11 @@ def fixture():
 def verify_table(cursor, table, spec):
     fields = [c['Field'] for c in spec['columns']]
     order = spec['primary_keys'] or fields
-    cursor.execute('SELECT ' + ','.join(map(quote, fields)) + ' FROM ' + quote(table) + ' ORDER BY ' + ','.join(map(quote, order)))
+    # Snapshot text keys are byte-ordered. MariaDB's default unicode_ci
+    # interleaves uppercase batch IDs with lowercase metadata keys.
+    types = {c['Field']: c['Type'].lower() for c in spec['columns']}
+    ordering = [('BINARY ' if 'char' in types[field] else '') + quote(field) for field in order]
+    cursor.execute('SELECT ' + ','.join(map(quote, fields)) + ' FROM ' + quote(table) + ' ORDER BY ' + ','.join(ordering))
     digest = hashlib.sha256()
     count = 0
     while True:
@@ -74,6 +78,41 @@ def verify_table(cursor, table, spec):
             count += 1
     require(count == spec['rows'], 'row count differs: ' + table)
     require(digest.hexdigest() == spec['logical_sha256'], 'business data differs: ' + table)
+
+
+def ordered_views(schema):
+    pending = dict(schema['views'])
+    while pending:
+        before = len(pending)
+        for name, spec in list(pending.items()):
+            ddl = spec['ddl']
+            require('DEFINER=' not in ddl.upper() and 'SQL SECURITY INVOKER' in ddl.upper(),
+                    'unsafe view: ' + name)
+            if any(quote(other) in ddl for other in pending if other != name):
+                continue
+            yield name, ddl
+            del pending[name]
+        require(len(pending) < before, 'cyclic view dependencies')
+
+
+def verify_progress(q):
+    # After the first load, these tables are mutable. Check their invariants
+    # instead of requiring the original zero-record fixture on every retry.
+    q.execute("""SELECT COUNT(*) FROM after_sales_cases c
+        LEFT JOIN after_sales_case_progress p ON p.case_id=c.case_id
+        LEFT JOIN after_sales_handling_records r ON r.record_id=p.latest_record_id AND r.case_id=c.case_id
+        LEFT JOIN after_sales_escalations t ON t.escalation_id=p.task_id AND t.case_id=c.case_id
+        WHERE p.case_id IS NULL
+           OR p.record_count<>(SELECT COUNT(*) FROM after_sales_handling_records h WHERE h.case_id=c.case_id)
+           OR (p.record_count>0 AND r.record_id IS NULL)
+           OR (p.task_id IS NOT NULL AND (t.escalation_id IS NULL OR t.status<>p.task_status
+               OR p.task_version IS NULL OR t.version<>p.task_version))
+           OR (p.task_id IS NULL AND p.task_status<>'no_task')""")
+    require(q.fetchone()[0] == 0, 'after-sales progress differs from business records')
+    for table in ('after_sales_case_progress', 'after_sales_handling_records', 'after_sales_escalations'):
+        q.execute('SELECT COUNT(*) FROM ' + quote(table) +
+                  ' x LEFT JOIN after_sales_cases c ON x.case_id=c.case_id WHERE c.case_id IS NULL')
+        require(q.fetchone()[0] == 0, 'orphan rows: ' + table)
 
 
 def main():
@@ -106,7 +145,7 @@ def main():
         q.execute('SET FOREIGN_KEY_CHECKS=0')
         if mode == 'init' and meta[1] != 'ready':
             q.execute('SHOW TABLES'); existing = {r[0] for r in q.fetchall()}
-            require(existing <= set(schema['tables']) | {'bkn_sample_meta'}, 'unexpected tables in owned database')
+            require(existing <= set(schema['tables']) | set(schema['views']) | {'bkn_sample_meta'}, 'unexpected tables in owned database')
             for table, spec in schema['tables'].items():
                 if table in existing:
                     try:
@@ -131,9 +170,19 @@ def main():
                         q.executemany(stmt, batch)
                 connection.commit()
                 verify_table(q, table, spec)
+            for name, ddl in ordered_views(schema):
+                if name not in existing:
+                    q.execute(ddl)
+                q.execute('SELECT * FROM ' + quote(name) + ' LIMIT 0')
             q.execute("UPDATE bkn_sample_meta SET status='ready' WHERE sample_id=%s", (SAMPLE,)); connection.commit()
+        for name in schema['views']:
+            q.execute('SELECT * FROM ' + quote(name) + ' LIMIT 0')
         for table, spec in schema['tables'].items():
+            if meta[1] == 'ready' and table in ('after_sales_case_progress', 'after_sales_handling_records',
+                                                'after_sales_escalations'):
+                continue
             verify_table(q, table, spec)
+        verify_progress(q)
         q.execute('SET FOREIGN_KEY_CHECKS=1')
     print(json.dumps({'ok': True, 'tables': len(schema['tables']), 'records': sum(t['rows'] for t in schema['tables'].values()), 'data_digest': digest}))
 

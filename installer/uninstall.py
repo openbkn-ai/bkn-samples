@@ -316,6 +316,9 @@ def execute_uninstall(state_dir, sample, api, kubectl):
         # Published metric versions are immutable and cannot be deleted through
         # the draft API. Ownership is checked above before deleting this scope.
         checkpoint("preflight", "succeeded")
+        if record.get("managedServices"):
+            from installer.product_service import ProductService
+            ProductService(kubectl, record["managedServices"]["namespace"], state_dir).stop(record)
         for stage, paths in (("knowledge", [*app_paths, *([network_path] if network_path else [])]), ("capabilities", execution_paths), ("discover", [*dataset_paths, catalog_path] if catalog_path else [])):
             checkpoint(stage, "running")
             for path in paths:
@@ -368,6 +371,7 @@ def execute_uninstall(state_dir, sample, api, kubectl):
         record.update(status="uninstalled", finishedAt=timestamp())
         record.pop("error", None)
         record.pop("workshopApps", None)
+        record.pop("managedServices", None)
         for filename in ("owned-execution.json", "config.yaml", "database-credentials.json"):
             (state_dir / sample / filename).unlink(missing_ok=True)
     except Exception as error:

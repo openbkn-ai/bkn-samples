@@ -16,7 +16,8 @@
     "check_schedule": {
       "cron": "0 8 * * *",
       "timezone": "Asia/Shanghai"
-    }
+    },
+    "recognition": "coupon_abnormal_orders_recognition"
   },
   {
     "code": "coupon_invalid_validity",
@@ -51,7 +52,6 @@
       "evaluation_mode": "application",
       "activation_state": "ready_for_application_check",
       "approved": true,
-      "approval_source": "用户在本聊天明确确认支付15分钟、物流48小时、退货收货后24小时",
       "detector_version": "ecommerce-events-1.0.0",
       "criteria_version": 1,
       "thresholds": {
@@ -95,7 +95,8 @@
     "check_schedule": {
       "cron": "0 8 * * *",
       "timezone": "Asia/Shanghai"
-    }
+    },
+    "recognition": "orderoverdue_recognition"
   },
   {
     "code": "payment_failure_unrecovered",
@@ -109,7 +110,6 @@
       "evaluation_mode": "application",
       "activation_state": "ready_for_application_check",
       "approved": true,
-      "approval_source": "用户在本聊天明确确认支付15分钟、物流48小时、退货收货后24小时",
       "detector_version": "ecommerce-events-1.0.0",
       "criteria_version": 1,
       "thresholds": {
@@ -136,7 +136,6 @@
       "evaluation_mode": "application",
       "activation_state": "ready_for_application_check",
       "approved": true,
-      "approval_source": "用户在本聊天明确确认支付15分钟、物流48小时、退货收货后24小时",
       "detector_version": "ecommerce-events-1.0.0",
       "criteria_version": 1,
       "thresholds": {},
@@ -161,7 +160,6 @@
       "evaluation_mode": "application",
       "activation_state": "ready_for_application_check",
       "approved": true,
-      "approval_source": "用户在本聊天明确确认支付15分钟、物流48小时、退货收货后24小时",
       "detector_version": "ecommerce-events-1.0.0",
       "criteria_version": 1,
       "thresholds": {
@@ -175,5 +173,61 @@
     "rule_version": "ev1_b540d0763f65",
     "rule_tool": null,
     "check_schedule": null
+  },
+  {
+    "code": "as_completed_refund_except",
+    "name": "售后完成但退款金额超出批准金额",
+    "source": "rule",
+    "subject": "after_sales_case",
+    "severity": "high",
+    "rule": {},
+    "rule_tool": null,
+    "recognition": "as_completed_refund_except_recognition",
+    "check_schedule": {
+      "cron": "0 8 * * *",
+      "timezone": "Asia/Shanghai"
+    }
+  },
+  {
+    "code": "as_completed_refund_shortfall",
+    "name": "售后完成但退款金额不足",
+    "source": "rule",
+    "subject": "after_sales_case",
+    "severity": "high",
+    "rule": {},
+    "rule_tool": null,
+    "recognition": "as_completed_refund_shortfall_check",
+    "check_schedule": {
+      "cron": "*/15 * * * *",
+      "timezone": "Asia/Shanghai"
+    }
+  },
+  {
+    "code": "as_high_value_refund_pending",
+    "name": "万元以上售后待退款",
+    "source": "rule",
+    "subject": "after_sales_case",
+    "severity": "high",
+    "rule": {},
+    "rule_tool": null,
+    "recognition": "as_high_value_refund_pending_check",
+    "check_schedule": {
+      "cron": "*/15 * * * *",
+      "timezone": "Asia/Shanghai"
+    }
+  },
+  {
+    "code": "as_return_refund_overdue",
+    "name": "售后收货超24小时未完成",
+    "source": "rule",
+    "subject": "after_sales_case",
+    "severity": "medium",
+    "rule": {},
+    "rule_tool": null,
+    "recognition": "as_return_refund_overdue_check",
+    "check_schedule": {
+      "cron": "*/15 * * * *",
+      "timezone": "Asia/Shanghai"
+    }
   }
 ]

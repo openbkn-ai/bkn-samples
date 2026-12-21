@@ -58,23 +58,27 @@ alert_quantity:
 
 | Display Name | Type | Description |
 |--------------|------|-------------|
-| SKU销量情景毛利估算 | tool | 按当前SKU售价和成本计算指定销量的毛利，不包含税费、运费及退款。 |
+| SKU销量情景毛利估算 | cypher | 按当前SKU售价和成本计算指定销量的毛利，不包含税费、运费及退款。 |
 
 **Source**
 
-| Source Type | Source ID | Source Name | BoxID | ToolID | ResultPath |
-|-------------|-----------|-------------|-------|--------|------------|
-| tool |  | revenue_forecast | ecommerce_box_53615198c61d | ecommerce_tool_4d86bff37c78 | $.result |
+| Source Type | Source ID | Source Name |
+|-------------|-----------|-------------|
+| cypher |  |  |
+
+**Statement**
+
+```cypher
+MATCH (n:product_sku {sku_id: $sku_id})
+RETURN (n.price - n.cost_price) * $quantity AS gross_profit
+```
 
 **Parameters**
 
 | Name | Type | Source | Operation | ValueFrom | Value | Description |
 |------|------|--------|-----------|-----------|-------|-------------|
-| cost_price_field | string | Body |  | const | cost_price |  |
-| kn_id | string | Body |  | const | ecommerce_ops_zh_cn |  |
-| quantity | number | Body |  | input |  |  |
-| sale_price_field | string | Body |  | const | price |  |
-| sku_instance_id | number | Body |  | property | sku_id |  |
+| sku_id | integer | body |  | property | sku_id |  |
+| quantity | integer | Body |  | input |  |  |
 
 **Analysis Dimensions**
 
@@ -87,20 +91,26 @@ alert_quantity:
 
 | Display Name | Type | Description |
 |--------------|------|-------------|
-| SKU毛利率 | tool | 毛利率 = (price - cost_price) / price |
+| SKU毛利率 | cypher | 毛利率 = (price - cost_price) / price |
 
 **Source**
 
-| Source Type | Source ID | Source Name | BoxID | ToolID | ResultPath |
-|-------------|-----------|-------------|-------|--------|------------|
-| tool |  | calc_gross_margin | ecommerce_box_53615198c61d | ecommerce_tool_5b49bba32bf6 | $.result.rate_pct |
+| Source Type | Source ID | Source Name |
+|-------------|-----------|-------------|
+| cypher |  |  |
+
+**Statement**
+
+```cypher
+MATCH (n:product_sku {sku_id: $sku_id})
+RETURN CASE WHEN n.price = 0 THEN null ELSE round(100.0 * (n.price - n.cost_price) / n.price, 4) END AS rate_pct
+```
 
 **Parameters**
 
 | Name | Type | Source | Operation | ValueFrom | Value | Description |
 |------|------|--------|-----------|-----------|-------|-------------|
-| cost_price | number | Body |  | property | cost_price |  |
-| price | number | Body |  | property | price |  |
+| sku_id | integer | body |  | property | sku_id |  |
 
 **Analysis Dimensions**
 

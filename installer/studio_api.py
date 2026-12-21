@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import hashlib
+import os
 import re
 from pathlib import Path
 
@@ -266,6 +267,10 @@ def _card(item: dict, version: str, state: dict | None, actor_role: str, source_
         status = "unavailable"
     installable = actor_role == "admin" and status in {"not_installed", "failed", "conflict"}
     installed = status == "installed"
+    origin = None
+    if installed and (state or {}).get("managedServices", {}).get("uid"):
+        from installer.product_service import business_url
+        origin = business_url(item.get("name"))
     installed_version = str((state or {}).get("version") or "")
     receipt = (state or {}).get("resources", {}).get("ownedExecution")
     has_receipt = isinstance(receipt, dict) and all(isinstance(receipt.get(k), list) for k in ("toolboxes", "skills"))
@@ -277,6 +282,7 @@ def _card(item: dict, version: str, state: dict | None, actor_role: str, source_
         "version": version,
         "licenseNote": item.get("licenseNote", ""),
         "expectedTables": item.get("expectedTables", 0),
+        **({"businessSystemUrl": origin} if origin else {}),
         "knowledgeNetwork": {
             "id": item.get("knowledgeNetworkId", ""),
             "displayName": item.get("knowledgeNetworkDisplayName") or item.get("knowledgeNetworkId", ""),

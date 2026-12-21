@@ -2111,5 +2111,117 @@
         "display_name": "created_at"
       }
     }
+  },
+  "as_collaboration_record": {
+    "table": "after_sales_handling_records",
+    "resource_token": "ecommerce_resource_as_collaboration_record",
+    "fields": {
+      "record_id": {
+        "name": "record_id",
+        "type": "string",
+        "display_name": "record_id"
+      },
+      "case_id": {
+        "name": "case_id",
+        "type": "integer",
+        "display_name": "case_id"
+      },
+      "handling_type": {
+        "name": "handling_type",
+        "type": "string",
+        "display_name": "handling_type"
+      },
+      "escalation_id": {
+        "name": "escalation_id",
+        "type": "string",
+        "display_name": "escalation_id"
+      },
+      "payload_json": {
+        "name": "payload_json",
+        "type": "string",
+        "display_name": "payload_json"
+      },
+      "snapshot_json": {
+        "name": "snapshot_json",
+        "type": "string",
+        "display_name": "snapshot_json"
+      },
+      "case_version": {
+        "name": "case_version",
+        "type": "string",
+        "display_name": "case_version"
+      },
+      "created_at": {
+        "name": "created_at",
+        "type": "datetime",
+        "display_name": "created_at"
+      }
+    }
+  },
+  "as_collaboration_summary": {
+    "table": "after_sales_case_progress",
+    "resource_token": "ecommerce_resource_as_collaboration_summary",
+    "fields": {
+      "case_id": {
+        "name": "case_id",
+        "type": "integer",
+        "display_name": "case_id"
+      },
+      "case_version": {
+        "name": "case_version",
+        "type": "string",
+        "display_name": "case_version"
+      },
+      "task_id": {
+        "name": "task_id",
+        "type": "string",
+        "display_name": "task_id"
+      },
+      "task_status": {
+        "name": "task_status",
+        "type": "string",
+        "display_name": "task_status"
+      },
+      "task_version": {
+        "name": "task_version",
+        "type": "integer",
+        "display_name": "task_version"
+      },
+      "assignee_id": {
+        "name": "assignee_id",
+        "type": "string",
+        "display_name": "assignee_id"
+      },
+      "due_at": {
+        "name": "due_at",
+        "type": "datetime",
+        "display_name": "due_at"
+      },
+      "next_assignee_id": {
+        "name": "next_assignee_id",
+        "type": "string",
+        "display_name": "next_assignee_id"
+      },
+      "next_due_at": {
+        "name": "next_due_at",
+        "type": "datetime",
+        "display_name": "next_due_at"
+      },
+      "proposed_handling": {
+        "name": "proposed_handling",
+        "type": "string",
+        "display_name": "proposed_handling"
+      },
+      "record_count": {
+        "name": "record_count",
+        "type": "integer",
+        "display_name": "record_count"
+      },
+      "latest_record_id": {
+        "name": "latest_record_id",
+        "type": "string",
+        "display_name": "latest_record_id"
+      }
+    }
   }
 }

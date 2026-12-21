@@ -324,9 +324,15 @@ def main() -> None:
     runner.recover_interrupted()
     configured_version = os.environ.get("BKN_SAMPLE_PLATFORM_VERSION", "").strip()
     configured_capabilities = os.environ.get("BKN_SAMPLE_PLATFORM_CAPABILITIES", "").strip()
+    from installer.product_service import CAPABILITY, service_namespace
+    enabled = set(configured_capabilities.split(",")) if configured_capabilities else set(CAPABILITIES)
+    if service_namespace():
+        enabled.add(CAPABILITY)
+    else:
+        enabled.discard(CAPABILITY)
     remote = RemoteInstallation(root, state_dir, configured_version,
                                 {"aarch64": "arm64", "arm64": "arm64", "x86_64": "amd64", "AMD64": "amd64"}.get(platform.machine(), platform.machine()),
-                                configured_capabilities.split(",") if configured_capabilities else sorted(CAPABILITIES),
+                                sorted(enabled),
                                 os.environ.get("BKN_SAMPLE_EXECUTOR_IMAGE_REF", ""))
     source = ProductCatalog(state_dir, root / "protocol/draft/schemas/catalog.schema.json", root,
                             lambda: remote.platform_version,

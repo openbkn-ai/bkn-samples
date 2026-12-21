@@ -65,20 +65,26 @@ payment_method:
 
 | Display Name | Type | Description |
 |--------------|------|-------------|
-| 订单折扣率 | tool | 折扣率 = discount_amount / total_amount |
+| 订单折扣率 | cypher | 折扣率 = discount_amount / total_amount |
 
 **Source**
 
-| Source Type | Source ID | Source Name | BoxID | ToolID | ResultPath |
-|-------------|-----------|-------------|-------|--------|------------|
-| tool |  | calc_discount_rate | ecommerce_box_53615198c61d | ecommerce_tool_b161f515d2bb | $.result.rate_pct |
+| Source Type | Source ID | Source Name |
+|-------------|-----------|-------------|
+| cypher |  |  |
+
+**Statement**
+
+```cypher
+MATCH (n:order {order_id: $order_id})
+RETURN CASE WHEN n.total_amount = 0 THEN null ELSE round(100.0 * n.discount_amount / n.total_amount, 4) END AS rate_pct
+```
 
 **Parameters**
 
 | Name | Type | Source | Operation | ValueFrom | Value | Description |
 |------|------|--------|-----------|-----------|-------|-------------|
-| discount_amount | number | Body |  | property | discount_amount |  |
-| total_amount | number | Body |  | property | total_amount |  |
+| order_id | integer | body |  | property | order_id |  |
 
 **Analysis Dimensions**
 

@@ -20,6 +20,7 @@ import yaml
 from installer.catalog_source import object_pairs, pinned_url, read_url
 from installer.contract import load_sample, validate_document
 from installer import diagnostics
+from installer.product_service import CAPABILITY, service_contract
 
 MAX_ARCHIVE = 128 * 1024 * 1024
 MAX_CONTENT = 512 * 1024 * 1024
@@ -37,7 +38,7 @@ PROFILE = "openbkn.ai/sample-install.v1"
 CAPABILITIES = {"database.shared", "vega.catalog", "knowledge-network.import.kn-json",
                 "knowledge-network.import.bkn-directory",
                 "execution.function", "execution.skill", "sample.experience-set", "sample.workshop-apps",
-                "sample.workshop-components", "sample.workshop-metrics"}
+                "sample.workshop-components", "sample.workshop-metrics", CAPABILITY}
 
 
 class UniqueLoader(yaml.SafeLoader):
@@ -286,6 +287,12 @@ def validate_package(sample_dir, release):
     document = load_sample(sample_dir)
     require(not validate_document(sample_dir, document), "package installation contract is invalid")
     require(document["metadata"]["name"] == sample["metadata"]["sampleId"], "package sample identity differs")
+    required = sample["spec"]["requires"]["capabilities"]
+    require(bool(document["spec"].get("services")) == (CAPABILITY in required),
+            "product service requirements differ")
+    if CAPABILITY in required:
+        require("database.shared" in required, "expected shared database")
+        service_contract(document)
     dependency = sample["spec"]["delivery"]["dataDependencies"][0]
     database = document["spec"]["database"]
     require(database["name"] == dependency["databaseName"] and database["expectedTables"] == dependency["expectedTables"],

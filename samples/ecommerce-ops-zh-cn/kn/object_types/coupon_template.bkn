@@ -60,20 +60,26 @@ validity_type:
 
 | Display Name | Type | Description |
 |--------------|------|-------------|
-| 优惠券核销率 | tool | 模板累计已核销数量/累计已发放数量；零分母返回无定义。源字段来自券模板，不依赖用券统计视图。 |
+| 优惠券核销率 | cypher | 模板累计已核销数量/累计已发放数量；零分母返回无定义。源字段来自券模板，不依赖用券统计视图。 |
 
 **Source**
 
-| Source Type | Source ID | Source Name | BoxID | ToolID | ResultPath |
-|-------------|-----------|-------------|-------|--------|------------|
-| tool |  | calc_ratio | ecommerce_box_53615198c61d | ecommerce_tool_53fe1149ca70 | $.result.rate_pct |
+| Source Type | Source ID | Source Name |
+|-------------|-----------|-------------|
+| cypher |  |  |
+
+**Statement**
+
+```cypher
+MATCH (n:coupon_template {template_id: $template_id})
+RETURN CASE WHEN n.issued_quantity = 0 THEN null ELSE round(100.0 * n.used_quantity / n.issued_quantity, 4) END AS rate_pct
+```
 
 **Parameters**
 
 | Name | Type | Source | Operation | ValueFrom | Value | Description |
 |------|------|--------|-----------|-----------|-------|-------------|
-| numerator | number | body |  | property | used_quantity |  |
-| denominator | number | body |  | property | issued_quantity |  |
+| template_id | integer | body |  | property | template_id |  |
 
 **Analysis Dimensions**
 

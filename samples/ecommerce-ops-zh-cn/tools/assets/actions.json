@@ -1269,5 +1269,544 @@
       "modify",
       "view_detail"
     ]
+  },
+  {
+    "id": "as_register_followup",
+    "name": "客服跟进登记",
+    "action_type": "modify",
+    "action_intent": "modify",
+    "object_type_id": "after_sales_case",
+    "operation_config": {
+      "type": "object"
+    },
+    "action_source": {
+      "type": "tool",
+      "box_id": "ecommerce_box_e34386c9b81a",
+      "tool_id": "ecommerce_tool_case_workflow"
+    },
+    "parameters": [
+      {
+        "name": "operation",
+        "type": "string",
+        "source": "body",
+        "value_from": "const",
+        "value": "followup"
+      },
+      {
+        "name": "case_id",
+        "type": "integer",
+        "source": "body",
+        "value_from": "property",
+        "value": "case_id"
+      },
+      {
+        "name": "expected_case_version",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "verification_result",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "opinion",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "next_step",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "submission_id",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "as_register_finance_review",
+    "name": "财务退款复核",
+    "action_type": "modify",
+    "action_intent": "modify",
+    "object_type_id": "after_sales_case",
+    "operation_config": {
+      "type": "object"
+    },
+    "action_source": {
+      "type": "tool",
+      "box_id": "ecommerce_box_e34386c9b81a",
+      "tool_id": "ecommerce_tool_case_workflow"
+    },
+    "parameters": [
+      {
+        "name": "operation",
+        "type": "string",
+        "source": "body",
+        "value_from": "const",
+        "value": "finance"
+      },
+      {
+        "name": "case_id",
+        "type": "integer",
+        "source": "body",
+        "value_from": "property",
+        "value": "case_id"
+      },
+      {
+        "name": "expected_case_version",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "conclusion",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "opinion",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "next_step",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "evidence_refs_json",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "submission_id",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "as_register_refund_reconcile",
+    "name": "退款差额核查",
+    "action_type": "modify",
+    "action_intent": "modify",
+    "object_type_id": "after_sales_case",
+    "operation_config": {
+      "type": "object"
+    },
+    "action_source": {
+      "type": "tool",
+      "box_id": "ecommerce_box_e34386c9b81a",
+      "tool_id": "ecommerce_tool_case_workflow"
+    },
+    "parameters": [
+      {
+        "name": "operation",
+        "type": "string",
+        "source": "body",
+        "value_from": "const",
+        "value": "reconcile"
+      },
+      {
+        "name": "case_id",
+        "type": "integer",
+        "source": "body",
+        "value_from": "property",
+        "value": "case_id"
+      },
+      {
+        "name": "expected_case_version",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "discrepancy_reason",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "conclusion",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "opinion",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "next_step",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "evidence_refs_json",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "submission_id",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "as_register_supervisor_review",
+    "name": "发起主管升级复核",
+    "action_type": "modify",
+    "action_intent": "modify",
+    "object_type_id": "after_sales_case",
+    "operation_config": {
+      "type": "object"
+    },
+    "action_source": {
+      "type": "tool",
+      "box_id": "ecommerce_box_e34386c9b81a",
+      "tool_id": "ecommerce_tool_case_workflow"
+    },
+    "parameters": [
+      {
+        "name": "operation",
+        "type": "string",
+        "source": "body",
+        "value_from": "const",
+        "value": "escalate"
+      },
+      {
+        "name": "case_id",
+        "type": "integer",
+        "source": "body",
+        "value_from": "property",
+        "value": "case_id"
+      },
+      {
+        "name": "expected_case_version",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "escalation_reason",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "proposed_handling",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "assignee_id",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "due_at",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "submission_id",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "as_submit_supervisor_approval",
+    "name": "主管同意处理建议",
+    "action_type": "modify",
+    "action_intent": "modify",
+    "object_type_id": "after_sales_case",
+    "operation_config": {
+      "type": "object"
+    },
+    "action_source": {
+      "type": "tool",
+      "box_id": "ecommerce_box_e34386c9b81a",
+      "tool_id": "ecommerce_tool_case_workflow"
+    },
+    "parameters": [
+      {
+        "name": "operation",
+        "type": "string",
+        "source": "body",
+        "value_from": "const",
+        "value": "approve"
+      },
+      {
+        "name": "case_id",
+        "type": "integer",
+        "source": "body",
+        "value_from": "property",
+        "value": "case_id"
+      },
+      {
+        "name": "expected_case_version",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "expected_task_id",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "expected_task_version",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "opinion",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "handling_requirements",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "submission_id",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "as_return_supervisor_review",
+    "name": "主管退回补材料",
+    "action_type": "modify",
+    "action_intent": "modify",
+    "object_type_id": "after_sales_case",
+    "operation_config": {
+      "type": "object"
+    },
+    "action_source": {
+      "type": "tool",
+      "box_id": "ecommerce_box_e34386c9b81a",
+      "tool_id": "ecommerce_tool_case_workflow"
+    },
+    "parameters": [
+      {
+        "name": "operation",
+        "type": "string",
+        "source": "body",
+        "value_from": "const",
+        "value": "return"
+      },
+      {
+        "name": "case_id",
+        "type": "integer",
+        "source": "body",
+        "value_from": "property",
+        "value": "case_id"
+      },
+      {
+        "name": "expected_case_version",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "expected_task_id",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "expected_task_version",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "opinion",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "handling_requirements",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "next_assignee_id",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "next_due_at",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "submission_id",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "as_submit_followup_evidence",
+    "name": "客服补充材料",
+    "action_type": "modify",
+    "action_intent": "modify",
+    "object_type_id": "after_sales_case",
+    "operation_config": {
+      "type": "object"
+    },
+    "action_source": {
+      "type": "tool",
+      "box_id": "ecommerce_box_e34386c9b81a",
+      "tool_id": "ecommerce_tool_case_workflow"
+    },
+    "parameters": [
+      {
+        "name": "operation",
+        "type": "string",
+        "source": "body",
+        "value_from": "const",
+        "value": "evidence"
+      },
+      {
+        "name": "case_id",
+        "type": "integer",
+        "source": "body",
+        "value_from": "property",
+        "value": "case_id"
+      },
+      {
+        "name": "expected_case_version",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "expected_task_id",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "expected_task_version",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "verification_result",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "opinion",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "next_step",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "evidence_refs_json",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      },
+      {
+        "name": "submission_id",
+        "type": "string",
+        "source": "body",
+        "value_from": "input",
+        "value": ""
+      }
+    ]
   }
 ]

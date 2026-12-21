@@ -18,6 +18,17 @@ from installer.state_store import write_json
 from installer.studio_api import ApiError, _card, _read_state, timestamp
 
 
+def validate_product_services(directory, release, document):
+    from installer.product_service import CAPABILITY, service_contract
+    require("serviceImages" not in release and not (directory / "services.lock").exists()
+            and not (directory / "runtime/services").exists(), "embedded service images are not supported")
+    enabled = CAPABILITY in release["requires"]["capabilities"]
+    require(bool(document["spec"].get("services")) == enabled, "product service requirements differ")
+    if enabled:
+        require(release.get("databaseRuntime") == "shared-mariadb", "expected shared database")
+        service_contract(document)
+
+
 class OfflinePackages:
     def __init__(self, root, state_dir, runtime):
         self.root, self.state_dir, self.runtime = root, state_dir, runtime
@@ -60,6 +71,7 @@ class OfflinePackages:
         if not shared:
             require((directory / "runtime/prepare_offline.py").is_file(), "offline image preparation tool is missing")
             validate_layout(directory / "runtime/oci", release["dataImageRef"], release["requires"]["architectures"])
+        validate_product_services(directory, release, document)
         notes = []
         for note in release["releaseNotes"]:
             require(re.fullmatch(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*", note["locale"]), "invalid notes locale")

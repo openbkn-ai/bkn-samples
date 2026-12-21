@@ -1,0 +1,47 @@
+{
+  "type": "x-ecom.handlingDesk",
+  "kind": "component",
+  "version": "1.1.0",
+  "workshopApi": 1,
+  "element": "ecom-handling-desk",
+  "entry": "index.js",
+  "label": {
+    "zh-CN": "售后协同闭环工作台",
+    "en-US": "After-sales Handling Desk"
+  },
+  "description": "正式行动确认、处置记录回读与主管退回补材料流程。",
+  "category": "display",
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "definition": {
+        "type": "string",
+        "title": "业务配置JSON",
+        "maxLength": 60000
+      }
+    },
+    "required": [
+      "definition"
+    ]
+  },
+  "data": {
+    "source": false,
+    "fields": "any"
+  },
+  "follows": false,
+  "emits": [],
+  "capabilities": [
+    "query",
+    "act"
+  ],
+  "describes": true,
+  "defaultSize": {
+    "w": 12,
+    "h": 20
+  },
+  "minSize": {
+    "w": 8,
+    "h": 12
+  },
+  "network": []
+}

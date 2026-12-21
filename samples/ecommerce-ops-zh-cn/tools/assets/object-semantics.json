@@ -1987,30 +1987,19 @@
       {
         "name": "lp_coupon_redeem_rate",
         "display_name": "优惠券核销率",
-        "type": "tool",
+        "type": "cypher",
         "comment": "模板累计已核销数量/累计已发放数量；零分母返回无定义。源字段来自券模板，不依赖用券统计视图。",
         "data_source": {
-          "type": "tool",
-          "id": "",
-          "name": "calc_ratio",
-          "box_id": "ecommerce_box_53615198c61d",
-          "tool_id": "ecommerce_tool_53fe1149ca70",
-          "result_path": "$.result.rate_pct"
+          "type": "cypher",
+          "statement": "MATCH (n:coupon_template {template_id: $template_id})\nRETURN CASE WHEN n.issued_quantity = 0 THEN null ELSE round(100.0 * n.used_quantity / n.issued_quantity, 4) END AS rate_pct"
         },
         "parameters": [
           {
-            "name": "numerator",
-            "type": "number",
+            "name": "template_id",
+            "type": "integer",
             "source": "body",
             "value_from": "property",
-            "value": "used_quantity"
-          },
-          {
-            "name": "denominator",
-            "type": "number",
-            "source": "body",
-            "value_from": "property",
-            "value": "issued_quantity"
+            "value": "template_id"
           }
         ]
       }
@@ -4216,30 +4205,19 @@
       {
         "name": "lp_order_discount_rate",
         "display_name": "订单折扣率",
-        "type": "tool",
+        "type": "cypher",
         "comment": "折扣率 = discount_amount / total_amount",
         "data_source": {
-          "type": "tool",
-          "id": "",
-          "name": "calc_discount_rate",
-          "box_id": "ecommerce_box_53615198c61d",
-          "tool_id": "ecommerce_tool_b161f515d2bb",
-          "result_path": "$.result.rate_pct"
+          "type": "cypher",
+          "statement": "MATCH (n:order {order_id: $order_id})\nRETURN CASE WHEN n.total_amount = 0 THEN null ELSE round(100.0 * n.discount_amount / n.total_amount, 4) END AS rate_pct"
         },
         "parameters": [
           {
-            "name": "discount_amount",
-            "type": "number",
-            "source": "Body",
+            "name": "order_id",
+            "type": "integer",
+            "source": "body",
             "value_from": "property",
-            "value": "discount_amount"
-          },
-          {
-            "name": "total_amount",
-            "type": "number",
-            "source": "Body",
-            "value_from": "property",
-            "value": "total_amount"
+            "value": "order_id"
           }
         ]
       }
@@ -7278,52 +7256,25 @@
       {
         "name": "revenue_forecast",
         "display_name": "SKU销量情景毛利估算",
-        "type": "tool",
+        "type": "cypher",
         "comment": "按当前SKU售价和成本计算指定销量的毛利，不包含税费、运费及退款。",
         "data_source": {
-          "type": "tool",
-          "id": "",
-          "name": "revenue_forecast",
-          "box_id": "ecommerce_box_53615198c61d",
-          "tool_id": "ecommerce_tool_4d86bff37c78",
-          "result_path": "$.result"
+          "type": "cypher",
+          "statement": "MATCH (n:product_sku {sku_id: $sku_id})\nRETURN (n.price - n.cost_price) * $quantity AS gross_profit"
         },
         "parameters": [
           {
-            "name": "cost_price_field",
-            "type": "string",
-            "source": "Body",
-            "value_from": "const",
-            "value": "cost_price"
-          },
-          {
-            "name": "kn_id",
-            "type": "string",
-            "source": "Body",
-            "value_from": "const",
-            "value": "ecommerce_ops_zh_cn",
-            "required": true
+            "name": "sku_id",
+            "type": "integer",
+            "source": "body",
+            "value_from": "property",
+            "value": "sku_id"
           },
           {
             "name": "quantity",
-            "type": "number",
+            "type": "integer",
             "source": "Body",
             "value_from": "input",
-            "required": true
-          },
-          {
-            "name": "sale_price_field",
-            "type": "string",
-            "source": "Body",
-            "value_from": "const",
-            "value": "price"
-          },
-          {
-            "name": "sku_instance_id",
-            "type": "number",
-            "source": "Body",
-            "value_from": "property",
-            "value": "sku_id",
             "required": true
           }
         ]
@@ -7331,30 +7282,19 @@
       {
         "name": "lp_sku_gross_margin",
         "display_name": "SKU毛利率",
-        "type": "tool",
+        "type": "cypher",
         "comment": "毛利率 = (price - cost_price) / price",
         "data_source": {
-          "type": "tool",
-          "id": "",
-          "name": "calc_gross_margin",
-          "box_id": "ecommerce_box_53615198c61d",
-          "tool_id": "ecommerce_tool_5b49bba32bf6",
-          "result_path": "$.result.rate_pct"
+          "type": "cypher",
+          "statement": "MATCH (n:product_sku {sku_id: $sku_id})\nRETURN CASE WHEN n.price = 0 THEN null ELSE round(100.0 * (n.price - n.cost_price) / n.price, 4) END AS rate_pct"
         },
         "parameters": [
           {
-            "name": "cost_price",
-            "type": "number",
-            "source": "Body",
+            "name": "sku_id",
+            "type": "integer",
+            "source": "body",
             "value_from": "property",
-            "value": "cost_price"
-          },
-          {
-            "name": "price",
-            "type": "number",
-            "source": "Body",
-            "value_from": "property",
-            "value": "price"
+            "value": "sku_id"
           }
         ]
       }
@@ -10278,24 +10218,19 @@
       {
         "name": "coupon_abnormal_order_count",
         "display_name": "优惠券异常订单数",
-        "type": "tool",
+        "type": "cypher",
         "comment": "按当前用户统计已付款且未取消订单中，优惠券用户不一致、过期使用、使用早于领取或关联订单不一致的去重订单数。",
         "data_source": {
-          "type": "tool",
-          "id": "",
-          "name": "coupon_abnormal_count_by_user",
-          "box_id": "ecommerce_box_53615198c61d",
-          "tool_id": "ecommerce_tool_5e3b98bcbee2",
-          "result_path": "$.value"
+          "type": "cypher",
+          "statement": "MATCH (o:order), (c:user_coupon)\nWHERE o.coupon_id = c.user_coupon_id\n  AND o.user_id = $user_id\n  AND o.payment_time IS NOT NULL\n  AND o.cancel_time IS NULL\n  AND (\n    o.user_id <> c.user_id\n    OR c.use_time > c.expire_time\n    OR c.use_time < c.receive_time\n    OR (c.order_id IS NOT NULL AND c.order_id <> o.order_id)\n  )\nRETURN count(DISTINCT o.order_id) AS abnormal_count"
         },
         "parameters": [
           {
             "name": "user_id",
-            "type": "number",
-            "source": "Body",
+            "type": "integer",
+            "source": "body",
             "value_from": "property",
-            "value": "user_id",
-            "required": true
+            "value": "user_id"
           }
         ]
       }

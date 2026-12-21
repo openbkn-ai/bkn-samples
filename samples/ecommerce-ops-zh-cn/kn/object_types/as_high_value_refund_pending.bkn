@@ -1,0 +1,31 @@
+---
+type: object_type
+id: as_high_value_refund_pending
+name: 万元以上售后待退款
+tags:
+- 电商
+kinds:
+- event
+---
+
+## ObjectType: 万元以上售后待退款
+
+每个对象是一条事件。
+
+### Event
+
+```yaml
+event:
+  source: rule
+  subject: after_sales_case
+  severity: high
+  handling_note: 已收货、批准金额达到10000元且尚未完成；阈值为本次设计默认值。财务与主管共同复核。
+  handlings:
+  - action_type_id: as_register_finance_review
+    mode: suggest
+  - action_type_id: as_register_supervisor_review
+    mode: suggest
+  escalation:
+    after_hours: 12
+    severity: critical
+```

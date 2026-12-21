@@ -206,6 +206,11 @@ def build(sample_dir, version, output, data_image_ref=None, image_layout=None, s
                     require(relative in {"index.json", "oci-layout"} or re.fullmatch(r"blobs/sha256/[a-f0-9]{64}", relative), "unexpected OCI layout file")
                     snapshots.append(("runtime/oci/" + relative, 0o644,
                                       json.dumps(index, sort_keys=True).encode() if relative == "index.json" else path))
+        if contract["spec"].get("services"):
+            require(shared_database, "product services require the shared sample database")
+            from installer.product_service import service_contract, CAPABILITY
+            service_contract(contract)
+            capabilities.append(CAPABILITY)
         descriptor = {
             "apiVersion": "samples.openbkn.ai/offline.v2", "version": version,
             **({"databaseRuntime": "shared-mariadb"} if shared_database else {"dataImageRef": data_image_ref}),

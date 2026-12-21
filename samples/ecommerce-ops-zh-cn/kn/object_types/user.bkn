@@ -44,19 +44,36 @@ tags: [MVP, 电商]
 
 | Display Name | Type | Description |
 |--------------|------|-------------|
-| 优惠券异常订单数 | tool | 按当前用户统计已付款且未取消订单中，优惠券用户不一致、过期使用、使用早于领取或关联订单不一致的去重订单数。 |
+| 优惠券异常订单数 | cypher | 按当前用户统计已付款且未取消订单中，优惠券用户不一致、过期使用、使用早于领取或关联订单不一致的去重订单数。 |
 
 **Source**
 
-| Source Type | Source ID | Source Name | BoxID | ToolID | ResultPath |
-|-------------|-----------|-------------|-------|--------|------------|
-| tool |  | coupon_abnormal_count_by_user | ecommerce_box_53615198c61d | ecommerce_tool_5e3b98bcbee2 | $.value |
+| Source Type | Source ID | Source Name |
+|-------------|-----------|-------------|
+| cypher |  |  |
+
+**Statement**
+
+```cypher
+MATCH (o:order), (c:user_coupon)
+WHERE o.coupon_id = c.user_coupon_id
+  AND o.user_id = $user_id
+  AND o.payment_time IS NOT NULL
+  AND o.cancel_time IS NULL
+  AND (
+    o.user_id <> c.user_id
+    OR c.use_time > c.expire_time
+    OR c.use_time < c.receive_time
+    OR (c.order_id IS NOT NULL AND c.order_id <> o.order_id)
+  )
+RETURN count(DISTINCT o.order_id) AS abnormal_count
+```
 
 **Parameters**
 
 | Name | Type | Source | Operation | ValueFrom | Value | Description |
 |------|------|--------|-----------|-----------|-------|-------------|
-| user_id | number | Body |  | property | user_id |  |
+| user_id | integer | body |  | property | user_id |  |
 
 **Analysis Dimensions**
 

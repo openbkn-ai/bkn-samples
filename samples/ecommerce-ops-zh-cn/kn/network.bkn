@@ -20,6 +20,12 @@ branch: main
 
 | ID | Name | File Path | Description |
 |----|------|-----------|-------------|
+| as_completed_refund_except | 售后完成但退款金额超出批准金额 | `object_types/as_completed_refund_except.bkn` | 平台托管事件。 |
+| as_completed_refund_shortfall | 售后完成但退款金额不足 | `object_types/as_completed_refund_shortfall.bkn` | 平台托管事件。 |
+| as_high_value_refund_pending | 万元以上售后待退款 | `object_types/as_high_value_refund_pending.bkn` | 平台托管事件。 |
+| as_return_refund_overdue | 售后收货超24小时未完成 | `object_types/as_return_refund_overdue.bkn` | 平台托管事件。 |
+| as_collaboration_summary | 售后协同进展 | `object_types/as_collaboration_summary.bkn` | 读取业务库中的售后处置状态与记录，登记或审批不代表退款到账。 |
+| as_collaboration_record | 售后协同处置记录 | `object_types/as_collaboration_record.bkn` | 读取业务库中的售后处置状态与记录，登记或审批不代表退款到账。 |
 | activity_product | 活动商品参与项 | `object_types/activity_product.bkn` | 活动参与的SKU/商品及活动价、活动库存、已售数量、限购等事实。 |
 | activity_rule | 活动规则配置 | `object_types/activity_rule.bkn` | 某营销活动实际保存的规则类型、配置与优先级。 |
 | after_sales_case | 售后单 | `object_types/after_sales_case.bkn` | 一次售后申请，区分申请、批准、退货接收和退款完成。 |
@@ -65,6 +71,8 @@ branch: main
 
 | ID | Name | File Path | Description |
 |----|------|-----------|-------------|
+| rel_as_collaboration_summary_case | 售后协同进展属于售后单 | `relation_types/rel_as_collaboration_summary_case.bkn` | 读取业务库中的售后处置状态与记录，登记或审批不代表退款到账。 |
+| rel_as_collaboration_record_case | 售后协同处置记录属于售后单 | `relation_types/rel_as_collaboration_record_case.bkn` | 读取业务库中的售后处置状态与记录，登记或审批不代表退款到账。 |
 | coupon_abnormal_orders_subject | 关于 | `relation_types/coupon_abnormal_orders_subject.bkn` | “已付款订单用券异常事件”事件所关于的对象。 |
 | coupon_invalid_validity_subject | 关于 | `relation_types/coupon_invalid_validity_subject.bkn` | “优惠券有效期异常事件”事件所关于的对象。 |
 | logistics_tracking_stalled_subject | 关于 | `relation_types/logistics_tracking_stalled_subject.bkn` | “运输轨迹停滞事件”事件所关于的对象。 |
@@ -133,6 +141,19 @@ branch: main
 
 | ID | Name | File Path | Description |
 |----|------|-----------|-------------|
+| as_submit_followup_evidence | 客服补充材料 | `action_types/as_submit_followup_evidence.bkn` | 通过电商业务接口登记并回读，未执行退款。 |
+| as_return_supervisor_review | 主管退回补材料 | `action_types/as_return_supervisor_review.bkn` | 通过电商业务接口登记并回读，未执行退款。 |
+| as_submit_supervisor_approval | 主管同意处理建议 | `action_types/as_submit_supervisor_approval.bkn` | 通过电商业务接口登记并回读，未执行退款。 |
+| as_register_supervisor_review | 发起主管升级复核 | `action_types/as_register_supervisor_review.bkn` | 通过电商业务接口登记并回读，未执行退款。 |
+| as_register_refund_reconcile | 退款差额核查 | `action_types/as_register_refund_reconcile.bkn` | 通过电商业务接口登记并回读，未执行退款。 |
+| as_register_finance_review | 财务退款复核 | `action_types/as_register_finance_review.bkn` | 通过电商业务接口登记并回读，未执行退款。 |
+| coupon_abnormal_orders_recognition | 识别已付款订单用券异常事件 | `action_types/coupon_abnormal_orders_recognition.bkn` | 识别并记录业务事件。 |
+| orderoverdue_recognition | 识别订单跨日未发货异常事件 | `action_types/orderoverdue_recognition.bkn` | 识别并记录业务事件。 |
+| as_completed_refund_except_recognition | 识别已完成售后多退 | `action_types/as_completed_refund_except_recognition.bkn` | 识别并记录业务事件。 |
+| as_completed_refund_shortfall_check | 识别售后退款金额不足 | `action_types/as_completed_refund_shortfall_check.bkn` | 识别并记录业务事件。 |
+| as_high_value_refund_pending_check | 识别万元以上售后待退款 | `action_types/as_high_value_refund_pending_check.bkn` | 识别并记录业务事件。 |
+| as_return_refund_overdue_check | 识别收货超24小时未完成售后 | `action_types/as_return_refund_overdue_check.bkn` | 识别并记录业务事件。 |
+| as_register_followup | 客服跟进登记 | `action_types/as_register_followup.bkn` | 通过电商业务接口登记并回读，未执行退款。 |
 | ecom_batch_update_brand_status_cond | 批量停用中国品牌 | `action_types/ecom_batch_update_brand_status_cond.bkn` | 对符合中国国家条件的品牌批量设置 inactive 状态。 |
 | ecom_create_brand | 新建品牌 | `action_types/ecom_create_brand.bkn` | 创建品牌记录，结果以电商业务系统为准 |
 | ecom_create_brand_name_country | 按名称与国家创建品牌 | `action_types/ecom_create_brand_name_country.bkn` | 使用执行工具创建品牌，运行时逐项填写并映射 brand_name、country |

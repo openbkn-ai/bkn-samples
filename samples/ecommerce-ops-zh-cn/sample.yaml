@@ -6,7 +6,7 @@
     "language": "zh-CN",
     "displayName": "电商经营决策（中文）",
     "summary": "订单收款、库存履约、采购补货、营销优惠券、售后与经营异常分析。",
-    "version": "0.1.1"
+    "version": "0.2.0"
   },
   "spec": {
     "studio": {
@@ -20,13 +20,22 @@
     "database": {
       "engine": "mariadb",
       "name": "ecommerce_ops_zh_cn",
-      "expectedTables": 46
+      "expectedTables": 64
     },
+    "services": [
+      {
+        "name": "commerce-admin",
+        "provider": "product",
+        "apiVersion": "v1",
+        "required": true,
+        "databaseRef": "sample"
+      }
+    ],
     "data": {
       "mode": "embedded",
       "lockFile": "dataset.lock"
     },
-    "platformVersion": ">=0.2.2 <0.3.0",
+    "platformVersion": ">=0.3.0 <0.4.0",
     "knowledgeNetwork": {
       "id": "ecommerce_ops_zh_cn",
       "displayName": "电商经营决策（中文）"

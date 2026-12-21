@@ -59,6 +59,12 @@ def property_semantics(properties):
     for prop in result or []:
         # These are runtime/index availability projections, not definitions.
         prop.pop('index_features', None); prop.pop('condition_operations', None)
+        prop.pop('filterable', None)
+        source = prop.get('data_source') or {}
+        if source.get('type') == 'cypher':
+            for key in ('id', 'name'):
+                if source.get(key) == '':
+                    source.pop(key)
         for parameter in prop.get('parameters') or []:
             parameter['comment'] = parameter.get('comment') or ''
             parameter['if_system_generate'] = bool(parameter.get('if_system_generate'))
@@ -198,6 +204,15 @@ def tool_body(definition, state):
     return body
 
 
+def action_endpoint(payload):
+    """Internal commerce Service supplied by the installer."""
+    endpoint = payload.get('services', {}).get('commerce-admin', {}).get('actions', '')
+    require(isinstance(endpoint, str) and re.fullmatch(
+        r'https?://[a-z0-9][a-z0-9.-]*(?::[0-9]{1,5})?(?:/[a-zA-Z0-9._-]+)*/?', endpoint),
+        'commerce-admin service endpoint is required')
+    return endpoint.rstrip('/')
+
+
 def register_tools(state):
     definitions = load(ASSETS / 'functions.json')
     for box in load(ASSETS / 'toolboxes.json'):
@@ -206,7 +221,7 @@ def register_tools(state):
             continue
         body = {'box_name': box['name'], 'box_desc': box['description'], 'metadata_type': box['metadata_type'], 'source': 'custom', 'box_category': 'data_process'}
         if box['metadata_type'] == 'openapi' and box.get('service_url'):
-            body['box_svc_url'] = box['service_url']
+            body['box_svc_url'] = state.render(box['service_url'])
         result = api('POST', TOOLS, body)
         state.remember('toolboxes', box['token'], result['box_id'])
     for d in definitions:
@@ -277,9 +292,28 @@ def bind_capabilities(state):
     state.phase('mounts')
 
 
-def install_model(state, tags):
+def community_model(dest):
+    """Project the temporary native model before validation and import."""
+    events = set(load(ROOT / 'model-contract.json')['event_codes'])
+    for folder in ('action_types', 'object_metrics'):
+        shutil.rmtree(dest / folder)
+    for code in events:
+        (dest / 'object_types' / (code + '.bkn')).unlink()
+    (dest / 'concept_groups/ecommerce_exceptions.bkn').unlink()
+    file = dest / 'network.bkn'
+    text = file.read_text(encoding='utf-8').split('## Directory Structure')[0]
+    text = re.sub(r'^### (?:Action Types|Object Metrics V1)\n.*?(?=^### |\Z)', '', text, flags=re.M | re.S)
+    excluded = events | {'ecommerce_exceptions'}
+    file.write_text(''.join(line for line in text.splitlines(True)
+                            if not line.startswith('|') or line.split('|')[1].strip() not in excluded),
+                    encoding='utf-8')
+
+
+def install_model(state, tags, community=False):
     with tempfile.TemporaryDirectory() as temp:
         dest = Path(temp) / 'kn'; shutil.copytree(ROOT / 'kn', dest)
+        if community:
+            community_model(dest)
         for file in dest.rglob('*'):
             if file.is_file():
                 file.write_text(state.render(file.read_text(encoding='utf-8')), encoding='utf-8')
@@ -299,27 +333,51 @@ def install_model(state, tags):
     state.phase('model')
 
 
-def install_events(state):
-    existing = {e['code']: e for e in entries(api('GET', BASE + '/event-types'))}
-    for event in state.render(load(ASSETS / 'events.json')):
-        code = event['code']
-        api('PUT' if code in existing else 'POST', BASE + '/event-types' + ('/' + code if code in existing else ''), event)
+def install_groups(state, community):
+    # Native BKN creates each event object and its managed subject relation.
     network = api('GET', BASE + '?mode=export')
     memberships = {g['id']: set(g.get('object_type_ids') or []) for g in network['concept_groups']}
     for group in load(ASSETS / 'groups.json'):
+        if community and group['id'] == 'ecommerce_exceptions':
+            continue
         ids = [i for i in group.get('object_type_ids') or [] if i not in memberships.get(group['id'], set())]
         if ids:
             api('POST', BASE + '/concept-groups/' + group['id'] + '/object-types?branch=main&strict_mode=true', {'entries': [{'id': i} for i in ids]})
     state.phase('events')
 
 
+def run_recognition(event):
+    code, action = event['code'], event['recognition']
+    def current():
+        return next((x for x in entries(api('GET', BASE + '/rule-checks'))
+                     if x['event_type'] == code), {})
+    previous = current().get('time', 0)
+    # The scheduler reconciles imported recognition actions asynchronously.
+    # Wait for visibility, but never select one of several conflicting schedules.
+    for attempt in range(46):
+        schedules = entries(api('GET', BASE + '/action-schedules?action_type_id=' + action))
+        matches = [x for x in schedules if x.get('action_type_id') == action]
+        if matches or attempt == 45:
+            break
+        time.sleep(2)
+    require(len(matches) == 1, 'expected a single recognition schedule for ' + code)
+    result = api('POST', BASE + '/action-schedules/' + str(matches[0]['id']) + '/run')
+    require(result.get('execution_id'), 'recognition action was not accepted: ' + code)
+    for _ in range(60):
+        check = current()
+        if check.get('time', 0) > previous:
+            require(check.get('status') == 'ok', 'native event check incomplete: ' + code)
+            return
+        time.sleep(1)
+    raise ValueError('recognition check timed out: ' + code)
+
+
 def scan_events(state):
     functions = {d['name']: d for d in load(ASSETS / 'functions.json')}
     recorder = functions['ecommerce_record_business_event_check']
     for event in load(ASSETS / 'events.json'):
-        if event.get('rule_tool'):
-            result = api('POST', BASE + '/event-types/' + event['code'] + '/check')
-            require(result.get('check', {}).get('status') == 'ok', 'native event check incomplete')
+        if event.get('recognition'):
+            run_recognition(event)
         elif event['code'] in ('purchase_expected_receipt_gap', 'payment_failure_unrecovered', 'logistics_tracking_stalled', 'return_received_processing_wait'):
             result = cli('function', 'execute', state.value['map'][recorder['token']], '--toolbox', state.value['map'][recorder['box_token']], '--body', json.dumps({'kn_id': KN, 'event_type': event['code']}))
             require(result.get('status_code') == 200 and result.get('body', {}).get('exit_code') == 0 and result.get('body', {}).get('result', {}).get('status') == 'complete', 'business event detector failed or incomplete')
@@ -351,12 +409,15 @@ def scan_events(state):
     state.phase('initial-event-check')
 
 
-def verify(state, tags):
+def verify(state, tags, checked=False, community=False):
     network = api('GET', BASE + '?mode=export')
     require(tags <= set(network.get('tags', [])), 'network ownership differs')
     contract = load(ROOT / 'model-contract.json')
+    counts = contract['counts']
+    if community:
+        counts.update(objects=len(contract['bindings']), relations=counts['relations'] - len(contract['event_codes']), actions=0)
     for collection, key in [('object_types', 'objects'), ('relation_types', 'relations'), ('action_types', 'actions'), ('value_types', 'value_types')]:
-        require(len(network[collection]) == contract['counts'][key], collection + ' count differs')
+        require(len(network.get(collection) or []) == counts[key], collection + ' count differs')
     objects = {o['id']: o for o in network['object_types']}
     for oid, binding in contract['bindings'].items():
         require(objects[oid]['data_source']['id'] == state.value['map'][binding['resource_token']], 'resource binding differs: ' + oid)
@@ -368,6 +429,20 @@ def verify(state, tags):
             if key in ('data_properties', 'logic_properties'):
                 actual, value = property_semantics(actual), property_semantics(value)
             require(actual == value, 'object definition differs: ' + oid + '/' + key)
+    checks = {'model-and-bindings': True, 'business-baseline': True}
+    if not community:
+        verify_execution(state, network, objects, contract, checked)
+        checks.update({'metrics': True, 'event-types': True, 'capabilities': True})
+    for baseline in state.render(load(ASSETS / 'business-baseline.json')):
+        response = api('POST', '/api/vega-backend/v1/resources/query', {'query': baseline['query'], 'query_format': 'sql', 'paging': {'mode': 'single', 'limit': 2, 'offset': 0}})
+        require(not response.get('warnings') and not response.get('limited'), 'business baseline result incomplete')
+        actual = entries(response); require(len(actual) == 1, 'business aggregate missing')
+        for key, value in baseline['expected'].items():
+            require((actual[0].get(key) is None if value is None else actual[0].get(key) is not None and Decimal(str(actual[0][key])) == Decimal(str(value))), 'business result differs: ' + baseline['name'] + '/' + key)
+    return checks
+
+
+def verify_execution(state, network, objects, contract, checked):
     actions = {a['id']: a for a in network['action_types']}
     for action in state.render(load(ASSETS / 'actions.json')):
         for key in ('parameters', 'action_source', 'condition', 'operation_config', 'impact_contracts'):
@@ -376,17 +451,16 @@ def verify(state, tags):
                 actual, expected = parameter_semantics(actual), parameter_semantics(expected)
             require(actual == expected, 'action definition differs: ' + action['id'] + '/' + key)
     require(len(entries(api('GET', BASE + '/object-metrics?limit=500'))) == 67, 'metric count differs')
-    require(len(entries(api('GET', BASE + '/event-types'))) == 7, 'event class count differs')
-    checks = {c['event_type']: c for c in entries(api('GET', BASE + '/rule-checks'))}
-    require(set(checks) >= set(contract['event_codes']) and all(checks[code]['status'] == 'ok' for code in contract['event_codes']), 'initial event checks incomplete')
+    event_codes = {o['id'] for o in objects.values() if 'event' in (o.get('kinds') or [])}
+    require(event_codes == set(contract['event_codes']), 'event classes differ')
+    for event in load(ASSETS / 'events.json'):
+        if event.get('recognition'):
+            cfg = actions[event['recognition']]['operation_config']
+            require(cfg.get('event_class') == event['code'], 'recognition binding differs')
+    if checked:
+        checks = {c['event_type']: c for c in entries(api('GET', BASE + '/rule-checks'))}
+        require(all(checks.get(code, {}).get('status') == 'ok' for code in event_codes), 'initial event checks incomplete')
     verify_capabilities(state, entries(api('GET', BASE + '/capabilities?limit=500')))
-    for baseline in state.render(load(ASSETS / 'business-baseline.json')):
-        response = api('POST', '/api/vega-backend/v1/resources/query', {'query': baseline['query'], 'query_format': 'sql', 'paging': {'mode': 'single', 'limit': 2, 'offset': 0}})
-        require(not response.get('warnings') and not response.get('limited'), 'business baseline result incomplete')
-        actual = entries(response); require(len(actual) == 1, 'business aggregate missing')
-        for key, value in baseline['expected'].items():
-            require((actual[0].get(key) is None if value is None else actual[0].get(key) is not None and Decimal(str(actual[0][key])) == Decimal(str(value))), 'business result differs: ' + baseline['name'] + '/' + key)
-    return {'model-and-bindings': True, 'metrics': True, 'event-types': True, 'capabilities': True, 'business-baseline': True}
 
 
 def main():
@@ -394,8 +468,15 @@ def main():
     payload = load(os.environ['BKN_SAMPLE_INPUT'])
     require(payload['sample'] == SAMPLE and payload['knowledgeNetwork']['id'] == KN and payload['database']['name'] == KN, 'managed installation identity differs')
     tags = {'bkn-samples', 'bkn-sample-' + SAMPLE, 'bkn-samples-version-' + payload['version'].replace('.', '-')}
+    edition = payload.get('edition')
+    community = edition == 'community'
+    workshop = edition not in ('community', 'professional')
     state = State()
     if mode == 'install':
+        endpoint = action_endpoint(payload)
+        token = 'ecommerce_collaboration_gateway'
+        require(state.value['map'].get(token, endpoint) == endpoint, 'commerce service changed during retry')
+        state.value['map'][token] = endpoint
         listing = entries(cli('vega', 'resource', 'list', '--catalog-id', payload['catalog']['id'], '--category', 'table', '--limit', '100'))
         for binding in load(ASSETS / 'bindings.json').values():
             found = [r for r in listing if r['name'].rsplit('.', 1)[-1] == binding['table']]
@@ -409,29 +490,32 @@ def main():
             require(tags <= set(existing.get('tags', [])), 'network ownership conflict')
         else:
             bootstrap = state.render(load(ASSETS / 'bootstrap.json'))
+            if community:
+                bootstrap['concept_groups'] = [g for g in bootstrap['concept_groups'] if g['id'] != 'ecommerce_exceptions']
             bootstrap['branch'] = 'main'
             bootstrap['tags'] = sorted(tags)
             api('POST', '/api/bkn-backend/v1/knowledge-networks?strict_mode=false', bootstrap)
-        if 'tools' not in state.value['phases']:
+        if not community and 'tools' not in state.value['phases']:
             register_tools(state)
         if 'model' not in state.value['phases']:
-            install_model(state, tags)
-        if 'skills' not in state.value['phases']:
+            install_model(state, tags, community)
+        if not community and 'skills' not in state.value['phases']:
             register_skills(state)
-        if 'mounts' not in state.value['phases']:
+        if not community and 'mounts' not in state.value['phases']:
             bind_capabilities(state)
         if 'events' not in state.value['phases']:
-            install_events(state)
+            install_groups(state, community)
         # Index configuration remains in the package for a later phase. The
         # user explicitly deferred index construction and its acceptance.
         state.value['index_build_status'] = 'deferred_by_user'
         state.save()
-        if 'initial-event-check' not in state.value['phases']:
-            scan_events(state)
-    checks = verify(state, tags)
+    checked = mode == 'verify' and not community and (not workshop or payload.get('workshopPublished') is True)
+    if checked and 'initial-event-check' not in state.value['phases']:
+        scan_events(state)
+    checks = verify(state, tags, checked, community)
     summary = hashlib.sha256(json.dumps(state.value['map'], sort_keys=True).encode()).hexdigest()
     result = {'ok': True, 'stage': 'platform-' + mode, 'resources': {'catalogId': payload['catalog']['id'], 'knowledgeNetworkId': KN,
-              'ownedExecution': state.owned, 'capabilitySummary': summary, 'indexBuildStatus': 'deferred_by_user'}, 'checks': [{'name': k, 'ok': v} for k, v in checks.items()], 'degrade': [], 'message': ''}
+              'postWorkshopCheck': workshop, 'ownedExecution': state.owned, 'capabilitySummary': summary, 'indexBuildStatus': 'deferred_by_user'}, 'checks': [{'name': k, 'ok': v} for k, v in checks.items()], 'degrade': [], 'message': ''}
     persist(Path(os.environ['BKN_SAMPLE_OUTPUT']), result)
     print(json.dumps(result, ensure_ascii=False))
 

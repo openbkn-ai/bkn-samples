@@ -274,6 +274,7 @@ def create_installation(
     knowledge_network: dict,
     components: dict | None = None,
     workshop_apps=None,
+    service_step=None,
     edition: str | None = None,
 ) -> dict:
     _require_admin(actor_role)
@@ -296,6 +297,7 @@ def create_installation(
         knowledge_network=knowledge_network,
         components=components,
         workshop_apps=workshop_apps,
+        service_step=service_step,
         edition=edition,
     )
 
@@ -315,6 +317,7 @@ def retry_installation(
     components: dict | None = None,
     accepted: bool = False,
     workshop_apps=None,
+    service_step=None,
     edition: str | None = None,
 ) -> dict:
     _require_admin(actor_role)
@@ -335,12 +338,13 @@ def retry_installation(
         knowledge_network=knowledge_network,
         components=components,
         workshop_apps=workshop_apps,
+        service_step=service_step,
         edition=edition,
     )
 
 
 def _advance(*, sample, version, database, state_dir, openbkn, hook_runner, current, expected_tables, knowledge_network, components=None,
-             workshop_apps=None, edition=None) -> dict:
+             workshop_apps=None, edition=None, service_step=None) -> dict:
     diagnostics.remember_secrets([database.get("password")])
     record = current or {
         "id": f"inst-{sample}",
@@ -364,6 +368,21 @@ def _advance(*, sample, version, database, state_dir, openbkn, hook_runner, curr
         _write_state(state_dir, record)
         with diagnostics.context(stage="discover"), diagnostics.step("scan-catalog", catalog_id=catalog["id"]):
             scan_catalog(catalog, expected_tables, openbkn)
+        if service_step is not None:
+            # Keep node state separate: platform-install replaces resources.
+            _checkpoint(state_dir, record, discover="succeeded")
+            def remember_services(services):
+                record["managedServices"] = services
+                _write_state(state_dir, record)
+
+            try:
+                endpoints = service_step(record.get("managedServices", {}), remember_services)
+                if not isinstance(endpoints, dict) or not endpoints:
+                    raise ControlError("service_not_ready", "No service endpoints are ready.")
+            except ControlError:
+                raise
+            except Exception as exc:
+                raise ControlError("service_not_ready", "Sample service startup failed.") from exc
         resources = record.setdefault("resources", {})
         if not resources.get("knowledgeNetworkId"):
             resources.update(knowledgeNetworkId=knowledge_network["id"], knowledgeNetworkPlanned=True)
@@ -371,6 +390,8 @@ def _advance(*, sample, version, database, state_dir, openbkn, hook_runner, curr
             resources.setdefault("ownedExecution", {"toolboxes": [], "skills": []})
         _checkpoint(state_dir, record, discover="succeeded", knowledge="running")
         payload = _hook_input(sample, version, database, catalog["id"], knowledge_network, components, edition)
+        if service_step is not None:
+            payload["services"] = endpoints
         for component, enabled in (components or {}).items():
             if component in skipped_for_edition:
                 diagnostics.emit("skipped", stage="capabilities", step=component,
@@ -437,6 +458,11 @@ def _advance(*, sample, version, database, state_dir, openbkn, hook_runner, curr
                 _write_state(state_dir, record)
             with diagnostics.context(stage="verify"), diagnostics.step("workshop-apps"):
                 workshop_apps(list(record.get("workshopApps") or []), remember, record.get("resources") or {})
+        if service_step is not None and record.get("resources", {}).get("postWorkshopCheck") is True:
+            if not record.get("workshopApps"):
+                raise ControlError("verify_failed", "Publish Workshop apps before checking events.")
+            final = _run_hook(hook_runner, {**payload, "workshopPublished": True}, "platform-verify")
+            record["checks"] = final.get("checks") or []
         record["stages"]["verify"] = "succeeded"
         record["status"] = "installed"
         record["installedAt"] = timestamp()

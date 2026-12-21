@@ -3,7 +3,7 @@ import json
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import call, patch
+from unittest.mock import Mock, call, patch
 from pathlib import Path
 
 from installer.control_plane import ControlError
@@ -20,6 +20,19 @@ def completed(stdout: str = "", code: int = 0) -> subprocess.CompletedProcess:
 
 
 class RuntimeTest(unittest.TestCase):
+    def test_services_are_opt_in_and_require_a_provider(self):
+        from installer.runtime import service_options
+        from unittest.mock import Mock
+        provider = Mock()
+        self.assertEqual(service_options(ROOT, "supply-chain", provider), {})
+        provider.preflight.assert_not_called()
+        document = {"spec": {"services": [{"name": "admin"}]}}
+        with patch("installer.runtime._sample", return_value=(ROOT, document)):
+            with self.assertRaises(DeployError):
+                service_options(ROOT, "demo", None)
+            options = service_options(ROOT, "demo", provider)
+            self.assertIs(options["service_step"], provider.preflight.return_value)
+
     def test_kubectl_timeout_does_not_override_in_cluster_client_config(self):
         from installer.runtime import kubectl_run
         with patch("installer.runtime.subprocess.run", return_value=completed()) as run:
@@ -331,9 +344,9 @@ class PlatformEditionTest(unittest.TestCase):
         with patch("installer.uninstall.platform_client", return_value=api):
             return platform_edition(authorization)
 
-    def test_workshop_is_enterprise_only_for_both_samples_on_install_and_retry(self):
+    def test_workshop_is_enterprise_only_on_install_and_retry(self):
         from installer.tests.test_workshop_apps import Workshop
-        for sample in ("supply-chain", "team-planning"):
+        for sample in ("supply-chain", "team-planning", "ecommerce-ops-zh-cn"):
             for edition in ("community", "professional", "enterprise"):
                 for retry in (False, True):
                     with self.subTest(sample=sample, edition=edition, retry=retry), tempfile.TemporaryDirectory() as tmp:
@@ -350,7 +363,7 @@ class PlatformEditionTest(unittest.TestCase):
                             (retry_sample if retry else install_sample)(
                                 sample=sample, actor_role="admin", root=ROOT, state_dir=Path(tmp),
                                 version="1.0.0", authorization="Bearer admin-token", run=None,
-                                deploy=None, kubectl=None, **({"installation_id": "attempt"} if retry else {}))
+                                deploy=None, kubectl=None, service_provider=Mock(), **({"installation_id": "attempt"} if retry else {}))
                             self.assertEqual(install.call_args.kwargs["edition"], edition)
                             self.assertEqual(callable(install.call_args.kwargs["workshop_apps"]), edition == "enterprise")
 

@@ -1,0 +1,31 @@
+---
+type: object_type
+id: as_return_refund_overdue
+name: 售后收货超24小时未完成
+tags:
+- 电商
+kinds:
+- event
+---
+
+## ObjectType: 售后收货超24小时未完成
+
+每个对象是一条事件。
+
+### Event
+
+```yaml
+event:
+  source: rule
+  subject: after_sales_case
+  severity: medium
+  handling_note: 已收货且超过24小时仍未完成。客服跟进与财务复核，保留原始售后原因。
+  handlings:
+  - action_type_id: as_register_followup
+    mode: suggest
+  - action_type_id: as_register_finance_review
+    mode: suggest
+  escalation:
+    after_hours: 24
+    severity: critical
+```
