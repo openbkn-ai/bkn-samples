@@ -44,7 +44,8 @@ class ProductServiceTest(unittest.TestCase):
         self.ps = ps
         self.root = Path(__file__).resolve().parents[2] / 'samples' / ps.SAMPLE
         self.document = load_sample(self.root)
-        self.container = {'image': 'registry/admin@sha256:' + 'a'*64, 'imagePullPolicy': 'Never',
+        self.repository = 'mirror.test:5000/group/openbkn-ai/ecommerce-admin'
+        self.container = {'name': 'commerce-admin', 'image': self.repository + '@sha256:' + 'a'*64, 'imagePullPolicy': 'Never',
                           'env': [{'name': 'ECOM_DB_PASSWORD', 'valueFrom': {
                               'secretKeyRef': {'name': 'db', 'key': ps.PASSWORD_KEY}}}]}
         self.obj = {'metadata': {'uid': 'uid', 'generation': 1,
@@ -66,11 +67,15 @@ class ProductServiceTest(unittest.TestCase):
     def call(self, verb, resource, *args, data=None):
         if verb == 'patch':
             patch = json.loads(args[args.index('-p')+1])
-            self.assertEqual(patch[0]['value'], 'uid')
+            self.assertEqual(patch[0]['value'], self.obj['metadata']['uid'])
             count = patch[-1]['value']
             self.assertEqual(patch[1]['value'], 'ec_' + 'a'*24 if count else '')
             self.obj['spec']['replicas'] = count
-            self.obj['status'] = dict(observedGeneration=1, replicas=count, readyReplicas=count)
+            if len(patch) == 4:
+                self.assertEqual(patch[2]['path'], '/spec/template/spec/containers/0/image')
+                self.container['image'] = patch[2]['value']
+            self.obj['status'] = dict(observedGeneration=1, replicas=count, readyReplicas=count,
+                                      currentRevision='new', updateRevision='new')
             return self.obj
         if resource == 'statefulset':
             return self.obj
@@ -82,7 +87,7 @@ class ProductServiceTest(unittest.TestCase):
         for changes in ('pull', 'owner', 'root', 'missing'):
             with self.subTest(changes=changes):
                 self.container['imagePullPolicy'] = 'Always' if changes == 'pull' else 'Never'
-                self.obj['spec']['replicas'] = int(changes == 'owner')
+                self.container['name'] = 'unrelated' if changes == 'owner' else 'commerce-admin'
                 if changes == 'root':
                     self.password.write_text('root-test')
                 if changes == 'missing':
@@ -98,24 +103,60 @@ class ProductServiceTest(unittest.TestCase):
         with self.assertRaises(DeployError):
             self.service.preflight(self.root, self.document)
 
+    def test_package_cannot_select_registry_or_other_service(self):
+        service = self.document['spec']['services'][0]
+        image = service['image']
+        for value in (None, {}, dict(image, registry='other.test'),
+                      dict(image, repository='other.test/ecommerce-admin'),
+                      dict(image, repository='other'), dict(image, digest='latest'),
+                      dict(image, digest='sha256:abcd')):
+            with self.subTest(image=value), self.assertRaises(ValueError):
+                service['image'] = value
+                self.ps.service_contract(self.document)
+        del service['image']
+        self.assertIsNone(self.ps.service_contract(self.document))
+        self.service.preflight(self.root, self.document)
+
+    def test_running_service_waits_for_new_revision(self):
+        from unittest.mock import patch
+        self.obj['spec']['replicas'] = 1
+        self.service.preflight(self.root, self.document)
+        target = self.repository + '@sha256:' + 'b'*64
+        current = self.service.workload
+        def during_rollout():
+            obj = current()
+            obj['status']['currentRevision'] = 'old' if not sleep.called else 'new'
+            return obj
+        with patch('installer.product_service.time.sleep') as sleep, patch.object(
+                self.service, 'workload', side_effect=during_rollout):
+            self.service.scale('uid', 1, 'ec_' + 'a'*24, target)
+            sleep.assert_called_once()
+        self.assertEqual(self.container['image'], target)
+
     def test_start_retry_stop(self):
         from unittest.mock import patch
-        from installer.deploy_database import DeployError
         record = {'sample': self.ps.SAMPLE, 'databaseRuntime': {'name': self.ps.DATABASE, 'ownership': 'a'*32}}
         with patch('installer.studio_api._read_state', return_value=record), \
              patch('installer.shared_database.validate_owner'), patch('installer.shared_database.manager') as manager:
             def remember(receipt):
                 record['managedServices'] = receipt
-            for attempt in range(2):
+            service = self.document['spec']['services'][0]
+            image = self.repository + '@' + service['image']['digest']
+            self.obj['spec']['replicas'] = 1
+            for attempt in range(3):
+                if attempt == 1:
+                    self.obj['metadata']['uid'] = 'replacement'
+                    self.container['image'] = self.repository + '@sha256:' + 'b'*64
+                self.service.call.reset_mock()
                 start = self.service.preflight(self.root, self.document)
                 self.assertEqual(start(record.get('managedServices'), remember),
                                  {'commerce-admin': {'actions': 'http://bkn-commerce-admin.demo.svc.cluster.local:8000'}})
                 self.assertEqual(self.obj['spec']['replicas'], 1)
+                self.assertEqual(self.container['image'], image)
+                self.assertEqual(record['managedServices']['image'], image)
+                update = next(c for c in self.service.call.call_args_list if c.args[0] == 'patch')
+                self.assertEqual('/spec/template/spec/containers/0/image' in str(update), attempt != 2)
             self.assertTrue(all(c.args[0] in ('patch', 'get') for c in self.service.call.call_args_list))
-            self.obj['metadata']['uid'] = 'other'
-            with self.assertRaises(DeployError):
-                self.service.preflight(self.root, self.document)
-            self.obj['metadata']['uid'] = 'uid'
             self.service.stop(record)
             self.assertEqual(self.password.read_text(), 'app-test')
             self.assertEqual(self.obj['spec']['replicas'], 0)

@@ -203,6 +203,17 @@ def get_sample_experience_set(*, knowledge_network: str, state_dir: Path, actor_
     raise ApiError(404, "experience_set_unavailable", "this knowledge network has no sample experience set")
 
 
+def _display_code(error: dict, stage: str) -> str:
+    code = error.get("code", "install_failed")
+    if code != "ownership_conflict" or stage == "knowledge":
+        return code
+    # Older service preflight failures shared both the database stage and the ownership code.
+    if error.get("message") in ("Missing or incompatible product commerce workload.",
+                                "Expected the shared sample database Secret.", "Product service changed during retry."):
+        return "service_conflict"
+    return "database_conflict" if stage == "database" else "resource_conflict"
+
+
 def installation_view(record: dict, actor_role: str) -> dict:
     error = record.get("error") if isinstance(record.get("error"), dict) else None
     download_failed = (record.get("status") == "failed" and record.get("operation") != "uninstall"
@@ -253,14 +264,12 @@ def installation_view(record: dict, actor_role: str) -> dict:
         "stages": stages,
         "error": None
         if not error
-        else {"code": error.get("code", "install_failed"), "stage": failed_at, "message": error.get("message", "")},
+        else {"code": _display_code(error, failed_at), "stage": failed_at, "message": error.get("message", "")},
     }
 
 
 def _card(item: dict, version: str, state: dict | None, actor_role: str, source_rejected: bool) -> dict:
     status = _public_status(state or {})
-    if state and state.get("operation") != "uninstall" and state.get("error", {}).get("code") == "ownership_conflict":
-        status = "conflict"
     if status == "uninstalled":
         status = "not_installed"
     if status == "not_installed" and (source_rejected or item.get("status") == "unavailable"):
@@ -307,7 +316,7 @@ def _card(item: dict, version: str, state: dict | None, actor_role: str, source_
 def _public_status(record: dict) -> str:
     status = record.get("status")
     if status in {"installing", "installed", "failed", "uninstalling", "uninstall_failed", "uninstalled"}:
-        if record.get("operation") != "uninstall" and record.get("error", {}).get("code") == "ownership_conflict":
+        if record.get("operation") != "uninstall" and record.get("error", {}).get("code") in ("ownership_conflict", "service_conflict"):
             return "conflict"
         return status
     return "not_installed"

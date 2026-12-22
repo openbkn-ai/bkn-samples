@@ -1,4 +1,4 @@
-"""Start only the product-owned commerce workload. Samples never supply images."""
+"""The product selects the commerce repository. The sample can pin its digest."""
 from pathlib import Path
 import os
 import json
@@ -34,10 +34,21 @@ def business_url(sample):
 
 def service_contract(document):
     spec = document['spec']
+    services = spec['services']
     if (document['metadata']['name'] != SAMPLE or spec['database']['name'] != DATABASE
-            or spec['services'] != [dict(name='commerce-admin', provider='product',
-                                         apiVersion='v1', required=True, databaseRef='sample')]):
+            or not isinstance(services, list) or len(services) != 1 or not isinstance(services[0], dict)):
         raise ValueError('unsupported product service declaration')
+    service = services[0].copy()
+    image = service.pop('image', {})
+    if service != dict(name='commerce-admin', provider='product', apiVersion='v1', required=True, databaseRef='sample'):
+        raise ValueError('unsupported product service declaration')
+    if 'image' not in services[0]:
+        return None  # Older packages use the product's pinned image.
+    if (not isinstance(image, dict) or set(image) != {'repository', 'digest'}
+            or image['repository'] != 'ecommerce-admin' or not isinstance(image['digest'], str)
+            or not re.fullmatch(r'sha256:[0-9a-f]{64}', image['digest'])):
+        raise ValueError('invalid commerce image declaration')
+    return image['digest']
 
 
 class ProductService:
@@ -58,27 +69,31 @@ class ProductService:
 
     def preflight(self, directory, document):
         from installer.deploy_database import DeployError
-        from installer.studio_api import _read_state
         try:
-            service_contract(document)
+            digest = service_contract(document)
         except (KeyError, ValueError, TypeError) as exc:
             raise DeployError('runtime_upgrade_required', 'Unsupported product service declaration.') from exc
         obj = self.workload()
         container = obj['spec']['template']['spec']['containers'][0]
-        saved = (_read_state(self.state_dir, SAMPLE) or {}).get('managedServices', {})
         uid = obj['metadata']['uid']
-        if (obj['metadata'].get('annotations', {}).get('openbkn.ai/product-api') != CAPABILITY
-                or not re.fullmatch(r'[\w./:-]+@sha256:[0-9a-f]{64}', container['image'])
-                or container.get('imagePullPolicy') not in ('Never', 'IfNotPresent')
-                or (saved and saved.get('uid') != uid)
-                or (not saved and obj['spec']['replicas'] != 0)):
-            raise DeployError('ownership_conflict', 'Missing or incompatible product commerce workload.')
+        annotations = obj['metadata'].get('annotations', {})
+        image = container['image']
+        if (annotations.get('openbkn.ai/product-api') != CAPABILITY
+                or container.get('name') != 'commerce-admin'
+                or not re.fullmatch(r'[\w./:-]+@sha256:[0-9a-f]{64}', image)
+                or container.get('imagePullPolicy') not in ('Never', 'IfNotPresent')):
+            raise DeployError('service_conflict', 'Missing or incompatible product commerce workload.')
+        if digest:
+            repository = image.split('@', 1)[0]
+            if not repository.endswith('/ecommerce-admin'):
+                raise DeployError('service_conflict', 'Unexpected product commerce image repository.')
+            image = f'{repository}@{digest}'
 
         root = Path(os.environ['BKN_SAMPLE_DB_PASSWORD_FILE'])
         ref = next((env.get('valueFrom', {}).get('secretKeyRef', {}) for env in container.get('env', [])
                     if env.get('name') == 'ECOM_DB_PASSWORD'), {})
         if ref != {'name': os.environ.get('BKN_COMMERCE_DATABASE_SECRET'), 'key': PASSWORD_KEY}:
-            raise DeployError('ownership_conflict', 'Expected the shared sample database Secret.')
+            raise DeployError('service_conflict', 'Expected the shared sample database Secret.')
         try:
             password = root.with_name(PASSWORD_KEY).read_text(encoding='utf-8')
             if not password.strip() or password == root.read_text(encoding='utf-8'):
@@ -89,12 +104,13 @@ class ProductService:
         def activate(previous, remember):
             from installer import shared_database
             from installer.control_plane import ControlError
+            from installer.studio_api import _read_state
             record = _read_state(self.state_dir, SAMPLE)
             database = record['databaseRuntime']
             shared_database.validate_owner(record)
-            receipt = {'namespace': self.namespace, 'uid': uid, 'ownership': database['ownership'], 'image': container['image']}
-            if previous and previous != receipt:
-                raise ControlError('ownership_conflict', 'Product service changed during retry.')
+            receipt = {'namespace': self.namespace, 'uid': uid, 'ownership': database['ownership'], 'image': image}
+            if previous and (previous.get('namespace') != self.namespace or previous.get('ownership') != database['ownership']):
+                raise ControlError('service_conflict', 'Product service ownership changed during retry.')
             remember(receipt)
             from installer import diagnostics
             diagnostics.remember_secrets([password])
@@ -104,23 +120,32 @@ class ProductService:
                 cursor.execute(r"GRANT SELECT,INSERT,UPDATE,DELETE ON " + shared_database.identifier(DATABASE).replace(
                     '_', r'\_') + ".* TO %s@'%%'", (user,))
 
-            self.scale(uid, 1, user)
+            try:
+                self.scale(uid, 1, user, image, container['image'])
+            except DeployError as exc:
+                raise ControlError(exc.code, exc.message) from exc
             return {'commerce-admin': {'actions': f'http://{NAME}.{self.namespace}.svc.cluster.local:8000'}}
 
         return activate
 
-    def scale(self, uid, count, user=''):
+    def scale(self, uid, count, user='', image=None, current_image=None):
         from installer.deploy_database import DeployError
         patch = [{'op': 'test', 'path': '/metadata/uid', 'value': uid},
                  {'op': 'add', 'path': '/spec/template/metadata/annotations/openbkn.ai~1database-user',
                   'value': user},
                  {'op': 'replace', 'path': '/spec/replicas', 'value': count}]
+        if image and image != current_image:
+            patch.insert(-1, {'op': 'replace', 'path': '/spec/template/spec/containers/0/image', 'value': image})
         self.call('patch', 'statefulset', NAME, '--type=json', '-p', json.dumps(patch), '-o', 'json')
         for _ in range(90):
             obj = self.workload()
             status = obj.get('status', {})
-            if obj['metadata']['uid'] != uid or obj['spec']['replicas'] != count:
-                raise DeployError('ownership_conflict', 'Commerce workload changed.')
+            if (obj['metadata']['uid'] != uid or obj['spec']['replicas'] != count
+                    or (image and obj['spec']['template']['spec']['containers'][0]['image'] != image)):
+                raise DeployError('service_conflict', 'Commerce workload changed.')
+            if count and (not status.get('updateRevision') or status.get('currentRevision') != status['updateRevision']):
+                time.sleep(2)
+                continue
             if (status.get('observedGeneration', 0) >= obj['metadata']['generation']
                     and status.get('replicas', 0) == status.get('readyReplicas', 0) == count):
                 if count or not self.call('get', 'pod', NAME + '-0', '--ignore-not-found', '-o', 'json'):
