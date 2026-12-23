@@ -14,7 +14,7 @@ from progress import attach_progress
 
 def application():
     settings = load_settings(Path(__file__).with_name('sample.toml'))
-    if settings.database['name'] != 'ecommerce_ops_zh_cn' or settings.auth_enabled:
+    if settings.database['name'] != 'ecommerce_ops_cn' or settings.auth_enabled:
         raise RuntimeError('Expected the token-free ecommerce sample database')
     app = create_app(replace(settings, sample_mode=True, token=""))
     attach_progress(app.state.store.db)

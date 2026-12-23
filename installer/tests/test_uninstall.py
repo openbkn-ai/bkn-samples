@@ -65,6 +65,73 @@ class UninstallTest(unittest.TestCase):
         begin_installation_attempt(self.state, current, previous)
         execute_uninstall(self.state, "supply-chain", self.api, self.kubectl)
 
+    def test_confirmed_historical_database_cleanup(self):
+        from installer import shared_database as db
+        from installer.studio_api import get_sample_installation
+        sample = "supply-chain"
+        current = dict(kind=db.KIND, name="sample_db", staging="sample_db_loading", host="db",
+                       port=3306, user="bkn_" + "a"*24, ownership="b"*32)
+        owner = (sample, "0.1.1", "c"*32, "bkn_" + "d"*24, False)
+        self.record.update(status="uninstall_failed", operation="uninstall", stages={"preflight": "failed"},
+                           error={"code": "ownership_conflict", "message": db.OWNER_MISMATCH},
+                           databaseRuntime=current, catalogId=None,
+                           resources={"knowledgeNetworkId": None, "ownedExecution": {"skills": [], "toolboxes": []}})
+        self.platform.clear()
+        path = self.state / (sample + ".json")
+        write_json(path, self.record)
+        def view(role="admin"):
+            return get_sample_installation(sample=sample, installation_id="inst-supply-chain",
+                                           state_dir=self.state, actor_role=role)
+        with patch.object(db, "settings", return_value={"database": "registry"}), \
+             patch.object(db, "manager") as manager, patch.object(db, "_owner", return_value=owner) as lookup, \
+             patch.object(db, "_reserved", return_value=None) as reserved, \
+             patch.object(db, "_schemas", return_value={"sample_db"}) as schemas:
+            cursor = manager.return_value.__enter__.return_value
+            self.assertNotIn("historicalDatabase", view("user"))
+            for invalid in (None, ("other", *owner[1:]), (*owner[:4], True),
+                            (*owner[:3], "root", False), (sample, "0.1.3", current["ownership"], current["user"], False)):
+                lookup.return_value = invalid
+                self.assertNotIn("historicalDatabase", view())
+            lookup.return_value = owner
+            reserved.return_value = ("other",)
+            self.assertNotIn("historicalDatabase", view())
+            reserved.return_value = None
+            preview = view()["historicalDatabase"]
+            self.assertEqual(set(preview), {"name", "version", "confirmation"})
+            self.assertEqual((preview["name"], preview["version"]), ("sample_db", "0.1.1"))
+            token = preview["confirmation"]
+            lookup.return_value = (*owner[:2], "e"*32, *owner[3:])
+            with self.assertRaises(ApiError):
+                prepare_uninstall(self.state, sample, "inst-supply-chain", "admin", token)
+            self.assertEqual(_read_state(self.state, sample)["status"], "uninstall_failed")
+            lookup.return_value = owner
+            self.start()  # No explicit confirmation: still blocked.
+            self.assertEqual(_read_state(self.state, sample)["status"], "uninstall_failed")
+            cursor.execute.assert_not_called()
+            token = view()["historicalDatabase"]["confirmation"]
+            target = prepare_uninstall(self.state, sample, "inst-supply-chain", "admin", token)
+            schemas.return_value = set()
+            execute_uninstall(self.state, sample, self.api, self.kubectl, target)
+            self.assertEqual(_read_state(self.state, sample)["status"], "uninstalled")
+            cursor.execute.assert_any_call("DROP DATABASE IF EXISTS `sample_db`")
+            cursor.execute.assert_any_call("DROP USER IF EXISTS %s@'%%'", (owner[3],))
+            self.assertEqual(cursor.execute.call_args.args[1], ("sample_db", owner[2]))
+            self.assertEqual(self.deleted, [])
+
+    def test_historical_database_rechecks_ownership_under_deletion_lock(self):
+        from installer import shared_database as db
+        from installer.deploy_database import DeployError
+        database = dict(kind=db.KIND, name="sample_db", staging="sample_db_loading",
+                        ownership="a"*32, user="bkn_" + "b"*24)
+        target = dict(sample="supply-chain", version="0.1.1", databaseRuntime=database)
+        owner = ("supply-chain", "0.1.1", database["ownership"], database["user"], False)
+        for replacement in (("other", *owner[1:]), (*owner[:2], "c"*32, *owner[3:]), (*owner[:4], True)):
+            with self.subTest(row=replacement), patch.object(db, "manager") as manager, \
+                 patch.object(db, "_owner", side_effect=[owner, replacement]), \
+                 patch.object(db, "_reserved", return_value=None), self.assertRaises(DeployError):
+                db.remove(target, historical=True)
+            manager.return_value.__enter__.return_value.execute.assert_not_called()
+
     def test_inflight_network_delete_overall_deadline_preserves_later_resources(self):
         # In-flight work can exceed the scheduling budget; later cleanup cannot.
         clock = [0.0]

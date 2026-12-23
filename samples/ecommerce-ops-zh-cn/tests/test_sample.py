@@ -33,7 +33,7 @@ class SampleTests(unittest.TestCase):
             with self.subTest(edition=edition), tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
                 source, output, receipt = [Path(tmp) / n for n in ('input', 'output', 'receipt')]
                 payload = dict(sample=PLATFORM.SAMPLE, edition=edition, version='0.2.0',
-                               knowledgeNetwork={'id': PLATFORM.KN}, database={'name': PLATFORM.KN},
+                               knowledgeNetwork={'id': PLATFORM.KN}, database={'name': DB.DATABASE},
                                catalog={'id': 'test'}, services={'commerce-admin': {'actions': 'http://demo'}})
                 stack.enter_context(patch.dict(os.environ, BKN_SAMPLE_INPUT=str(source),
                                     BKN_SAMPLE_OUTPUT=str(output), BKN_SAMPLE_RECEIPT=str(receipt)))
@@ -155,6 +155,9 @@ class SampleTests(unittest.TestCase):
     def test_refresh_contract(self):
         schema, _ = DB.fixture()
         manifest = PLATFORM.load(ROOT / 'sample.yaml')
+        self.assertEqual(DB.DATABASE, 'ecommerce_ops_cn')
+        self.assertEqual(manifest['spec']['database']['name'], DB.DATABASE)
+        self.assertEqual(manifest['spec']['knowledgeNetwork']['id'], PLATFORM.KN)
         self.assertEqual(manifest['spec']['database']['expectedTables'], len(schema['tables']) + len(list(DB.ordered_views(schema))))
         self.assertEqual(len(list(DB.ordered_views(schema))), 15)
         for name in ('after_sales_escalations', 'after_sales_handling_records'):

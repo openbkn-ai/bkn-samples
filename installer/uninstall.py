@@ -207,7 +207,7 @@ def _failed_resources(state_dir, sample, record):
     return resources, catalog_id
 
 
-def prepare_uninstall(state_dir, sample, installation_id, role):
+def prepare_uninstall(state_dir, sample, installation_id, role, confirmation=None):
     if role != "admin":
         raise ApiError(403, "forbidden", "An administrator must uninstall the sample.")
     record = _read_state(state_dir, sample) or {}
@@ -218,6 +218,12 @@ def prepare_uninstall(state_dir, sample, installation_id, role):
         raise ApiError(404, "uninstall_failed", "Sample installation not found.")
     if record.get("status") not in {"installed", "failed", "uninstall_failed"}:
         raise ApiError(409, "already_installing", "Only an installed sample, a failed installation or a failed uninstall can be cleaned up.")
+    historical = None
+    if confirmation is not None:
+        candidate = shared_database.historical_cleanup(record)
+        if not candidate or candidate[0]["confirmation"] != confirmation:
+            raise ApiError(409, "database_conflict", "Historical database changed. Refresh and confirm again.")
+        historical = candidate[1]
     failed_resources = _failed_resources(state_dir, sample, record) if record["status"] == "failed" else None
     resources = record.get("resources") or {}
     receipt = resources.get("ownedExecution")
@@ -229,9 +235,10 @@ def prepare_uninstall(state_dir, sample, installation_id, role):
     record.update(status="uninstalling", operation="uninstall", stages={})
     record.pop("error", None)
     write_json(state_dir / f"{sample}.json", record)
+    return historical
 
 
-def execute_uninstall(state_dir, sample, api, kubectl):
+def execute_uninstall(state_dir, sample, api, kubectl, historical=None):
     record = _read_state(state_dir, sample)
     destination = state_dir / f"{sample}.json"
     deadline = time.monotonic() + 300
@@ -297,7 +304,7 @@ def execute_uninstall(state_dir, sample, api, kubectl):
         name = _workload_name(sample)
         database_resources = []
         if record.get("databaseRuntime"):
-            shared_database.validate_owner(record)
+            shared_database.validate_owner(historical or record)
         else:
             for kind, resource in (("statefulset", name), ("service", name), ("secret", name), ("pvc", f"data-{name}-0")):
                 result = kubectl(["get", kind, resource, "-n", NAMESPACE, "--ignore-not-found", "-o", "json"])
@@ -346,7 +353,10 @@ def execute_uninstall(state_dir, sample, api, kubectl):
         checkpoint("database", "running")
         if record.get("databaseRuntime"):
             remaining()
-            shared_database.remove(record)
+            if historical:
+                shared_database.remove(historical, historical=True)
+            else:
+                shared_database.remove(record)
         for kind, resource, uid in database_resources:
             # UID preconditions prevent deleting a replacement with the same name.
             group = "/apis/apps/v1" if kind == "statefulset" else "/api/v1"

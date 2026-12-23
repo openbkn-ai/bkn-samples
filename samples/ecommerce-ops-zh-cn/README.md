@@ -23,7 +23,7 @@ Workshop「电商经营决策｜经营晨会与协同处置」的「事件与行
 
 电商管理系统通过集群内部 Service 直接提供免 Token 的业务接口。电商 Ingress 不限制来源 IP，任何能访问入口的人均可读写演示数据。OpenBKN 自身的登录与授权保持不变。
 
-业务系统与样例共用 bkn-sample-database MariaDB 实例，使用 ecommerce_ops_zh_cn 逻辑库。Chart 在原数据库 Secret 中自动生成并保留 commerce-admin-password。业务容器只读取此键，应用账号仅有本库 SELECT、INSERT、UPDATE、DELETE 权限。若使用 sampleDatabase.existingSecret，须在该 Secret 中预先提供独立的 commerce-admin-password，不能与 mariadb-root-password 相同。卸载样例仅清理本次安装的账号和样例资源，保留共享实例与 Secret。
+业务系统与样例共用 bkn-sample-database MariaDB 实例，使用 ecommerce_ops_cn 逻辑库。Chart 在原数据库 Secret 中自动生成并保留 commerce-admin-password。业务容器只读取此键，应用账号仅有本库 SELECT、INSERT、UPDATE、DELETE 权限。若使用 sampleDatabase.existingSecret，须在该 Secret 中预先提供独立的 commerce-admin-password，不能与 mariadb-root-password 相同。卸载样例仅清理本次安装的账号和样例资源，保留共享实例与 Secret。
 
 ## 版本与入口
 

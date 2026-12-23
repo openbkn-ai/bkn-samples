@@ -76,9 +76,14 @@ def dispatch(app: StudioApp, method: str, path: str, authorization: str | None, 
         return 400, {"code": "install_failed", "message": "request body must be an object"}
     url = urlsplit(path)
     is_create = method == "POST" and _CREATE.fullmatch(url.path)
-    if payload and (not is_create or set(payload) != {"version", "manifestSha256"}
-                    or not all(isinstance(v, str) and v for v in payload.values())):
-        return 400, {"code": "install_failed", "message": "expected version and manifestSha256, or an empty body"}
+    confirmed = (method == "POST" and _UNINSTALL.fullmatch(url.path)
+                 and set(payload) == {"confirmHistoricalDatabase"}
+                 and isinstance(payload["confirmHistoricalDatabase"], str)
+                 and re.fullmatch(r"[a-f0-9]{64}", payload["confirmHistoricalDatabase"]))
+    selected = (is_create and set(payload) == {"version", "manifestSha256"}
+                and all(isinstance(v, str) and v for v in payload.values()))
+    if payload and not (confirmed or selected):
+        return 400, {"code": "install_failed", "message": "invalid fields for this sample operation"}
     query = parse_qs(url.query, keep_blank_values=True)
     if query and (not _NOTES.fullmatch(url.path) or set(query) != {"locale"}
                   or len(query["locale"]) != 1
@@ -146,7 +151,8 @@ def _route(method: str, path: str, payload: dict | None = None, locale: str = "z
                 raise ApiError(403, "forbidden", "An administrator must uninstall the sample.")
             if not app.uninstall:
                 return 404, {"code": "uninstall_failed", "message": "Uninstall unavailable."}
-            return 202, app.uninstall(removed.group("sample"), removed.group("installation"), role, authorization)
+            return 202, app.uninstall(removed.group("sample"), removed.group("installation"), role, authorization,
+                                      **({"confirmation": payload["confirmHistoricalDatabase"]} if payload else {}))
         return uninstall
     retried = _RETRY.fullmatch(path)
     if retried and method == "POST":
@@ -570,14 +576,17 @@ def main() -> None:
         return runner.submit(sample, lambda: prepare_retry(sample, installation, role, authorization),
                              lambda: perform_retry(sample, installation, role, authorization))
 
-    def uninstall(sample, installation, role, authorization):
+    def uninstall(sample, installation, role, authorization, confirmation=None):
         from installer.uninstall import prepare_uninstall, execute_uninstall, platform_client
         if role != "admin":
             raise ApiError(403, "forbidden", "An administrator must uninstall the sample.")
         runner.register(sample)
-        return runner.submit(sample,
-            lambda: prepare_uninstall(state_dir, sample, installation, role),
-            lambda: execute_uninstall(state_dir, sample, platform_client(authorization), kubectl_run))
+        historical = None
+        def prepare():
+            nonlocal historical
+            historical = prepare_uninstall(state_dir, sample, installation, role, confirmation)
+        return runner.submit(sample, prepare,
+            lambda: execute_uninstall(state_dir, sample, platform_client(authorization), kubectl_run, historical))
 
     def import_package(archive, role):
         if role != "admin":

@@ -7,7 +7,7 @@ import time
 
 CAPABILITY = 'sample.commerce-admin.v1'
 SAMPLE = 'ecommerce-ops-zh-cn'
-DATABASE = 'ecommerce_ops_zh_cn'
+DATABASE = 'ecommerce_ops_cn'
 NAME = 'bkn-commerce-admin'
 PASSWORD_KEY = 'commerce-admin-password'
 

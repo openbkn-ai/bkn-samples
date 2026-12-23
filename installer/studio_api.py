@@ -139,7 +139,17 @@ def get_sample_installation(*, sample: str, installation_id: str, state_dir: Pat
     current = _read_state(state_dir, sample)
     if not current or _installation_id(current) != installation_id:
         raise ApiError(404, "install_failed", "installation not found")
-    return installation_view(current, actor_role)
+    view = installation_view(current, actor_role)
+    if actor_role == "admin" and current.get("status") == "uninstall_failed":
+        from installer.shared_database import historical_cleanup
+        try:
+            candidate = historical_cleanup(current)
+        except Exception:
+            # A failed lookup must not hide the original failure or allow a forced deletion.
+            candidate = None
+        if candidate:
+            view["historicalDatabase"] = candidate[0]
+    return view
 
 
 def list_sample_installations(*, sample: str, state_dir: Path, actor_role: str) -> dict:

@@ -12,7 +12,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = 'ecommerce-ops-zh-cn'
-DATABASE = 'ecommerce_ops_zh_cn'
+DATABASE = 'ecommerce_ops_cn'
 
 
 def require(ok, message):

@@ -1,5 +1,6 @@
 """One product-provisioned MariaDB runtime, with per-installation database ownership."""
 
+import hashlib
 import json
 import os
 import re
@@ -15,6 +16,7 @@ from installer.studio_api import _read_state
 from installer import diagnostics
 
 KIND = "shared-mariadb"
+OWNER_MISMATCH = "Sample database ownership differs; nothing will be deleted."
 IDENTIFIER = re.compile(r"[a-z0-9_]{1,64}")
 
 
@@ -37,7 +39,7 @@ def settings():
 
 
 @contextmanager
-def manager(database):
+def manager(database, *, initialize=True):
     import pymysql
     config = settings()
     diagnostics.remember_secrets([config.get("password")])
@@ -53,7 +55,8 @@ def manager(database):
             cursor.execute("SELECT GET_LOCK(%s, 10)", (lock,))
             if cursor.fetchone()[0] != 1:
                 raise DeployError("database_busy", "Sample database is busy; retry the operation.")
-            cursor.execute("CREATE TABLE IF NOT EXISTS sample_ownership (database_name VARCHAR(64) PRIMARY KEY, sample_id VARCHAR(32) NOT NULL, version VARCHAR(32) NOT NULL, ownership CHAR(32) NOT NULL, database_user VARCHAR(32) NOT NULL, deleted BOOLEAN NOT NULL DEFAULT FALSE)")
+            if initialize:
+                cursor.execute("CREATE TABLE IF NOT EXISTS sample_ownership (database_name VARCHAR(64) PRIMARY KEY, sample_id VARCHAR(32) NOT NULL, version VARCHAR(32) NOT NULL, ownership CHAR(32) NOT NULL, database_user VARCHAR(32) NOT NULL, deleted BOOLEAN NOT NULL DEFAULT FALSE)")
             yield cursor
     finally:
         connection.close()  # Also releases the advisory lock on failure.
@@ -118,8 +121,7 @@ def prepare(root, sample, version, state_dir, run):
     diagnostics.transitions(previous, record, changes=changes)
     with diagnostics.context(stage="database"), diagnostics.secrets([password, config.get("password")]), \
             diagnostics.step("prepare-database"), manager(database) as cursor:
-        cursor.execute("SELECT database_name FROM sample_ownership WHERE deleted=FALSE AND (database_name=%s OR CONCAT(database_name, '_loading')=%s)", (staging, name))
-        if cursor.fetchone():
+        if _reserved(cursor, database):
             raise DeployError("ownership_conflict", "A staging database is reserved by another sample.")
         owner = _owner(cursor, database)
         existing = _schemas(cursor, (name, staging))
@@ -153,6 +155,43 @@ def prepare(root, sample, version, state_dir, run):
             "user": database["user"], "password": password}
 
 
+def historical_cleanup(record):
+    """Return a display-only challenge and a server-only deletion receipt for a failed preflight."""
+    db = record.get("databaseRuntime") or {}
+    if (record.get("status") != "uninstall_failed" or record.get("operation") != "uninstall"
+            or (record.get("stages") or {}).get("preflight") != "failed"
+            or (record.get("error") or {}).get("code") != "ownership_conflict"
+            or record["error"].get("message") != OWNER_MISMATCH
+            or db.get("kind") != KIND or record.get("managedServices")):
+        return None
+    name = db["name"]
+    if (db["staging"] != name + "_loading" or name in {"mysql", "sys", "information_schema", "performance_schema"}
+            or settings()["database"] in (name, db["staging"])):
+        return None
+    identifier(name)
+    identifier(db["staging"])
+    with manager(db, initialize=False) as cursor:
+        owner = _owner(cursor, db)
+        if (not owner or owner[4] or owner[0] != record["sample"] or owner[2] == db["ownership"]
+                or not re.fullmatch(r"bkn_[0-9a-f]{24}", owner[3])
+                or name not in _schemas(cursor, (name, db["staging"]))):
+            return None
+        if _reserved(cursor, db):
+            return None
+    # Bind consent to the specific failure and registry row, never to a user-supplied DB name.
+    identity = [record["id"], record.get("attemptId"), db, list(owner)]
+    token = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    target = {"sample": owner[0], "version": owner[1],
+              "databaseRuntime": dict(db, ownership=owner[2], user=owner[3])}
+    return {"name": name, "version": owner[1], "confirmation": token}, target
+
+
+def _reserved(cursor, database):
+    cursor.execute("SELECT database_name FROM sample_ownership WHERE deleted=FALSE AND (database_name=%s OR CONCAT(database_name, '_loading')=%s)",
+                   (database["staging"], database["name"]))
+    return cursor.fetchone()
+
+
 def validate_owner(record):
     database = record["databaseRuntime"]
     if database.get("kind") != KIND:
@@ -168,14 +207,16 @@ def validate_owner(record):
         if owner is None and not _schemas(cursor, (database["name"], database["staging"])):
             return
         if not _matches(owner, database, record["sample"], record["version"]):
-            raise DeployError("ownership_conflict", "Sample database ownership differs; nothing will be deleted.")
+            raise DeployError("ownership_conflict", OWNER_MISMATCH)
 
 
-def remove(record):
+def remove(record, *, historical=False):
     database = record["databaseRuntime"]
     validate_owner(record)
     with manager(database) as cursor:
         owner = _owner(cursor, database)
+        if historical and (not owner or owner[4] or _reserved(cursor, database)):
+            raise DeployError("ownership_conflict", "Historical database ownership changed; nothing will be deleted.")
         if owner is None and not _schemas(cursor, (database["name"], database["staging"])):
             return
         if not _matches(owner, database, record["sample"], record["version"]):

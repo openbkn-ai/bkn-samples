@@ -466,7 +466,7 @@ def verify_execution(state, network, objects, contract, checked):
 def main():
     mode = sys.argv[1]; require(mode in ('install', 'verify'), 'expected install or verify')
     payload = load(os.environ['BKN_SAMPLE_INPUT'])
-    require(payload['sample'] == SAMPLE and payload['knowledgeNetwork']['id'] == KN and payload['database']['name'] == KN, 'managed installation identity differs')
+    require(payload['sample'] == SAMPLE and payload['knowledgeNetwork']['id'] == KN and payload['database']['name'] == load(ROOT / 'sample.yaml')['spec']['database']['name'], 'managed installation identity differs')
     tags = {'bkn-samples', 'bkn-sample-' + SAMPLE, 'bkn-samples-version-' + payload['version'].replace('.', '-')}
     edition = payload.get('edition')
     community = edition == 'community'
