@@ -1,0 +1,39 @@
+{
+  "sampleId": "energy-saref4ener-zh-cn",
+  "version": "0.3.1",
+  "packageDigest": "sha256:8b3a37d06fdbf0c5e8b2d73f0cc0fba68060b6b5ce0db847b0e69491e4b78eb9",
+  "sourceCommit": "3a28793b72aee44c58e770420a34a8bacc628b9c",
+  "platformVersion": "0.3.0",
+  "architectureTested": "arm64",
+  "freshInstallation": true,
+  "dataImageRef": null,
+  "databaseRuntime": "shared-mariadb",
+  "checks": [
+    {
+      "name": "database",
+      "passed": true,
+      "details": "Shared MariaDB database and discovery stages succeeded."
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "details": "Knowledge installation and model checks passed. See acceptance.json for the checks performed."
+    },
+    {
+      "name": "capabilities",
+      "passed": true,
+      "details": "Capability installation and verification hooks completed. Checks: ownership, 15-object-types, 15-relations, 15-resource-bindings, 15-live-object-queries."
+    },
+    {
+      "name": "scenario",
+      "passed": true,
+      "details": "EVT-061 had 342 kW of joint coverage against 380 kW. Approved and executed a simulated 38 kW reserve and read back one order. The native rule recovered the original shortfall (25 to 24). Pending device assignments stayed at 84."
+    }
+  ],
+  "evidence": "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-energy-saref4ener-zh-cn-v0.3.1/acceptance.json",
+  "evidenceDigest": "sha256:db6e66bb42e5d811058f9848b738b85768f1243c340f8e98fd166eca7d66b370",
+  "limits": [
+    "Enterprise arm64 on 0.3.0-main. Fresh offline installation and published Workshop apps with initial checks and explicit native reruns. Next-day firing was not observed. No live Community, Professional or amd64 certification.",
+    "Simulated orders only. One test account approved and executed. No segregation-of-duties test."
+  ]
+}

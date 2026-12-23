@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLES = ROOT / "samples"
-TOOL_MODULES = ("register_capabilities", "register_skills", "ownership_receipt", "function_bundle", "managed_execution")
+TOOL_MODULES = ("register_capabilities", "register_skills", "ownership_receipt", "function_bundle", "managed_execution", "risk_monitor", "dispatch_baseline")
 
 
 def load(path, name):
@@ -123,12 +123,15 @@ class SupplyHooksTest(unittest.TestCase):
                            "BKN_SAMPLE_OUTPUT": str(directory / "output.json"),
                            "BKN_SAMPLE_CONFIG": str(directory / "config.yaml"),
                            "BKN_SAMPLE_RECEIPT": str(directory / "receipt.json")}
-                    with patch.dict(os.environ, env), patch.dict(sys.modules, {"scheduling": unittest.mock.Mock()}), patch.object(module, "run_sample_command",
+                    scheduler = unittest.mock.Mock()
+                    with patch.dict(os.environ, env), patch.dict(sys.modules, {"scheduling": scheduler}), patch.object(module, "run_sample_command",
                             return_value=subprocess.CompletedProcess([], 0)) as run, contextlib.redirect_stderr(io.StringIO()):
                         self.assertEqual(module.main(), 0)
                     called = {Path(call.args[0][1]).name for call in run.call_args_list}
                     self.assertIn("import_kn.py", called)
                     self.assertIn("bind_kn_resources.py", called)
+                    if name == "supply_ontology_hand":
+                        self.assertEqual(scheduler.run.called, edition == "enterprise")
                     self.assertEqual(bool(called & self.PROFESSIONAL), edition != "community")
                     self.assertTrue(json.loads((directory / "output.json").read_text())["ok"])
 
@@ -219,7 +222,27 @@ class NetworkHooksTest(unittest.TestCase):
         relations = 30 if sample.startswith("retail") else 29 if sample.startswith("financial") else sum(
             len(s.get("foreign_keys", {})) for s in specs.values())
 
+        has_center = sample in ("financial-fibo-zh-cn", "energy-saref4ener-zh-cn")
+        with_center = has_center and edition in ("enterprise", None)
+        event_calls = []
         def cli(*args):
+            if args[:3] == ("vega", "catalog", "resources"):
+                self.assertTrue(with_center)
+                return [{"name": module.LEDGER, "id": "ds"}]
+            if args[0] == "call":
+                self.assertTrue(with_center)
+                binding = sys.modules[module.ensure_event.__module__]
+                if args[1].endswith("/action-types?limit=100"):
+                    return {"entries": [dict(id=binding.ACTION, name=binding.SPEC["decision"],
+                        object_type_id=module.EVENT["event"]["subject"],
+                        action_source=dict(type="tool",box_id="box",tool_id="act"))]}
+                ledger = dict(id=module.LEDGER, data_source={"id":"ds"}, primary_keys=["business_key"],
+                              data_properties=[{"name": k} for k in binding.SPEC["columns"]])
+                if args[1].endswith("/" + module.LEDGER):
+                    return {"entries":[ledger]}
+                self.assertTrue(args[1].endswith("/object-types?limit=100"))
+                event_calls.append(args)
+                return {"entries": [module.EVENT, ledger]}
             if args[:2] == ("vega", "resource"):
                 return {"entries": [{"name": name, "id": "res-" + name} for name in specs]}
             if args[:3] == ("bkn", "object-type", "get"):
@@ -228,12 +251,13 @@ class NetworkHooksTest(unittest.TestCase):
                 key = specs[args[4]]["primary_key"]
                 return {"entries": [{key: 1}, {key: 2}]}
             if args[:2] == ("bkn", "get"):
-                return {"tags": tags, "object_types": list(specs), "relation_types": [{}] * relations}
+                return {"tags": tags, "object_types": list(specs) + ([module.EVENT, module.LEDGER] if with_center else []), "relation_types": [{}] * relations + ([{"id": module.EVENT["id"] + "_subject"}] if with_center else [])}
             raise AssertionError(args)
 
-        def register(kn, apply):
+        def register(kn, apply, ledger=None):
+            self.assertEqual(ledger, "ds" if with_center else None)
             registered.append(apply)
-            return {"ownedExecution": {"toolboxes": ["box"], "skills": ["skill"]}, "tool_ids": {"a": 1, "b": 2, "c": 3},
+            return {"ownedExecution": {"toolboxes": ["box"], "skills": ["skill"]}, "toolbox_id":"box", "tool_ids": {"a": 1, "b": 2, "c": 3, **({"review": 4, module.ensure_event.__globals__["ACTION"]: "act"} if with_center else {})},
                     "skills": {"skills": [1, 2]}}
 
         with tempfile.TemporaryDirectory() as directory:
@@ -241,10 +265,21 @@ class NetworkHooksTest(unittest.TestCase):
             (directory / "in.json").write_text(json.dumps(hook_input(sample_dir, edition)))
             env = {"BKN_SAMPLE_INPUT": str(directory / "in.json"), "BKN_SAMPLE_OUTPUT": str(directory / "out.json")}
             existing = subprocess.CompletedProcess([], 0, json.dumps({"tags": tags}), "")
-            with patch.dict(os.environ, env), patch("sys.argv", ["hook", stage]), patch.object(module, "cli", side_effect=cli), \
+            with contextlib.ExitStack() as stack, patch.dict(os.environ, env), patch("sys.argv", ["hook", stage]), patch.object(module, "cli", side_effect=cli), \
                     patch.object(module, "run_sample_command", return_value=existing), \
                     patch.object(module, "register_capabilities", side_effect=register), contextlib.redirect_stdout(io.StringIO()):
+                if has_center:
+                    monitor = stack.enter_context(patch("risk_monitor.install_monitor"))
+                    if sample.startswith("energy"):
+                        baseline = stack.enter_context(patch("dispatch_baseline.ensure"))
                 module.main()
+                if has_center:
+                    self.assertEqual(monitor.call_count, int(with_center))
+                    if with_center:
+                        self.assertEqual(monitor.call_args.args[1:], (module.KN, stage == "install"))
+                    if sample.startswith("energy"):
+                        self.assertEqual(baseline.call_count, int(with_center))
+            self.assertEqual(len(event_calls), 2 * int(with_center))
             return json.loads((directory / "out.json").read_text()), registered
 
     def test_community_registers_no_functions_or_skills_and_records_an_empty_receipt(self):

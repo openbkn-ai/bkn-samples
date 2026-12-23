@@ -1,0 +1,1057 @@
+apiVersion: workshop.openbkn.ai/v1
+app:
+  name: 金融运营调度中心 · 限额决策控制台
+dependencies:
+  knowledgeNetwork:
+    id: financial_fibo_zh_cn
+    name: 金融投资组合运营
+sources:
+- id: programView
+  objectType: mandate_limits
+  label: 授权限额
+  key: limit_id
+  computed:
+  - name: dimension
+    label: 组合与主体
+    kind: text
+    template: '{portfolio_id} · {entity_id}'
+- id: issuerAmounts
+  objectType: issuer_exposures
+  label: 发行方持仓与计算基数
+  key: exposure_id
+- id: checks
+  label: 限额评估
+  objectType: limit_assessments
+  key: assessment_id
+  display:
+    template: '{assessment_id} · {view_kind} · {assessment_status}'
+  computed:
+  - name: portfolio
+    label: 投资组合
+    kind: matched
+    source: programView
+    pairs:
+    - field: limit_id
+      other: limit_id
+    field: portfolio_id
+    type: text
+  - name: entity
+    label: 限额主体
+    kind: matched
+    source: programView
+    pairs:
+    - field: limit_id
+      other: limit_id
+    field: entity_id
+    type: text
+  - name: metricName
+    label: 口径
+    kind: matched
+    source: programView
+    pairs:
+    - field: limit_id
+      other: limit_id
+    field: measure
+    type: text
+  - name: ceiling
+    label: 适用阈值
+    kind: matched
+    source: programView
+    pairs:
+    - field: limit_id
+      other: limit_id
+    field: threshold
+    type: number
+  - name: planAmount
+    label: 计划持仓金额
+    kind: matched
+    source: issuerAmounts
+    pairs:
+    - field: issuer_exposure_id
+      other: exposure_id
+    where:
+    - field: view_kind
+      op: eq
+      value: 计划
+    - field: exposure_status
+      op: eq
+      value: 完整
+    - field: currency
+      op: eq
+      value: USD
+    field: exposure_amount
+    type: number
+  - name: planBase
+    label: 组合总额
+    kind: matched
+    source: issuerAmounts
+    pairs:
+    - field: issuer_exposure_id
+      other: exposure_id
+    where:
+    - field: view_kind
+      op: eq
+      value: 计划
+    - field: exposure_status
+      op: eq
+      value: 完整
+    - field: currency
+      op: eq
+      value: USD
+    field: denominator_amount
+    type: number
+  - name: overAmount
+    label: 超出上限的金额
+    kind: formula
+    expr: planAmount - planBase * ceiling
+  - name: dimension
+    label: 组合与主体
+    kind: text
+    template: '{portfolio} · {entity}'
+  - name: verdict
+    label: 评估结论
+    kind: classify
+    cases:
+    - when:
+      - field: assessment_status
+        op: eq
+        value: 无法判定
+      value: 待补证
+      tone: neutral
+    - when:
+      - field: assessment_status
+        op: eq
+        value: 超限
+      - field: view_kind
+        op: eq
+        value: 实际
+      value: 实际超限
+      tone: danger
+    - when:
+      - field: assessment_status
+        op: eq
+        value: 超限
+      - field: view_kind
+        op: eq
+        value: 计划
+      value: 计划超限
+      tone: warning
+    - when:
+      - field: assessment_status
+        op: eq
+        value: 限额内
+      value: 限额内
+      tone: success
+    otherwise:
+      value: 待核对
+      tone: neutral
+  - name: priority
+    label: 复核顺序
+    kind: classify
+    cases:
+    - when:
+      - field: verdict
+        op: eq
+        value: 实际超限
+      value: '1'
+      tone: danger
+    - when:
+      - field: verdict
+        op: eq
+        value: 计划超限
+      value: '2'
+      tone: warning
+    otherwise:
+      value: '3'
+      tone: neutral
+  - name: basis
+    label: 单位
+    kind: classify
+    cases:
+    - when:
+      - field: metricName
+        op: eq
+        value: 发行方集中度
+      value: 比例
+      tone: info
+    - when:
+      - field: metricName
+        op: eq
+        value: 未结算应收金额
+      value: 美元
+      tone: neutral
+    otherwise:
+      value: 待核对
+      tone: neutral
+  - name: oldCount
+    label: 二月有效版本数
+    kind: matched
+    source: programView
+    pairs:
+    - field: portfolio
+      other: portfolio_id
+    - field: entity
+      other: entity_id
+    - field: metricName
+      other: measure
+    where:
+    - field: effective_from_date
+      op: onOrBefore
+      value: '2027-02-28'
+    - field: effective_to_date
+      op: onOrAfter
+      value: '2027-02-28'
+    - field: decision_date
+      op: onOrBefore
+      value: '2027-02-28'
+    - field: approval
+      op: eq
+      value: 已批准
+  - name: oldCap
+    label: 二月阈值
+    field: threshold
+    type: number
+    kind: matched
+    source: programView
+    pairs:
+    - field: portfolio
+      other: portfolio_id
+    - field: entity
+      other: entity_id
+    - field: metricName
+      other: measure
+    where:
+    - field: effective_from_date
+      op: onOrBefore
+      value: '2027-02-28'
+    - field: effective_to_date
+      op: onOrAfter
+      value: '2027-02-28'
+    - field: decision_date
+      op: onOrBefore
+      value: '2027-02-28'
+    - field: approval
+      op: eq
+      value: 已批准
+  - name: impact
+    label: 阈值影响
+    kind: classify
+    cases:
+    - when:
+      - field: oldCount
+        op: ne
+        value: 1
+      value: 待核版本
+      tone: neutral
+    - when:
+      - field: observed_value
+        op: isEmpty
+      value: 待补证
+      tone: neutral
+    - when:
+      - field: oldCap
+        op: isEmpty
+      value: 缺少阈值
+      tone: neutral
+    - when:
+      - field: observed_value
+        op: gt
+        ref: oldCap
+      - field: assessment_status
+        op: eq
+        value: 超限
+      value: 两版均超限
+      tone: danger
+    - when:
+      - field: observed_value
+        op: lte
+        ref: oldCap
+      - field: assessment_status
+        op: eq
+        value: 超限
+      value: 换版后超限
+      tone: warning
+    - when:
+      - field: observed_value
+        op: gt
+        ref: oldCap
+      - field: assessment_status
+        op: eq
+        value: 限额内
+      value: 换版后达标
+      tone: info
+    - when:
+      - field: observed_value
+        op: lte
+        ref: oldCap
+      - field: assessment_status
+        op: eq
+        value: 限额内
+      value: 两版均达标
+      tone: success
+    otherwise:
+      value: 待核对
+      tone: neutral
+  formats:
+    overAmount:
+      decimals: 4
+    planAmount:
+      decimals: 2
+    planBase:
+      decimals: 2
+    observed_value:
+      decimals: 6
+    ceiling:
+      decimals: 6
+    excess_value:
+      decimals: 6
+    oldCap:
+      decimals: 6
+- id: period
+  label: 本期评估
+  objectType: limit_assessments
+  key: assessment_id
+  from:
+    source: checks
+    where:
+    - field: as_of_date
+      op: onOrAfter
+      value: '2027-02-28'
+    - field: as_of_date
+      op: onOrBefore
+      value: '2027-03-31'
+    - field: known_date
+      op: onOrBefore
+      value: '2027-02-28'
+- id: watch
+  label: 待关注记录
+  objectType: limit_assessments
+  key: assessment_id
+  from:
+    source: checks
+    where:
+    - field: as_of_date
+      op: onOrAfter
+      value: '2027-02-28'
+    - field: as_of_date
+      op: onOrBefore
+      value: '2027-03-31'
+    - field: known_date
+      op: onOrBefore
+      value: '2027-02-28'
+    - field: assessment_status
+      op: ne
+      value: 限额内
+- id: projection
+  label: 三月计划
+  objectType: limit_assessments
+  key: assessment_id
+  from:
+    source: checks
+    where:
+    - field: as_of_date
+      op: onOrAfter
+      value: '2027-02-28'
+    - field: as_of_date
+      op: onOrBefore
+      value: '2027-03-31'
+    - field: known_date
+      op: onOrBefore
+      value: '2027-02-28'
+    - field: view_kind
+      op: eq
+      value: 计划
+- id: reductionBasis
+  label: 计划超限调减依据
+  objectType: limit_assessments
+  key: assessment_id
+  from:
+    source: checks
+    where:
+    - field: as_of_date
+      op: onOrAfter
+      value: '2027-02-28'
+    - field: as_of_date
+      op: onOrBefore
+      value: '2027-03-31'
+    - field: known_date
+      op: onOrBefore
+      value: '2027-02-28'
+    - field: view_kind
+      op: eq
+      value: 计划
+    - field: assessment_status
+      op: eq
+      value: 超限
+    - field: metricName
+      op: eq
+      value: 发行方集中度
+    - field: planBase
+      op: gt
+      value: 0
+- id: executionBook
+  objectType: portfolio_adjustments
+  label: 模拟组合调仓单
+  key: business_key
+variables:
+- name: asOf
+  kind: asOf
+  label: 观察日
+  default: '2027-02-28'
+- name: focus
+  label: 组合与主体
+  kind: value
+  default: PF-049 · ISS-006
+- name: queue
+  label: 复核范围
+  kind: value
+- name: finding
+  kind: selection
+  source: checks
+  label: 选中评估
+pages:
+- id: monitor
+  title: 风险总览
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  linking: manual
+  regions:
+    cells:
+    - id: brief
+      type: text
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 3
+      surface: card
+      config:
+        content: '**金融运营日报　/　2027 年 2 月 28 日**　　对照 2 月末实际与 3 月末计划。先核实已发生的超限，再检查计划风险。缺少证据的评估单独跟进。'
+    - id: stats
+      type: metricCards
+      frame:
+        x: 0
+        y: 3
+        w: 24
+        h: 6
+      surface: card
+      config:
+        title: 本期风险快照
+        source: period
+        items:
+        - label: 实际超限
+          tone: danger
+          aggregate: count
+          when:
+          - field: verdict
+            op: eq
+            value: 实际超限
+          description: 2 月末 · 评估记录
+        - label: 实际涉及组合
+          tone: neutral
+          aggregate: distinct
+          when:
+          - field: verdict
+            op: eq
+            value: 实际超限
+          description: 按组合去重
+          valueField: portfolio
+        - label: 计划超限
+          tone: warning
+          aggregate: count
+          when:
+          - field: verdict
+            op: eq
+            value: 计划超限
+          description: 3 月末 · 尚未发生
+        - label: 计划涉及组合
+          tone: info
+          aggregate: distinct
+          when:
+          - field: verdict
+            op: eq
+            value: 计划超限
+          description: 按组合去重
+          valueField: portfolio
+        - label: 待补证
+          tone: neutral
+          aggregate: count
+          when:
+          - field: verdict
+            op: eq
+            value: 待补证
+          description: 无法判定，不能计为通过
+    - id: status
+      type: segmentedFilter
+      frame:
+        x: 0
+        y: 9
+        w: 16
+        h: 5
+      surface: card
+      config:
+        title: 筛选复核范围
+        source: watch
+        field: verdict
+        options:
+        - label: 全部
+        - label: 实际超限
+          values:
+          - 实际超限
+        - label: 计划超限
+          values:
+          - 计划超限
+        - label: 待补证
+          values:
+          - 待补证
+        showCounts: true
+        writes: queue
+    - id: help
+      type: text
+      frame:
+        x: 16
+        y: 9
+        w: 8
+        h: 5
+      surface: card
+      config:
+        content: 点击表格第一列选中组合与主体。再切换到「限额研判」，查看风险发生时适用的版本。
+    - id: exceptions
+      type: objectTable
+      frame:
+        x: 0
+        y: 14
+        w: 16
+        h: 18
+      surface: card
+      config:
+        title: 优先核对　·　按组合与主体定位
+        source: watch
+        columns:
+        - field: dimension
+          label: 组合与主体
+          format: text
+        - field: verdict
+          label: 结论
+          format: tag
+        - field: basis
+          label: 单位
+          format: text
+        - field: observed_value
+          label: 观察值
+          format: number
+        - field: ceiling
+          label: 阈值
+          format: number
+        - field: excess_value
+          label: 超出
+          format: number
+        pageSize: 7
+        sortField: priority
+        sortOrder: asc
+        filters:
+        - variable: queue
+          field: verdict
+        cellFilters:
+        - variable: focus
+          field: dimension
+        exportCsv: true
+    - id: mix
+      type: trendChart
+      frame:
+        x: 16
+        y: 14
+        w: 8
+        h: 12
+      surface: card
+      config:
+        title: 按风险来源统计记录数
+        source: watch
+        axis: category
+        category: metricName
+        segmentBy: verdict
+        months: 2
+        limit: 5
+        series:
+        - label: 评估记录
+          aggregate: count
+          chart: bar
+        filters:
+        - variable: queue
+          field: verdict
+    - id: units
+      type: text
+      frame:
+        x: 16
+        y: 26
+        w: 8
+        h: 6
+      surface: card
+      config:
+        content: '**读数口径**
+
+
+          发行方集中度按比例展示，0.20 表示 20%。交易对手未结算应收按美元展示。两者分开判断，不合计金额。'
+- id: riskTracking
+  title: 风险跟踪
+  linking: manual
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: riskGuide
+      type: text
+      frame: {x: 0, y: 0, w: 24, h: 4}
+      surface: card
+      config:
+        content: '按评估日复核发行方限额。另查 3 月到期的指令，合并分批结算量后核对缺口。 风险待办由风控人员认领，执行变更需另行审批。'
+    - id: riskEvents0
+      type: eventList
+      frame: {x: 0, y: 4, w: 12, h: 20}
+      surface: card
+      config:
+        title: 目标达成 · 计划发行方集中度超限
+        types: [issuer_excess]
+        show: all
+        limit: 100
+    - id: riskEvents1
+      type: eventList
+      frame: {x: 12, y: 4, w: 12, h: 20}
+      surface: card
+      config:
+        title: 资源与执行 · 计划交割数量不足
+        types: [settlement_gap]
+        show: all
+        limit: 100
+    - id: riskTasks
+      type: taskInbox
+      frame: {x: 0, y: 24, w: 24, h: 22}
+      surface: card
+      config:
+        title: 风控人员待办
+        types: [issuer_excess, settlement_gap]
+        show: all
+        limit: 100
+- id: investigate
+  title: 限额研判
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  linking: manual
+  regions:
+    cells:
+    - id: scope
+      type: dropdownFilter
+      frame:
+        x: 0
+        y: 0
+        w: 9
+        h: 4
+      surface: card
+      config:
+        title: 组合与主体
+        source: programView
+        field: dimension
+        showCounts: false
+        multiple: false
+        placeholder: 选择组合与主体
+        writes: focus
+    - id: read
+      type: text
+      frame:
+        x: 9
+        y: 0
+        w: 11
+        h: 4
+      surface: card
+      config:
+        content: '**先看哪版限额生效，再比较观察值与阈值。**
+
+
+          仅计划发行方集中度超限可申请模拟调减，提交后到「审批与执行」。'
+    - id: report
+      type: eventReport
+      frame:
+        x: 20
+        y: 0
+        w: 4
+        h: 4
+      surface: card
+      config:
+        title: 申请模拟调减
+        type: limit_review
+    - id: windows
+      type: programSchedulingGantt
+      frame:
+        x: 0
+        y: 4
+        w: 16
+        h: 12
+      surface: card
+      config:
+        title: 授权限额　·　版本有效期
+        source: programView
+        taskName: limit_id
+        start: effective_from_date
+        end: effective_to_date
+        taskKey: limit_id
+        validityWindow: true
+        scopeBill: focus
+        scopeKey: dimension
+    - id: history
+      type: objectTable
+      frame:
+        x: 0
+        y: 16
+        w: 16
+        h: 15
+      surface: card
+      config:
+        title: 评估依据　·　集中度用比例，应收用美元
+        source: checks
+        columns:
+        - field: assessment_id
+          label: 评估编号
+          format: text
+        - field: as_of_date
+          label: 截至日
+          format: date
+        - field: verdict
+          label: 结论
+          format: tag
+        - field: basis
+          label: 单位
+          format: text
+        - field: observed_value
+          label: 观察值
+          format: number
+        - field: ceiling
+          label: 阈值
+          format: number
+        - field: excess_value
+          label: 超出
+          format: number
+        pageSize: 5
+        filters:
+        - variable: focus
+          field: dimension
+        selection: finding
+        sortField: as_of_date
+        sortOrder: desc
+        interactions:
+        - 'on': row
+          label: 分析
+          do:
+          - kind: ask
+            question: 核对 {assessment_id} 的适用限额、观察值与证据。区分实际与计划，解释变化原因和下一项待核实事实。
+            send: prefill
+    - id: analyst
+      type: agentChat
+      frame:
+        x: 16
+        y: 4
+        w: 8
+        h: 27
+      surface: card
+      config:
+        title: 运营分析助手
+        provider: frontend
+        height: 455
+        selection: finding
+        instructions: 仅分析虚构样例中的所选记录。以 2027 年 2 月 28 日为观察日，严格区分实际、计划和无法判定。逐项列出限额版本、观察值、单位和评估编号。缺少证据时明确指出。不代为交易或修改授权。
+        suggestions:
+        - text: 这次变化主要来自限额换版，还是敞口变化？
+        - text: 复核这条评估还需要哪些证据？
+    - id: whatIf
+      type: objectTable
+      frame:
+        x: 0
+        y: 31
+        w: 16
+        h: 10
+      surface: card
+      config:
+        title: 固定三月计划观察值　·　如果沿用二月阈值呢？
+        source: projection
+        columns:
+        - field: dimension
+          label: 组合与主体
+          format: text
+        - field: basis
+          label: 单位
+          format: text
+        - field: observed_value
+          label: 三月计划值
+          format: number
+        - field: oldCap
+          label: 二月阈值
+          format: number
+        - field: ceiling
+          label: 三月阈值
+          format: number
+        - field: impact
+          label: 对比结论
+          format: tag
+        pageSize: 5
+        filters:
+        - variable: focus
+          field: dimension
+    - id: reduction
+      type: objectTable
+      frame:
+        x: 0
+        y: 41
+        w: 16
+        h: 10
+      surface: card
+      config:
+        title: 申请前复算 · 资金留在组合内（美元）
+        source: reductionBasis
+        columns:
+        - field: assessment_id
+          label: 评估编号
+          format: text
+        - field: planAmount
+          label: 计划持仓
+          format: number
+        - field: planBase
+          label: 组合总额
+          format: number
+        - field: ceiling
+          label: 适用上限
+          format: number
+        - field: overAmount
+          label: 超限金额
+          format: number
+        pageSize: 5
+        filters:
+        - variable: focus
+          field: dimension
+    - id: mathNote
+      type: text
+      frame:
+        x: 16
+        y: 41
+        w: 8
+        h: 10
+      surface: card
+      config:
+        content: '**调减多少才合规？** 计划持仓减去组合总额乘以上限，得到超限金额。最低调减额向上取到美分。用调减后持仓除以原组合总额，确认占比不超过上限，再申请。'
+    - id: boundary
+      type: text
+      frame:
+        x: 16
+        y: 31
+        w: 8
+        h: 10
+      surface: card
+      config:
+        content: '**操作范围**　仅对计划发行方集中度超限执行一次模拟调减。调减额转入模拟现金，组合分母保持不变。 以美元填写调减金额，执行后核对剩余超限额。'
+- id: review
+  title: 审批与执行
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  linking: manual
+  regions:
+    cells:
+    - id: guide
+      type: text
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 4
+      surface: card
+      config:
+        content: '**先核实，再审批**　单独选择一笔申请，填写意见并提交决定。通过后在行动窗口确认执行，刷新「执行台账」核对结果。
+
+
+          仅对计划发行方集中度超限执行一次模拟调减。调减额转入模拟现金，组合分母保持不变。'
+    - id: events
+      type: eventList
+      frame:
+        x: 0
+        y: 4
+        w: 11
+        h: 26
+      surface: card
+      config:
+        title: 核实申请
+        types:
+        - limit_review
+        show: all
+        limit: 30
+    - id: inbox
+      type: taskInbox
+      frame:
+        x: 11
+        y: 4
+        w: 13
+        h: 26
+      surface: card
+      config:
+        title: 审批决定与行动回执
+        types:
+        - limit_review
+        show: all
+        limit: 30
+        approvalMode: true
+- id: ledger
+  title: 执行台账
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  linking: manual
+  regions:
+    cells:
+    - id: check
+      type: text
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 4
+      surface: card
+      config:
+        content: '**执行核验**　核对申请、实际写入量与剩余缺口。仅审批或已驳回的申请不会产生业务记录。
+
+
+          金额单位为 USD。台账显示模拟调仓后的敞口和集中度。原始评估保留作基线，不涉及真实交易。'
+    - id: writeback
+      type: objectTable
+      frame:
+        x: 0
+        y: 4
+        w: 24
+        h: 23
+      surface: card
+      config:
+        title: 模拟组合调仓单　·　USD
+        source: executionBook
+        columns:
+        - field: business_key
+          label: 评估编号
+          format: text
+        - field: context_label
+          label: 组合及发行方
+          format: text
+        - field: original
+          label: 原敞口
+          format: text
+        - field: approved_amount
+          label: 调减金额
+          format: text
+        - field: adjusted
+          label: 调减后敞口
+          format: text
+        - field: target
+          label: 适用限额
+          format: text
+        - field: after_value
+          label: 调减后集中度
+          format: text
+        - field: remaining
+          label: 仍需调减
+          format: text
+        - field: outcome
+          label: 执行结果
+          format: text
+        - field: basis
+          label: 组合分母
+          format: text
+        - field: decision_note
+          label: 审批意见
+          format: text
+        - field: request_ref
+          label: 申请事件
+          format: text
+        - field: executed_at
+          label: 执行时间
+          format: text
+        pageSize: 8
+        exportCsv: true
+theme:
+  name: default
+  mode: light
+  colorPrimary: '#125e73'
+  colorAccent: '#2a6297'
+  colorBg: '#eef3f6'
+  colorSurface: '#ffffff'
+  colorSurfaceAlt: '#f0f6f7'
+  colorBorder: '#d4e1e6'
+  colorText: '#203043'
+  colorTextMuted: '#607086'
+  colorSuccess: '#13785f'
+  colorWarning: '#a35a0e'
+  colorDanger: '#bd3d32'
+  colorInfo: '#1f6f9f'
+  chartPalette:
+  - '#156d80'
+  - '#d88c34'
+  - '#5883bc'
+  - '#cb504b'
+  - '#425473'
+  fontFamily: '"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
+  fontSize: 14
+  radius: 10
+  shadow: subtle
+  density: comfortable
+  surface: card
+eventTypes:
+- id: issuer_excess
+  grouping:
+    mode: none
+  dueHours: 4
+  decision: 核对评估日生效的限额与已执行的调减金额。仍超限时退回投资经理。
+  strategies:
+  - 已核实并跟进
+- id: settlement_gap
+  grouping:
+    mode: none
+  dueHours: 4
+  decision: 按交易核对指令和分批结算回报。调减计划持仓不会改变交割结果。
+  strategies:
+  - 已核实并跟进
+- id: limit_review
+  decision: 仅对计划发行方集中度超限执行一次模拟调减。调减额转入模拟现金，组合分母保持不变。
+  dueHours: 24
+  report:
+    fields:
+    - name: amount
+      label: 申请调减金额（USD）
+      type: number
+      required: true
+    - name: evidence
+      label: 核对依据与建议
+      type: text
+      required: true
+  strategies:
+  - 驳回并退回调整

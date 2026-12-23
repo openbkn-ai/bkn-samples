@@ -1,0 +1,30 @@
+{
+  "links": [
+    [
+      "assessment_adjustment",
+      "限额评估关联调减回执",
+      "limit_assessments",
+      "portfolio_adjustments",
+      "assessment_id",
+      "business_key"
+    ]
+  ],
+  "rules": [
+    {
+      "id": "issuer_excess",
+      "title": "计划发行方集中度超限",
+      "subject": "limit_assessments",
+      "hours": 4,
+      "note": "核对评估日生效的限额与已执行的调减金额。仍超限时退回投资经理。",
+      "query": "MATCH (a:limit_assessments)-[:assessment_to_issuer_exposure]->(e:issuer_exposures)\nMATCH (a)-[:assessment_to_limit]->(l:mandate_limits)\nWHERE a.view_kind='计划' AND e.view_kind='计划' AND l.approval='已批准' AND e.exposure_status='完整' AND e.currency='USD'\nAND l.effective_from_date<=a.as_of_date AND l.effective_to_date>=a.as_of_date AND l.decision_date<=a.known_date\nAND e.portfolio_id=l.portfolio_id AND e.issuer_id=l.entity_id AND e.as_of_date=a.as_of_date\nAND e.exposure_amount>e.denominator_amount*l.threshold\nOPTIONAL MATCH (a)-[:assessment_adjustment]->(b:portfolio_adjustments)\nWHERE b.remaining='0.00' AND b.approved_by IS NOT NULL AND b.request_ref IS NOT NULL AND b.executed_at IS NOT NULL\nWITH a,e,count(b.business_key) AS n WHERE n=0\nRETURN a.assessment_id AS key,e.portfolio_id AS name,e.issuer_id AS issuer"
+    },
+    {
+      "id": "settlement_gap",
+      "title": "计划交割数量不足",
+      "subject": "settlement_instructions",
+      "hours": 4,
+      "note": "按交易核对指令和分批结算回报。调减计划持仓不会改变交割结果。",
+      "query": "MATCH (b:settlement_instructions)<-[:settle_event_to_settle_instr]-(a:settlement_events)\nWHERE a.known_date <= '2027-02-28' AND b.due_date >= '2027-03-01' AND b.due_date <= '2027-03-31' AND a.event_date <= '2027-03-31'\nWITH b,sum(a.settled_quantity) AS qty WHERE qty < b.required_quantity\nRETURN b.instruction_id AS key,b.trade_id AS name,b.required_quantity-qty AS gap,b.due_date AS due"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # OpenBKN 0.2.2 sample edition compatibility (#320)
 
-The twelve samples in `tools/publication/candidates-0.2.2.json` share one
+Source samples still listed in `tools/publication/candidates-0.2.2.json` share one
 package per sample across Community, Professional and Enterprise. Order Basics
 remains excluded from 0.2.2. Earlier product catalogs and published artifacts
 are immutable.

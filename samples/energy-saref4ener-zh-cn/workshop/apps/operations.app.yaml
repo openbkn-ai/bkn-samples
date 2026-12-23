@@ -1,0 +1,784 @@
+apiVersion: workshop.openbkn.ai/v1
+app:
+  name: 能源调度指挥中心 · 需求响应
+dependencies:
+  knowledgeNetwork:
+    id: energy_saref4ener_zh_cn
+    name: 能源需求响应运营
+sources:
+- id: responseEvents
+  label: 响应事件
+  objectType: response_events
+  key: event_id
+  display:
+    template: '{event_id} · {name}'
+  computed:
+  - name: cap
+    label: 独立容量
+    kind: matched
+    source: caps
+    pairs:
+    - field: event_id
+      other: event_id
+    field: eligible_kw
+    type: number
+  - name: quality
+    label: 有效性
+    kind: matched
+    source: caps
+    pairs:
+    - field: event_id
+      other: event_id
+    field: quality_code
+    type: text
+  - name: readiness
+    label: 初筛
+    kind: classify
+    cases:
+    - when:
+      - field: status_code
+        op: eq
+        value: cancelled
+      value: 已取消
+      tone: neutral
+    - when:
+      - field: target_kw
+        op: lte
+        value: 0
+      value: 无目标
+      tone: neutral
+    - when:
+      - field: quality
+        op: ne
+        value: valid
+      value: 待核对
+      tone: neutral
+    - when:
+      - field: cap
+        op: isEmpty
+      value: 待核对
+      tone: neutral
+    - when:
+      - field: cap
+        op: lt
+        ref: target_kw
+      value: 容量不足
+      tone: danger
+    otherwise:
+      value: 待联合试算
+      tone: neutral
+- id: programView
+  objectType: flexibility_offers
+  label: 柔性申报
+  key: offer_id
+- id: caps
+  objectType: capacity_snapshots
+  key: snapshot_id
+  label: 可用容量快照
+- id: future
+  objectType: response_events
+  key: event_id
+  label: 计划响应
+  from:
+    source: responseEvents
+    where:
+    - field: response_date
+      op: after
+      value: '2027-02-28'
+    - field: announced_date
+      op: onOrBefore
+      value: '2027-02-28'
+- id: bookings
+  objectType: dispatch_allocations
+  key: allocation_id
+  label: 原始分配
+- id: settled
+  objectType: settlement_snapshots
+  key: snapshot_id
+  label: 履约快照
+- id: dispatch
+  objectType: model:dispatch
+  key: event_id
+  label: 同一时段联合调度
+  model:
+    tool:
+      boxName: ENERGY_zh_cn_Functions
+      name: dispatch_review
+    inputs:
+    - name: events
+      source: future
+      fields:
+      - event_id
+    params:
+    - name: event
+      type: text
+      value: '@filter:event'
+    outputs:
+    - name: event_id
+      label: 响应事件
+      type: text
+    - name: target_kw
+      label: 目标
+      type: number
+    - name: eligible_kw
+      label: 独立容量
+      type: number
+    - name: committed_kw
+      label: 已承诺
+      type: number
+    - name: new_kw
+      label: 可新增
+      type: number
+    - name: total_kw
+      label: 合计
+      type: number
+    - name: shortfall_kw
+      label: 缺口
+      type: number
+    - name: conclusion
+      label: 研判
+      type: text
+- id: executionBook
+  objectType: dispatch_reserve_orders
+  label: 模拟补调指令
+  key: business_key
+variables:
+- name: asOf
+  kind: asOf
+  label: 观察日
+  default: '2027-02-28'
+- name: event
+  kind: value
+  label: 响应事件
+  default: EVT-061
+- name: risk
+  kind: value
+  label: 筛选范围
+pages:
+- id: summary
+  title: 响应总览
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  linking: manual
+  regions:
+    cells:
+    - id: mission
+      type: text
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 3
+      surface: card
+      config:
+        content: '**需求响应　/　2027 年 2 月 28 日**　　先看单个事件的可用容量，再按同一时段的共享设备、场所上限与已承诺分配核算缺口。'
+    - id: kpis
+      type: metricCards
+      frame:
+        x: 0
+        y: 3
+        w: 24
+        h: 6
+      surface: card
+      config:
+        title: 运营快照
+        source: future
+        items:
+        - label: 已公告计划
+          aggregate: count
+          tone: info
+        - label: 容量不足
+          aggregate: count
+          tone: danger
+          when:
+          - field: readiness
+            op: eq
+            value: 容量不足
+        - label: 待联合试算
+          aggregate: count
+          tone: warning
+          when:
+          - field: readiness
+            op: eq
+            value: 待联合试算
+        - label: 待核对
+          aggregate: count
+          tone: neutral
+          when:
+          - field: readiness
+            op: eq
+            value: 待核对
+        - label: 已取消
+          aggregate: count
+          tone: neutral
+          when:
+          - field: readiness
+            op: eq
+            value: 已取消
+        - label: 无目标
+          aggregate: count
+          tone: neutral
+          when:
+          - field: readiness
+            op: eq
+            value: 无目标
+    - id: riskFilter
+      type: segmentedFilter
+      frame:
+        x: 0
+        y: 9
+        w: 16
+        h: 5
+      surface: card
+      config:
+        title: 筛选范围
+        source: future
+        field: readiness
+        options:
+        - label: 全部
+        - label: 容量不足
+          values:
+          - 容量不足
+        - label: 待联合试算
+          values:
+          - 待联合试算
+        - label: 待核对
+          values:
+          - 待核对
+        - label: 已取消
+          values:
+          - 已取消
+        - label: 无目标
+          values:
+          - 无目标
+        showCounts: true
+        writes: risk
+    - id: entry
+      type: text
+      frame:
+        x: 16
+        y: 9
+        w: 8
+        h: 5
+      surface: card
+      config:
+        content: 点击表内**事件编号**，再打开「联合调度」。单个事件的独立容量不能直接相加。
+    - id: futureEvents
+      type: objectTable
+      frame:
+        x: 0
+        y: 14
+        w: 16
+        h: 19
+      surface: card
+      config:
+        title: 计划响应　·　功率 kW
+        source: future
+        columns:
+        - field: event_id
+          label: 事件编号
+          format: text
+        - field: name
+          label: 响应时段
+          format: text
+        - field: priority
+          label: 优先级
+          format: number
+        - field: target_kw
+          label: 目标
+          format: number
+        - field: cap
+          label: 独立容量
+          format: number
+        - field: readiness
+          label: 初筛
+          format: tag
+        pageSize: 8
+        sortField: event_id
+        sortOrder: asc
+        filters:
+        - variable: risk
+          field: readiness
+        cellFilters:
+        - variable: event
+          field: event_id
+    - id: blocks
+      type: trendChart
+      frame:
+        x: 16
+        y: 14
+        w: 8
+        h: 12
+      surface: card
+      config:
+        title: 各初筛结果的时段分布
+        source: future
+        axis: category
+        category: readiness
+        segmentBy: block_code
+        months: 2
+        limit: 6
+        series:
+        - label: 事件数
+          aggregate: count
+          chart: bar
+        filters:
+        - variable: risk
+          field: readiness
+    - id: time
+      type: text
+      frame:
+        x: 16
+        y: 26
+        w: 8
+        h: 7
+      surface: card
+      config:
+        content: '**调度顺序**
+
+
+          优先保留已承诺的功率。其余设备在同一响应时段共享，按事件优先级和成本安排。信息不足时先补证。'
+- id: riskTracking
+  title: 风险跟踪
+  linking: manual
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: riskGuide
+      type: text
+      frame: {x: 0, y: 0, w: 24, h: 4}
+      surface: card
+      config:
+        content: '按 2 月 28 日联合调度基线对照目标。补调后查台账，拟议设备需另行确认。 风险待办由调度员认领，执行变更需另行审批。'
+    - id: riskEvents0
+      type: eventList
+      frame: {x: 0, y: 4, w: 12, h: 20}
+      surface: card
+      config:
+        title: 目标达成 · 联合调度功率不足
+        types: [response_shortfall]
+        show: all
+        limit: 100
+    - id: riskEvents1
+      type: eventList
+      frame: {x: 12, y: 4, w: 12, h: 20}
+      surface: card
+      config:
+        title: 资源与执行 · 设备调度待确认
+        types: [device_pending]
+        show: all
+        limit: 100
+    - id: riskTasks
+      type: taskInbox
+      frame: {x: 0, y: 24, w: 24, h: 22}
+      surface: card
+      config:
+        title: 调度员待办
+        types: [response_shortfall, device_pending]
+        show: all
+        limit: 100
+- id: joint
+  title: 联合调度
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  linking: manual
+  regions:
+    cells:
+    - id: eventChoice
+      type: text
+      frame: {x: 0, y: 0, w: 7, h: 4}
+      surface: card
+      config:
+        content: '切换响应时，先到「响应总览」点选事件编号，再回到这里核对试算结果。'
+    - id: logic
+      type: text
+      frame:
+        x: 7
+        y: 0
+        w: 13
+        h: 4
+      surface: card
+      config:
+        content: '**可安排量 = 已承诺 + 可新增**　申报窗口不等于占用。
+
+
+          对已公告的未来事件，使用共享资源以外的模拟备用合同。每个事件最多补调一次，上限 50 kW，不得超过重算缺口。'
+    - id: request
+      type: eventReport
+      frame:
+        x: 20
+        y: 0
+        w: 4
+        h: 4
+      surface: card
+      config:
+        title: 申请模拟补调
+        type: dispatch_review_case
+    - id: compute
+      type: objectTable
+      frame:
+        x: 0
+        y: 4
+        w: 24
+        h: 9
+      surface: card
+      config:
+        title: 联合调度试算　·　已考虑同日同时段的设备与场所限制
+        source: dispatch
+        filters:
+        - variable: event
+          field: event_id
+        columns:
+        - field: event_id
+          label: 响应事件
+          format: text
+        - field: target_kw
+          label: 目标
+          format: number
+        - field: eligible_kw
+          label: 独立容量
+          format: number
+        - field: committed_kw
+          label: 已承诺
+          format: number
+        - field: new_kw
+          label: 可新增
+          format: number
+        - field: total_kw
+          label: 合计
+          format: number
+        - field: shortfall_kw
+          label: 缺口
+          format: number
+        - field: conclusion
+          label: 研判
+          format: text
+        pageSize: 5
+    - id: windows
+      type: programSchedulingGantt
+      frame:
+        x: 0
+        y: 13
+        w: 14
+        h: 22
+      surface: card
+      config:
+        title: 设备申报有效期　·　按设备核查窗口
+        source: programView
+        taskName: device_id
+        taskKey: offer_id
+        start: valid_from
+        end: valid_to
+        validityWindow: true
+        scopeBill: event
+        scopeKey: event_id
+    - id: allocations
+      type: objectTable
+      frame:
+        x: 14
+        y: 13
+        w: 10
+        h: 22
+      surface: card
+      config:
+        title: 分配依据　·　只有已承诺项占用功率
+        source: bookings
+        columns:
+        - field: device_id
+          label: 设备
+          format: text
+        - field: status
+          label: 状态
+          format: tag
+        - field: committed_kw
+          label: 功率 kW
+          format: number
+        - field: planned_date
+          label: 计划日
+          format: date
+        pageSize: 9
+        filters:
+        - variable: event
+          field: event_id
+- id: handling
+  title: 审批与执行
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  linking: manual
+  regions:
+    cells:
+    - id: guide
+      type: text
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 4
+      surface: card
+      config:
+        content: '**先核实，再审批**　单独选择一笔申请，填写意见并提交决定。通过后在行动窗口确认执行，刷新「执行台账」核对结果。
+
+
+          对已公告的未来事件，使用共享资源以外的模拟备用合同。每个事件最多补调一次，上限 50 kW，不得超过重算缺口。'
+    - id: evt
+      type: eventList
+      frame:
+        x: 0
+        y: 4
+        w: 11
+        h: 26
+      surface: card
+      config:
+        title: 核实申请
+        types:
+        - dispatch_review_case
+        show: all
+        limit: 30
+    - id: tasks
+      type: taskInbox
+      frame:
+        x: 11
+        y: 4
+        w: 13
+        h: 26
+      surface: card
+      config:
+        title: 审批决定与行动回执
+        types:
+        - dispatch_review_case
+        show: all
+        limit: 30
+        approvalMode: true
+- id: ledger
+  title: 执行台账
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  linking: manual
+  regions:
+    cells:
+    - id: check
+      type: text
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 4
+      surface: card
+      config:
+        content: '**执行核验**　核对申请、实际写入量与剩余缺口。仅审批或已驳回的申请不会产生业务记录。
+
+
+          功率单位为 kW。原试算保留作基线。补调结果是新增的模拟指令，不代表现场设备已响应或已经结算。'
+    - id: writeback
+      type: objectTable
+      frame:
+        x: 0
+        y: 4
+        w: 24
+        h: 23
+      surface: card
+      config:
+        title: 模拟补调指令　·　kW
+        source: executionBook
+        columns:
+        - field: business_key
+          label: 响应事件
+          format: text
+        - field: context_label
+          label: 时段
+          format: text
+        - field: original
+          label: 原可调量
+          format: text
+        - field: approved_amount
+          label: 补调量
+          format: text
+        - field: adjusted
+          label: 补调后可安排
+          format: text
+        - field: target
+          label: 目标功率
+          format: text
+        - field: after_value
+          label: 目标覆盖率
+          format: text
+        - field: remaining
+          label: 剩余缺口
+          format: text
+        - field: outcome
+          label: 执行结果
+          format: text
+        - field: basis
+          label: 原缺口
+          format: text
+        - field: decision_note
+          label: 审批意见
+          format: text
+        - field: request_ref
+          label: 申请事件
+          format: text
+        - field: executed_at
+          label: 执行时间
+          format: text
+        pageSize: 8
+        exportCsv: true
+- id: settlement
+  title: 履约回看
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  linking: manual
+  regions:
+    cells:
+    - id: trace
+      type: text
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 4
+      surface: card
+      config:
+        content: '**历史履约　/　截至 2027 年 2 月 28 日**　　仅复盘已经发生的响应，不把未来计划当作已执行。
+
+
+          快照质量无效时回查计量与执行回执。交付比例 0.80 表示 80%，不能直接当作结算金额。'
+    - id: records
+      type: objectTable
+      frame:
+        x: 0
+        y: 4
+        w: 16
+        h: 24
+      surface: card
+      config:
+        title: 历史核定记录　·　录入收入以元计
+        source: settled
+        columns:
+        - field: event_id
+          label: 事件编号
+          format: text
+        - field: quality
+          label: 质量
+          format: tag
+        - field: delivery_ratio
+          label: 交付比例
+          format: number
+        - field: revenue_cny
+          label: 收入（元）
+          format: number
+        - field: knowledge_date
+          label: 已知日期
+          format: date
+        pageSize: 9
+        sortField: event_id
+        sortOrder: asc
+    - id: chat
+      type: agentChat
+      frame:
+        x: 16
+        y: 4
+        w: 8
+        h: 24
+      surface: card
+      config:
+        title: 履约分析助手
+        provider: frontend
+        height: 420
+        instructions: 虚构样例的业务日为 2027-02-28。区分计划、承诺、实测与结算。无效快照必须说明不能判断，给出待补证据。
+        suggestions:
+        - text: 哪些历史响应还不能确定结算情况？
+        - text: 按事件编号列出应核对的交付比例和收入。
+theme:
+  name: default
+  mode: light
+  colorPrimary: '#125e73'
+  colorAccent: '#2a6297'
+  colorBg: '#eef3f6'
+  colorSurface: '#ffffff'
+  colorSurfaceAlt: '#f0f6f7'
+  colorBorder: '#d4e1e6'
+  colorText: '#203043'
+  colorTextMuted: '#607086'
+  colorSuccess: '#13785f'
+  colorWarning: '#a35a0e'
+  colorDanger: '#bd3d32'
+  colorInfo: '#1f6f9f'
+  chartPalette:
+  - '#156d80'
+  - '#d88c34'
+  - '#5883bc'
+  - '#cb504b'
+  - '#425473'
+  fontFamily: '"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
+  fontSize: 14
+  radius: 10
+  shadow: subtle
+  density: comfortable
+  surface: card
+eventTypes:
+- id: response_shortfall
+  grouping:
+    mode: none
+  dueHours: 2
+  decision: 对照调度基线和补调回执，核对目标缺口。部分补调继续跟进。
+  strategies:
+  - 已核实并跟进
+- id: device_pending
+  grouping:
+    mode: none
+  dueHours: 2
+  decision: 逐笔核实拟议分配。已承诺或已取消后退出待确认清单，补调不会确认原设备。
+  strategies:
+  - 已核实并跟进
+- id: dispatch_review_case
+  dueHours: 12
+  decision: 对已公告的未来事件，使用共享资源以外的模拟备用合同。每个事件最多补调一次，上限 50 kW，不得超过重算缺口。
+  report:
+    fields:
+    - name: amount
+      label: 申请补调量（kW）
+      type: number
+      required: true
+    - name: evidence
+      label: 事件、目标与调度依据
+      type: text
+      required: true
+  strategies:
+  - 驳回并退回调整

@@ -1,0 +1,49 @@
+{
+  "ledger": "dispatch_reserve_orders",
+  "action": "dispatch_reserve_apply",
+  "event": {
+    "id": "dispatch_review_case",
+    "name": "响应调度复核",
+    "kinds": [
+      "event"
+    ],
+    "event": {
+      "source": "report",
+      "subject": "response_events",
+      "severity": "P2",
+      "handling_note": "对已公告的未来事件，使用共享资源以外的模拟备用合同。每个事件最多补调一次，上限 50 kW，不得超过重算缺口。审批后还须确认执行。",
+      "handlings": [
+        {
+          "action_type_id": "dispatch_reserve_apply",
+          "mode": "suggest",
+          "parameters": {
+            "event_id": {
+              "value_from": "const",
+              "value": "@workshop:task-event"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "key": "event_id",
+  "columns": {
+    "business_key": "响应事件",
+    "context_label": "时段",
+    "original": "原可调量",
+    "approved_amount": "补调量",
+    "adjusted": "补调后可安排",
+    "target": "目标功率",
+    "after_value": "目标覆盖率",
+    "remaining": "剩余缺口",
+    "outcome": "执行结果",
+    "basis": "原缺口",
+    "decision_note": "审批意见",
+    "request_ref": "申请事件",
+    "approved_by": "审批人编号",
+    "executed_at": "执行时间"
+  },
+  "title": "模拟补调指令",
+  "decision": "批准并执行模拟补调",
+  "dispatch": true
+}

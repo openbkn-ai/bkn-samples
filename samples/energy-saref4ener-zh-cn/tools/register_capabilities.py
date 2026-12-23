@@ -1,4 +1,4 @@
-"""Register/verify the three demand-response functions and the Skills."""
+"""Register/verify the demand-response functions and the Skills."""
 import hashlib,json,os,subprocess
 
 try:
@@ -52,20 +52,32 @@ def mounts_ready(kn_id,box_id,tool_ids):
     bound={c.get('capability_id') for c in listing if c.get('capability_type')=='function' and c.get('box_id')==box_id and c.get('id')}
     return set(tool_ids.values())<=bound
 
-def run(kn_id,apply):
+def run(kn_id,apply,ledger=None):
     manifest=json.loads((ROOT/'sample.yaml').read_text());name='ENERGY_'+manifest['metadata']['name'].rsplit('saref4ener-',1)[1].replace('-','_')+'_Functions'
     boxes=entries(cli('toolbox','list','--keyword',name,'--limit','100'),'data','entries');matches=[b for b in boxes if b['box_name']==name]
     if len(matches)>1:raise ValueError('ambiguous owned toolbox')
     if not matches:
         if not apply:raise ValueError('missing owned toolbox')
-        box=cli('call',API+'/tool-box','-X','POST','-d',json.dumps(dict(box_name=name,box_desc='Read-only synthetic demand-response assessment, proposal and settlement',box_category='data_process',metadata_type='function',source='custom')));remember('toolboxes',box['box_id'])
+        box=cli('call',API+'/tool-box','-X','POST','-d',json.dumps(dict(box_name=name,box_desc='Synthetic demand-response assessment, dispatch and settlement',box_category='data_process',metadata_type='function',source='custom')));remember('toolboxes',box['box_id'])
     else:box=matches[0];require_owned('toolboxes',box['box_id'])
     zh=json.loads((ROOT/'model-contract.json').read_text()).get('language')=='zh-cn'
     bid=box['box_id'];tools=entries(cli('tool','list','--toolbox',bid,'--all'),'tools','data','entries');tids={};hashes={}
-    for operation in OPERATIONS:
-        code=tool_code(operation,kn_id);hashes[operation]=hashlib.sha256(code.encode()).hexdigest();found=next((t for t in tools if t['name']==operation),None)
-        inputs=[{'name':n,'type':typ,'required':True,'description':zh_d if zh else en_d} for n,typ,en_d,zh_d in INPUTS]
-        body=dict(name=operation,description=DESCRIPTIONS[operation][1 if zh else 0],script_type='python',code=code,inputs=inputs,outputs=[dict(name='result',type='object',required=True,description='Typed energy rows, completeness, issues and source evidence; null remains unknown')])
+    extra = {}
+    if ledger:
+        from dispatch_review_event import ACTION, definition
+        extra[ACTION] = definition(kn_id, ledger)
+        from dispatch_model import NAME, definition as dispatch
+        extra[NAME] = dispatch(ROOT, kn_id)
+    for operation in tuple(OPERATIONS) + tuple(extra):
+        if operation in extra:
+            body = extra[operation]
+            code = body["code"]
+        else:
+            code = tool_code(operation, kn_id)
+            inputs=[{'name':n,'type':typ,'required':True,'description':zh_d if zh else en_d} for n,typ,en_d,zh_d in INPUTS]
+            body=dict(name=operation,description=DESCRIPTIONS[operation][1 if zh else 0],script_type='python',code=code,inputs=inputs,outputs=[dict(name='result',type='object',required=True,description='Typed energy rows, completeness, issues and source evidence; null remains unknown')])
+        hashes[operation] = hashlib.sha256(code.encode()).hexdigest()
+        found = next((t for t in tools if t["name"] == operation), None)
         if apply:
             if found:
                 tid=found['tool_id'];cli('call',API+'/tool-box/'+bid+'/tool/'+tid,'-X','POST','-d',json.dumps(dict(name=operation,description=body['description'],metadata_type='function',function_input=body),ensure_ascii=False))

@@ -1,0 +1,39 @@
+{
+  "sampleId": "financial-fibo-zh-cn",
+  "version": "0.3.1",
+  "packageDigest": "sha256:5992259856d85378fd08d8f806b302a60976386f4710c1e39a3b84819739f108",
+  "sourceCommit": "3a28793b72aee44c58e770420a34a8bacc628b9c",
+  "platformVersion": "0.3.0",
+  "architectureTested": "arm64",
+  "freshInstallation": true,
+  "dataImageRef": null,
+  "databaseRuntime": "shared-mariadb",
+  "checks": [
+    {
+      "name": "database",
+      "passed": true,
+      "details": "Shared MariaDB database and discovery stages succeeded."
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "details": "Knowledge installation and model checks passed. See acceptance.json for the checks performed."
+    },
+    {
+      "name": "capabilities",
+      "passed": true,
+      "details": "Capability installation and verification hooks completed. Checks: ownership, 20-object-types, 29-relations, 20-resource-bindings, 20-live-object-queries."
+    },
+    {
+      "name": "scenario",
+      "passed": true,
+      "details": "PF-049 and ISS-006 had a planned share of 24.7559% against 20%. Approved and executed a simulated USD 3,300 reduction to cash and read back one order. The planned share fell to 19.9534%. The original breach recovered (52 to 51) and 128 settlement gaps remained."
+    }
+  ],
+  "evidence": "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-financial-fibo-zh-cn-v0.3.1/acceptance.json",
+  "evidenceDigest": "sha256:eafff4ca34280a9451388c9b42dfa08eb592eb752c3f640587459bf30cfd0623",
+  "limits": [
+    "Enterprise arm64 on 0.3.0-main. Fresh offline installation and published Workshop apps with initial checks and explicit native reruns. Next-day firing was not observed. No live Community, Professional or amd64 certification.",
+    "Simulated orders only. One test account approved and executed. No segregation-of-duties test."
+  ]
+}

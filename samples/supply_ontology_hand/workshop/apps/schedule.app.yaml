@@ -1,6 +1,6 @@
 apiVersion: workshop.openbkn.ai/v1
 app:
-  name: 供应链交付与生产排产
+  name: 供应链指挥中心 · 交付与生产调度
 dependencies:
   knowledgeNetwork:
     id: supply_ontology_hand
@@ -98,6 +98,32 @@ sources:
     - field: line_code
       kind: set
       param: resource
+  computed:
+  - name: kind
+    label: 交付信号
+    kind: classify
+    cases:
+    - when:
+      - field: kit_status
+        op: eq
+        value: 缺料
+      value: 缺料
+      tone: danger
+    - when:
+      - field: kit_status
+        op: eq
+        value: 待齐套（需申购）
+      value: 待齐套（需申购）
+      tone: warning
+    - when:
+      - field: kit_status
+        op: eq
+        value: 齐套
+      value: 已齐套
+      tone: success
+    otherwise:
+      value: 待核对
+      tone: neutral
 - id: resourceViewResources
   objectType: supply_ontology_hand_line
   label: 产线
@@ -130,6 +156,15 @@ sources:
   objectType: supply_ontology_hand_stoppage
   label: 停线窗口
   key: stoppage_id
+- id: executed
+  label: 已执行安排
+  key: plan_id
+  objectType: sh_trial_booking
+  from:
+    source: resourceView
+    where:
+    - field: request_ref
+      op: isSet
 variables:
 - name: asOf
   label: 基准日期
@@ -145,9 +180,191 @@ variables:
   name: treeFocus
   source: treeResult
   label: 选中任务
+- name: risk
+  kind: value
+  label: 齐套筛选
 pages:
-- id: main
-  title: 项目排程
+- id: overview
+  title: 交付总览
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  linking: manual
+  regions:
+    cells:
+    - id: mission
+      type: text
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 3
+      surface: card
+      config:
+        content: '**生产安排　/　交付预警**　　从已有安排找出开工阻塞，进入交付倒排核对物料。没有安排的需求在产线试排里首次排产。'
+    - id: kpis
+      type: metricCards
+      frame:
+        x: 0
+        y: 3
+        w: 24
+        h: 6
+      surface: card
+      config:
+        title: 运营快照
+        source: resourceViewActive
+        items:
+        - label: 有效安排
+          aggregate: count
+          tone: info
+        - label: 缺料
+          aggregate: count
+          tone: danger
+          when:
+          - field: kind
+            op: eq
+            value: 缺料
+        - label: 待齐套（需申购）
+          aggregate: count
+          tone: warning
+          when:
+          - field: kind
+            op: eq
+            value: 待齐套（需申购）
+        - label: 已齐套
+          aggregate: count
+          tone: success
+          when:
+          - field: kind
+            op: eq
+            value: 已齐套
+        - label: 待核对
+          aggregate: count
+          tone: neutral
+          when:
+          - field: kind
+            op: eq
+            value: 待核对
+    - id: riskFilter
+      type: segmentedFilter
+      frame:
+        x: 0
+        y: 9
+        w: 16
+        h: 5
+      surface: card
+      config:
+        title: 筛选范围
+        source: resourceViewActive
+        field: kind
+        options:
+        - label: 全部
+        - label: 缺料
+          values:
+          - 缺料
+        - label: 待齐套（需申购）
+          values:
+          - 待齐套（需申购）
+        - label: 已齐套
+          values:
+          - 已齐套
+        - label: 待核对
+          values:
+          - 待核对
+        showCounts: true
+        writes: risk
+    - id: entry
+      type: text
+      frame:
+        x: 16
+        y: 9
+        w: 8
+        h: 5
+      surface: card
+      config:
+        content: 点击表内**预测单号**，再打开「交付倒排」。齐套状态取自生产安排台账，实时试算请核对具体用料日。
+    - id: risks
+      type: objectTable
+      frame:
+        x: 0
+        y: 14
+        w: 16
+        h: 19
+      surface: card
+      config:
+        title: 生产安排　·　优先核对开工条件
+        source: resourceViewActive
+        columns:
+        - field: bill_no
+          label: 预测单号
+          format: text
+        - field: product_code
+          label: 产品
+          format: text
+        - field: line_code
+          label: 产线
+          format: text
+        - field: planned_start
+          label: 计划开工
+          format: date
+        - field: kind
+          label: 信号
+          format: tag
+        - field: key_material
+          label: 关键物料
+          format: text
+        pageSize: 8
+        sortField: planned_start
+        sortOrder: asc
+        filters:
+        - variable: risk
+          field: kind
+        cellFilters:
+        - variable: treeGroup
+          field: bill_no
+    - id: load
+      type: trendChart
+      frame:
+        x: 16
+        y: 14
+        w: 8
+        h: 12
+      surface: card
+      config:
+        title: 各产线安排数
+        source: resourceViewActive
+        axis: category
+        category: line_code
+        segmentBy: kind
+        months: 2
+        limit: 8
+        series:
+        - label: 生产安排
+          aggregate: count
+          chart: bar
+        filters:
+        - variable: risk
+          field: kind
+    - id: help
+      type: text
+      frame:
+        x: 16
+        y: 26
+        w: 8
+        h: 7
+      surface: card
+      config:
+        content: '**如何推进**
+
+
+          物料不足先核对采购链路。首次排产选择产线与日期并试算。通过后再提交申请，在审批页核实并查回执。'
+- id: riskTracking
+  title: 风险跟踪
   linking: manual
   layout:
     type: free
@@ -159,7 +376,53 @@ pages:
     grid: fine
   regions:
     cells:
-    - type: x-openbkn.demandScope
+    - id: riskGuide
+      type: text
+      frame: {x: 0, y: 0, w: 24, h: 4}
+      surface: card
+      config:
+        content: '每日 08:00 复核。先查采购计划和物料到货，按预测单到「交付倒排」查看全部缺料。再查「产线试排」，预留产线需单独审批。'
+    - id: riskEvents0
+      type: eventList
+      frame: {x: 0, y: 4, w: 12, h: 20}
+      surface: card
+      config:
+        title: 交付风险 · 计划、申请、订单与到货
+        types: [delivery_material, request_missing, order_missing, arrival_shortfall]
+        show: all
+        limit: 100
+    - id: riskEvents1
+      type: eventList
+      frame: {x: 12, y: 4, w: 12, h: 20}
+      surface: card
+      config:
+        title: 资源与执行 · 开放需求待排产
+        types: [booking_pending]
+        show: all
+        limit: 100
+    - id: riskTasks
+      type: taskInbox
+      frame: {x: 0, y: 24, w: 24, h: 22}
+      surface: card
+      config:
+        title: 计划经理待办
+        types: [delivery_material, request_missing, order_missing, arrival_shortfall, booking_pending]
+        show: all
+        limit: 100
+- id: main
+  title: 交付倒排
+  linking: manual
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - type: demandScope
       id: treeScope
       frame:
         x: 0
@@ -170,6 +433,7 @@ pages:
         title: 需求范围
         source: treeInput
         navigator: true
+        strictBindings: true
         groupLabel: 预测单
         itemLabel: 产品
         bill: billno
@@ -179,7 +443,8 @@ pages:
         qty: qty
         billOutput: treeGroup
         productOutput: treeItem
-    - type: x-openbkn.programSchedulingGantt
+      surface: card
+    - type: programSchedulingGantt
       id: treeGantt
       frame:
         x: 5
@@ -187,7 +452,7 @@ pages:
         w: 19
         h: 24
       config:
-        title: 项目排程甘特
+        title: 产品交期与物料瓶颈
         source: treeResult
         standardTree: true
         codeFirst: true
@@ -198,6 +463,8 @@ pages:
         rowsPerPage: 60
         openFollowUp: false
         keepRootTasks: false
+        readyValues: 齐套,已领料,试算齐套,按期就绪,试算就绪,无需备料
+      surface: card
     - id: treeTrial
       type: scenarioBar
       frame:
@@ -208,6 +475,7 @@ pages:
       config:
         title: 方案推演
         style: compact
+      surface: card
     - id: treeSettings
       type: scenarioBar
       frame:
@@ -218,8 +486,9 @@ pages:
       config:
         title: 试算条件
         style: assumptions
+      surface: card
 - id: resourceView
-  title: 资源排产
+  title: 产线试排
   linking: manual
   layout:
     type: free
@@ -241,7 +510,8 @@ pages:
       config:
         title: 试排方案
         style: compact
-    - type: x-openbkn.resourceSchedulingGantt
+      surface: card
+    - type: resourceSchedulingGantt
       id: resourceView1
       frame:
         x: 0
@@ -249,7 +519,7 @@ pages:
         w: 24
         h: 37
       config:
-        title: 资源排产甘特
+        title: 产线负荷　·　当前预测单与全部占用
         source: resourceViewActive
         taskName: plan_id
         start: planned_start
@@ -269,6 +539,8 @@ pages:
             toolName: 产线可生产
             boxName: 供应链原生计算函数
           severity: hard
+        displayMode: schedule
+        strictBindings: true
         lineSource: resourceViewResources
         adjustOperation: moveTask
         requestEvent: sh_first_request
@@ -288,8 +560,12 @@ pages:
         downtimeName: reason
         downtimeStart: start_time
         downtimeEnd: end_time
+        scopePairs:
+        - variable: treeGroup
+          field: bill_no
+      surface: card
 - id: resourceDecisions
-  title: 申请与审批
+  title: 审批与回执
   linking: manual
   layout:
     type: free
@@ -314,6 +590,7 @@ pages:
         - sh_first_request
         show: all
         limit: 30
+      surface: card
     - id: requestTasks
       type: taskInbox
       frame:
@@ -328,42 +605,104 @@ pages:
         - sh_first_request
         show: all
         limit: 30
+      surface: card
+- id: ledger
+  title: 执行台账
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  linking: manual
+  regions:
+    cells:
+    - id: check
+      type: text
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 4
+      surface: card
+      config:
+        content: '**核验执行结果**　　按预测单、产品和产线对照审批回执。仅试排或被驳回的方案不应写入。
+
+
+          「待齐套占位」仅预留产线。物料状态为「待齐套（需申购）」时，请尽快发起采购申请，开工前复核到货。此处未下达生产指令。'
+    - id: writeback
+      type: objectTable
+      frame:
+        x: 0
+        y: 4
+        w: 24
+        h: 23
+      surface: card
+      config:
+        title: 已执行的首次排产　·　按申请事件回查
+        source: executed
+        columns:
+        - field: request_ref
+          label: 申请事件
+          format: text
+        - field: bill_no
+          label: 预测单号
+          format: text
+        - field: product_code
+          label: 产品
+          format: text
+        - field: line_code
+          label: 产线
+          format: text
+        - field: planned_start
+          label: 开工
+          format: date
+        - field: planned_finish
+          label: 完工
+          format: date
+        - field: plan_status
+          label: 计划状态
+          format: text
+        - field: kit_status
+          label: 物料状态
+          format: text
+        - field: key_material
+          label: 关键物料
+          format: text
+        - field: decision_note
+          label: 审批依据
+          format: text
+        pageSize: 8
+        exportCsv: true
 theme:
   name: default
   mode: light
-  colorPrimary: '#255db0'
-  colorAccent: '#6d4fc2'
-  colorBg: '#f3f5f8'
+  colorPrimary: '#125e73'
+  colorAccent: '#2a6297'
+  colorBg: '#eef3f6'
   colorSurface: '#ffffff'
-  colorSurfaceAlt: '#f8fafc'
-  colorBorder: '#dfe5ec'
+  colorSurfaceAlt: '#f0f6f7'
+  colorBorder: '#d4e1e6'
   colorText: '#203043'
   colorTextMuted: '#607086'
-  colorSuccess: '#267257'
-  colorWarning: '#9b4e12'
-  colorDanger: '#b42318'
+  colorSuccess: '#13785f'
+  colorWarning: '#a35a0e'
+  colorDanger: '#bd3d32'
   colorInfo: '#1f6f9f'
   chartPalette:
-  - '#255db0'
-  - '#e0883a'
-  - '#2f9e77'
-  - '#d0453a'
-  - '#6d4fc2'
-  - '#3a9fc0'
-  - '#8a97a8'
+  - '#156d80'
+  - '#d88c34'
+  - '#5883bc'
+  - '#cb504b'
+  - '#425473'
   fontFamily: '"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
-  fontSize: 13
-  radius: 8
+  fontSize: 14
+  radius: 10
   shadow: subtle
   density: comfortable
-  surface: plain
-components:
-- type: x-openbkn.demandScope
-  source: upload
-- type: x-openbkn.programSchedulingGantt
-  source: upload
-- type: x-openbkn.resourceSchedulingGantt
-  source: upload
+  surface: card
 scenarioParams:
 - name: treeParam0
   label: 供给情景
@@ -378,6 +717,41 @@ scenarioParams:
   type: number
   default: 0
 eventTypes:
+- id: request_missing
+  grouping:
+    mode: none
+  dueHours: 8
+  decision: 核对外购计划下推记录及申请来源，查重后再发起采购申请。
+  strategies:
+  - 核对来源单据
+- id: order_missing
+  grouping:
+    mode: none
+  dueHours: 8
+  decision: 按申请单号和行号查订单，确认审批状态、未转数量与承诺日。
+  strategies:
+  - 核对来源单据
+- id: arrival_shortfall
+  grouping:
+    mode: none
+  dueHours: 8
+  decision: 按预测单进入交付倒排，核对缺料的用料日、可用库存与未收采购量。协调到货后复核，必要时另提排产申请。
+  strategies:
+  - 核对库存与到货
+- id: delivery_material
+  grouping:
+    mode: none
+  dueHours: 8
+  decision: 按预测单核实未投放的外购物料计划，结合库存和采购到货日复算齐套。
+  strategies:
+  - 已核实并跟进
+- id: booking_pending
+  grouping:
+    mode: none
+  dueHours: 8
+  decision: 按单号和产品核对有效生产安排，进入产线试排后申请时段。
+  strategies:
+  - 已核实并跟进
 - id: sh_first_request
   report:
     fields:

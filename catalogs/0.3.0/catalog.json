@@ -3,14 +3,224 @@
   "kind": "SampleCatalog",
   "metadata": {
     "sourceId": "openbkn-official",
-    "revision": "catalog-0-3-0-20261216080823",
-    "sequence": 1,
+    "revision": "catalog-0-3-0-20261219043327",
+    "sequence": 3,
     "channel": "stable",
-    "publishedAt": "2026-12-16T08:08:23Z",
+    "publishedAt": "2026-12-19T04:33:27Z",
     "productVersion": "0.3.0"
   },
   "spec": {
     "entries": [
+      {
+        "sampleId": "energy-saref4ener-zh-cn",
+        "version": "0.3.0",
+        "displayName": "需求响应与柔性用能",
+        "summary": "合成需求响应评估、共享资源计划与计量结算。",
+        "publishedAt": "2026-12-17T15:50:01Z",
+        "releaseStatus": "withdrawn",
+        "releaseNotes": {
+          "defaultLocale": "zh-CN",
+          "summary": "核对共享设备的可用容量，审批模拟补调并复查晚峰缺口。",
+          "documents": [
+            {
+              "locale": "en-US",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/11f1274b8c4e5358d24d799d59f3ade6787f34b7/samples/energy-saref4ener-zh-cn/releases/0.3.0/release-notes.en-US.md",
+              "digest": "sha256:54b8ceb7de4bdf2357f1f0bbd3c65d472c1873ef7f63d15e64695dfc99a5850c"
+            },
+            {
+              "locale": "zh-CN",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/11f1274b8c4e5358d24d799d59f3ade6787f34b7/samples/energy-saref4ener-zh-cn/releases/0.3.0/release-notes.zh-CN.md",
+              "digest": "sha256:403798f975e49e050f8600e2d7693b92fdafff35240615611fd6c22813cb8477"
+            }
+          ]
+        },
+        "manifest": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/11f1274b8c4e5358d24d799d59f3ade6787f34b7/samples/energy-saref4ener-zh-cn/releases/0.3.0/sample.json",
+          "digest": "sha256:61e01dd7d92c443de3d4aa157fbceb50cc8c58c82e0a6d288c143c48bc2914db"
+        },
+        "requires": {
+          "architectures": [
+            "amd64",
+            "arm64"
+          ],
+          "capabilities": [
+            "vega.catalog",
+            "knowledge-network.import.bkn-directory",
+            "execution.function",
+            "execution.skill",
+            "sample.experience-set",
+            "sample.workshop-apps",
+            "database.shared"
+          ],
+          "installationProfiles": [
+            "openbkn.ai/sample-install.v1"
+          ],
+          "platformVersion": ">=0.3.0 <0.4.0",
+          "requiredExtensions": []
+        },
+        "verification": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/11f1274b8c4e5358d24d799d59f3ade6787f34b7/samples/energy-saref4ener-zh-cn/releases/0.3.0/verification.json",
+          "digest": "sha256:37f7d921ae6812f90721f3bc76f6bf5d2d3c3e47b6771435ae194a5bc8d5cffb"
+        },
+        "withdrawalReason": "Superseded by energy-saref4ener-zh-cn 0.3.1 for OpenBKN 0.3.0."
+      },
+      {
+        "sampleId": "energy-saref4ener-zh-cn",
+        "version": "0.3.1",
+        "displayName": "需求响应与柔性用能",
+        "summary": "合成需求响应评估、共享资源计划与计量结算。",
+        "publishedAt": "2026-12-19T04:32:37Z",
+        "releaseStatus": "published",
+        "releaseNotes": {
+          "defaultLocale": "zh-CN",
+          "summary": "按联合调度结果识别响应缺口，审批补调后复查覆盖量，单独跟踪设备确认。",
+          "documents": [
+            {
+              "locale": "en-US",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/7366f04c863380d64bc1a62e4d59882b540fd85f/samples/energy-saref4ener-zh-cn/releases/0.3.1/release-notes.en-US.md",
+              "digest": "sha256:6d407bf4a46590dea4af04ece6cac4dee2e87739c2904e7239b8dc4d25d739b4"
+            },
+            {
+              "locale": "zh-CN",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/7366f04c863380d64bc1a62e4d59882b540fd85f/samples/energy-saref4ener-zh-cn/releases/0.3.1/release-notes.zh-CN.md",
+              "digest": "sha256:b9019458de8743a0c1cdae8b8d0611d130d99967ab8180f0bfb9441a0dd449de"
+            }
+          ]
+        },
+        "manifest": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/7366f04c863380d64bc1a62e4d59882b540fd85f/samples/energy-saref4ener-zh-cn/releases/0.3.1/sample.json",
+          "digest": "sha256:f72f60a942ecfaef2769430a499aad81c57248531264087f77156ced9957eae7"
+        },
+        "requires": {
+          "architectures": [
+            "amd64",
+            "arm64"
+          ],
+          "capabilities": [
+            "vega.catalog",
+            "knowledge-network.import.bkn-directory",
+            "execution.function",
+            "execution.skill",
+            "sample.experience-set",
+            "sample.workshop-apps",
+            "database.shared"
+          ],
+          "installationProfiles": [
+            "openbkn.ai/sample-install.v1"
+          ],
+          "platformVersion": ">=0.3.0 <0.4.0",
+          "requiredExtensions": []
+        },
+        "verification": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/7366f04c863380d64bc1a62e4d59882b540fd85f/samples/energy-saref4ener-zh-cn/releases/0.3.1/verification.json",
+          "digest": "sha256:681b933bb1d7e00305bcf46c7aadd8793ef4ee6db67e5fefe74d4e2743861f5b"
+        }
+      },
+      {
+        "sampleId": "financial-fibo-zh-cn",
+        "version": "0.3.0",
+        "displayName": "金融投资组合运营（中文）",
+        "summary": "虚构证券交易、结算、持仓、估值、敞口与限额控制。",
+        "publishedAt": "2026-12-17T15:50:02Z",
+        "releaseStatus": "withdrawn",
+        "releaseNotes": {
+          "defaultLocale": "zh-CN",
+          "summary": "对照限额有效期，审批模拟调减并复查计划集中度。",
+          "documents": [
+            {
+              "locale": "en-US",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/11f1274b8c4e5358d24d799d59f3ade6787f34b7/samples/financial-fibo-zh-cn/releases/0.3.0/release-notes.en-US.md",
+              "digest": "sha256:944d124bc7e2456e1fd15fe63d8d24d1220b56b93a5caa9c372617ea9cebdddf"
+            },
+            {
+              "locale": "zh-CN",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/11f1274b8c4e5358d24d799d59f3ade6787f34b7/samples/financial-fibo-zh-cn/releases/0.3.0/release-notes.zh-CN.md",
+              "digest": "sha256:b9ba9578a36ffeff6fc5c4eaf435ace98b0918220135ff42e75a40ce47b9028e"
+            }
+          ]
+        },
+        "manifest": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/11f1274b8c4e5358d24d799d59f3ade6787f34b7/samples/financial-fibo-zh-cn/releases/0.3.0/sample.json",
+          "digest": "sha256:7bd3ce71d593742810683651771c2945907a25cab66e00184fb916e225e35707"
+        },
+        "requires": {
+          "architectures": [
+            "amd64",
+            "arm64"
+          ],
+          "capabilities": [
+            "vega.catalog",
+            "knowledge-network.import.bkn-directory",
+            "execution.function",
+            "execution.skill",
+            "sample.experience-set",
+            "sample.workshop-apps",
+            "database.shared"
+          ],
+          "installationProfiles": [
+            "openbkn.ai/sample-install.v1"
+          ],
+          "platformVersion": ">=0.3.0 <0.4.0",
+          "requiredExtensions": []
+        },
+        "verification": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/11f1274b8c4e5358d24d799d59f3ade6787f34b7/samples/financial-fibo-zh-cn/releases/0.3.0/verification.json",
+          "digest": "sha256:67e46f97c98b155a7b3b2ea56f3287338bc656b547a579f496aa10dd73b57e84"
+        },
+        "withdrawalReason": "Superseded by financial-fibo-zh-cn 0.3.1 for OpenBKN 0.3.0."
+      },
+      {
+        "sampleId": "financial-fibo-zh-cn",
+        "version": "0.3.1",
+        "displayName": "金融投资组合运营（中文）",
+        "summary": "虚构证券交易、结算、持仓、估值、敞口与限额控制。",
+        "publishedAt": "2026-12-19T04:32:38Z",
+        "releaseStatus": "published",
+        "releaseNotes": {
+          "defaultLocale": "zh-CN",
+          "summary": "按生效限额识别集中度超限，审批调减后复查计划占比，单独跟踪交割缺口。",
+          "documents": [
+            {
+              "locale": "en-US",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/7366f04c863380d64bc1a62e4d59882b540fd85f/samples/financial-fibo-zh-cn/releases/0.3.1/release-notes.en-US.md",
+              "digest": "sha256:b1a9e4a1d88ccf20de6260e9bffed47a1504538f3fdf2db9ce48370777026a41"
+            },
+            {
+              "locale": "zh-CN",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/7366f04c863380d64bc1a62e4d59882b540fd85f/samples/financial-fibo-zh-cn/releases/0.3.1/release-notes.zh-CN.md",
+              "digest": "sha256:f8612f0ebad2eeef9974bf278cdf958c2a45841b481e212c32a94672e32f4c1c"
+            }
+          ]
+        },
+        "manifest": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/7366f04c863380d64bc1a62e4d59882b540fd85f/samples/financial-fibo-zh-cn/releases/0.3.1/sample.json",
+          "digest": "sha256:bdd50f45f3ffd44354d6216df2fb8540a76e498d448dcb18abbb990469c2921f"
+        },
+        "requires": {
+          "architectures": [
+            "amd64",
+            "arm64"
+          ],
+          "capabilities": [
+            "vega.catalog",
+            "knowledge-network.import.bkn-directory",
+            "execution.function",
+            "execution.skill",
+            "sample.experience-set",
+            "sample.workshop-apps",
+            "database.shared"
+          ],
+          "installationProfiles": [
+            "openbkn.ai/sample-install.v1"
+          ],
+          "platformVersion": ">=0.3.0 <0.4.0",
+          "requiredExtensions": []
+        },
+        "verification": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/7366f04c863380d64bc1a62e4d59882b540fd85f/samples/financial-fibo-zh-cn/releases/0.3.1/verification.json",
+          "digest": "sha256:0b5ba9b9a1d1a12edf1ae073d81188c87189fbf5e48b509fbd236173e060b9ff"
+        }
+      },
       {
         "sampleId": "manufacturing-industry-en-us",
         "version": "0.1.14",
@@ -123,7 +333,7 @@
         "displayName": "供应链",
         "summary": "用脱敏的订单、库存、BOM 和采购数据体验欠货补发、接单承诺和采购跟进。",
         "publishedAt": "2026-12-16T07:32:56Z",
-        "releaseStatus": "published",
+        "releaseStatus": "withdrawn",
         "releaseNotes": {
           "defaultLocale": "zh-CN",
           "summary": "从预测单查齐套瓶颈，在企业版中结合产线和停线窗口试排。",
@@ -164,6 +374,116 @@
         "verification": {
           "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/2ff86cd4e90435189eb0fb33c601b2afbef82ca4/samples/supply_ontology_hand/releases/0.1.37/verification.json",
           "digest": "sha256:5fa4599a57234c9adb4348d1660dacf18e3e1895ae24b968d33be56efba3518d"
+        },
+        "withdrawalReason": "Superseded by supply-chain 0.1.38 for OpenBKN 0.3.0."
+      },
+      {
+        "sampleId": "supply-chain",
+        "version": "0.1.38",
+        "displayName": "供应链",
+        "summary": "用脱敏的订单、库存、BOM 和采购数据体验欠货补发、接单承诺和采购跟进。",
+        "publishedAt": "2026-12-17T15:50:01Z",
+        "releaseStatus": "withdrawn",
+        "releaseNotes": {
+          "defaultLocale": "zh-CN",
+          "summary": "从缺料风险追踪到产线占位，核实审批、执行与排产台账。",
+          "documents": [
+            {
+              "locale": "en-US",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/11f1274b8c4e5358d24d799d59f3ade6787f34b7/samples/supply_ontology_hand/releases/0.1.38/release-notes.en-US.md",
+              "digest": "sha256:9a67543c5f4760e08df57d9311175248a3dae60940dc340803b1ee0fa9647197"
+            },
+            {
+              "locale": "zh-CN",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/11f1274b8c4e5358d24d799d59f3ade6787f34b7/samples/supply_ontology_hand/releases/0.1.38/release-notes.zh-CN.md",
+              "digest": "sha256:16143479e23ecf5807742bfdae2312c3f30b11f474a8d2456b98b14565ddcbcb"
+            }
+          ]
+        },
+        "manifest": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/11f1274b8c4e5358d24d799d59f3ade6787f34b7/samples/supply_ontology_hand/releases/0.1.38/sample.json",
+          "digest": "sha256:de00ea341967cb8ba6f9256076103ed6caa094365deb184339ba53a6e7529e1d"
+        },
+        "requires": {
+          "architectures": [
+            "amd64",
+            "arm64"
+          ],
+          "capabilities": [
+            "vega.catalog",
+            "knowledge-network.import.kn-json",
+            "execution.function",
+            "execution.skill",
+            "sample.experience-set",
+            "sample.workshop-apps",
+            "sample.workshop-components",
+            "sample.workshop-metrics",
+            "database.shared"
+          ],
+          "installationProfiles": [
+            "openbkn.ai/sample-install.v1"
+          ],
+          "platformVersion": ">=0.3.0 <0.4.0",
+          "requiredExtensions": []
+        },
+        "verification": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/11f1274b8c4e5358d24d799d59f3ade6787f34b7/samples/supply_ontology_hand/releases/0.1.38/verification.json",
+          "digest": "sha256:fd8076652c96e84075a8113c6f520a4f7fc8c3ca90d6ec3f31fc8876287417ac"
+        },
+        "withdrawalReason": "Superseded by supply-chain 0.1.39 for OpenBKN 0.3.0."
+      },
+      {
+        "sampleId": "supply-chain",
+        "version": "0.1.39",
+        "displayName": "供应链",
+        "summary": "用脱敏的订单、库存、BOM 和采购数据体验欠货补发、接单承诺和采购跟进。",
+        "publishedAt": "2026-12-19T04:32:37Z",
+        "releaseStatus": "published",
+        "releaseNotes": {
+          "defaultLocale": "zh-CN",
+          "summary": "按交期倒排用料，分别跟踪采购、到货与待排风险，确认产线占位后复查物料。",
+          "documents": [
+            {
+              "locale": "en-US",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/7366f04c863380d64bc1a62e4d59882b540fd85f/samples/supply_ontology_hand/releases/0.1.39/release-notes.en-US.md",
+              "digest": "sha256:11fa73a7acdeeabe5eaa565fcf7280fde881c288b361c8bc66d09fceb275a2a8"
+            },
+            {
+              "locale": "zh-CN",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/7366f04c863380d64bc1a62e4d59882b540fd85f/samples/supply_ontology_hand/releases/0.1.39/release-notes.zh-CN.md",
+              "digest": "sha256:3d029bbb80a9b71d3b34f91f4069b9ba8275d726771790e32e54c1e3cde5a05f"
+            }
+          ]
+        },
+        "manifest": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/7366f04c863380d64bc1a62e4d59882b540fd85f/samples/supply_ontology_hand/releases/0.1.39/sample.json",
+          "digest": "sha256:d2635fb1f9bbea868b8bd06f0b4e87bdc27d08f98c26ae2fba36e383d0bec3b2"
+        },
+        "requires": {
+          "architectures": [
+            "amd64",
+            "arm64"
+          ],
+          "capabilities": [
+            "vega.catalog",
+            "knowledge-network.import.kn-json",
+            "execution.function",
+            "execution.skill",
+            "sample.experience-set",
+            "sample.workshop-apps",
+            "sample.workshop-components",
+            "sample.workshop-metrics",
+            "database.shared"
+          ],
+          "installationProfiles": [
+            "openbkn.ai/sample-install.v1"
+          ],
+          "platformVersion": ">=0.3.0 <0.4.0",
+          "requiredExtensions": []
+        },
+        "verification": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/7366f04c863380d64bc1a62e4d59882b540fd85f/samples/supply_ontology_hand/releases/0.1.39/verification.json",
+          "digest": "sha256:7aef0d1b3b94ada9a14f15534c9fcdbe28c9282f46d1db18cc717f3ffad9465b"
         }
       },
       {
