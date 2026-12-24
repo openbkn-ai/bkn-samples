@@ -11,9 +11,10 @@ review runs at effort `high`, verify at `xhigh`.
 
 Each ready, same-repository PR update is reviewed, including data and skill
 Markdown. Maintainers can request another round using `/review`, `@deepseek`, or
-the compatible `@claude` command in a top-level PR comment. Rules/controllers and
-the `pull_request_target` entry point come from main;
-PR source is inspected as Git objects without executing it. Missing or incomplete
+the compatible `@claude` command in a top-level PR comment. Rules and controllers come
+from main; the automatic entry point is `pull_request`. PR source is read from
+Git objects and exported as inert text without executing it. Up to two more passes run
+when the last one leaves no valid result or lists unread source. Missing or incomplete
 reviews and stale commit results cannot approve. Humans decide whether to merge.
 
 Unresolved findings persist in reviews authored by the configured reviewer bot.
