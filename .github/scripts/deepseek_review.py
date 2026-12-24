@@ -89,6 +89,19 @@ def status():
     return 0 if decision == "success" else 1
 
 
+def unread(read_at, head, paths):
+    """List PR files that differ from the last commit whose source was read in full."""
+    if not read_at:
+        return paths
+    try:
+        subprocess.run(["git", "fetch", "--no-tags", "origin", read_at], check=True)
+        changed = subprocess.check_output(["git", "diff", "--name-only", "--no-renames", "-z", read_at, head])
+    except subprocess.CalledProcessError:
+        return paths  # The commit is gone, so nothing vouches for the old reading.
+    changed = set(changed.decode("utf-8", "surrogateescape").split("\0"))
+    return [path for path in paths if path in changed]
+
+
 def plan():
     repo, pr = os.environ["GH_REPO"], number(os.environ["PR_NUMBER"])
     output("eligible", "false")
@@ -126,7 +139,7 @@ def plan():
         [r for r in reviews + comments if r.get("user", {}).get("type") == "Bot"
          and r["user"]["login"] in reviewers and MARKER in (r.get("body") or "")],
         key=lambda r: r.get("submitted_at") or r.get("created_at") or "")
-    carried = []
+    carried, read_at = [], ""
     for previous in reversed(history):
         state = STATE_RE.search(previous.get("body") or "")
         if state:
@@ -134,6 +147,10 @@ def plan():
             if not isinstance(blob, dict) or blob.get("v") != 1 or not isinstance(blob.get("open"), list):
                 raise ValueError("Invalid persisted blocker state")
             carried = blob["open"]
+            # States written before this field existed never vouch for a full reading.
+            read_at = blob.get("readAt", "")
+            if not isinstance(read_at, str) or not re.fullmatch(r"([0-9a-f]{40})?", read_at):
+                raise ValueError("Invalid persisted reading commit")
             if len(carried) > MAX_BLOCKERS:
                 raise ValueError("Too many unresolved blockers; split the PR")
             for item in carried:
@@ -148,6 +165,7 @@ def plan():
                 "diffBase": diff_base,
                 "rulesRevision": revision, "title": metadata["title"], "body": metadata.get("body") or "",
                 "files": [{"path": f["filename"], "previousPath": f.get("previous_filename"), "status": f["status"]} for f in files],
+                "readAt": read_at, "unread": unread(read_at, head, [f["filename"] for f in files]),
                 "carried": carried, "priorRounds": len(history),
                 "priorReviews": [{"body": r["body"], "state": r.get("state", "COMMENT"), "commit": r.get("commit_id")} for r in history[-30:]],
                 "comments": [{"author": c["user"]["login"], "body": c["body"]} for c in comments[-50:]],
@@ -306,7 +324,8 @@ def denials():
 
 
 def trim(value, size=350):
-    return " ".join(str(value).split())[:size]
+    # Model text must not be able to forge the persisted state comment.
+    return " ".join(str(value).split()).replace("<!--", "<! --")[:size]
 
 
 def verdict():
@@ -318,6 +337,7 @@ def verdict():
     lines = [MARKER, f"## DeepSeek 审核 · `{snapshot['head'][:12]}`", ""]
     action, complete, confirmed = "COMMENT", True, []
     unresolved = snapshot.get("carried", []).copy()
+    read_at = snapshot.get("readAt", "")
     try:
         data = findings("review-data/findings.json", snapshot)
         pending = candidates(snapshot, data)
@@ -328,6 +348,8 @@ def verdict():
         if data["coverage_notes"].strip():
             complete = False
             lines += ["覆盖说明：" + trim(data["coverage_notes"]), ""]
+        else:
+            read_at = snapshot["head"]
         if data["external_coverage_notes"].strip():
             # Release assets and OCI image bytes are intentionally outside the
             # source-only review. Fixed digests, publication checks and fresh
@@ -381,7 +403,7 @@ def verdict():
         action = "REQUEST_CHANGES" if confirmed else "APPROVE"
     lines += ["", "旧阻塞项须经复核确认已修复或不成立才关闭；可回复说明理由并加 `/review`。新提交自动复评，合并由人决定。"]
     state = [{k: b[k] for k in ("key", "file", "line", "what", "scenario", "evidence", "verified")} for b in unresolved]
-    blob = json.dumps({"v": 1, "open": state}, ensure_ascii=False).replace("-->", "--\\u003e")
+    blob = json.dumps({"v": 1, "readAt": read_at, "open": state}, ensure_ascii=False).replace("-->", "--\\u003e")
     lines += [f"<!-- deepseek-sample-state: {blob} -->"]
     body = "\n".join(lines)
     Path("verdict.md").write_text(body, encoding="utf-8")
