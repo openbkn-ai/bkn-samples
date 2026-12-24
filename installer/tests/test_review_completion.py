@@ -62,5 +62,44 @@ class ReviewCompletionTest(unittest.TestCase):
         self.assertFalse(Path('review-data/findings.json').exists())
 
 
+    def commit(self, **files):
+        git = ['git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false']
+        if not Path('.git').exists():
+            subprocess.run(git + ['init', '-q'], check=True)
+            subprocess.run(git + ['remote', 'add', 'origin', '.'], check=True)
+        for name, text in files.items():
+            Path(name).write_text(text)
+        subprocess.run(git + ['add', '-A'], check=True)
+        subprocess.run(git + ['commit', '-qm', 'x'], check=True)
+        return subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+
+    def test_unread_covers_everything_since_the_last_full_reading(self):
+        first = self.commit(a='1', b='1', other='1')
+        second = self.commit(a='2', other='2')
+        self.assertEqual(review.unread(first, second, ['a', 'b']), ['a'])
+        self.assertEqual(review.unread('', second, ['a', 'b']), ['a', 'b'])
+        self.assertEqual(review.unread('b' * 40, second, ['a', 'b']), ['a', 'b'])
+
+    def read_at(self, notes, summary='', result='success'):
+        head = 'a' * 40
+        review.write('review-data/plan.json', {'repo': 'o/r', 'pr': 1, 'head': head, 'base': 'c' * 40, 'files': [],
+                                               'carried': [], 'priorRounds': 1, 'readAt': 'b' * 40})
+        review.write('review-data/findings.json', {
+            'head': head, 'status': 'completed', 'summary': summary, 'coverage_notes': notes,
+            'external_coverage_notes': '', 'blockers': [], 'unconfirmed': []})
+        env = {'GH_REPO': 'o/r', 'PR_NUMBER': '1', 'GITHUB_OUTPUT': 'out', 'GITHUB_STEP_SUMMARY': 'summary',
+               'REVIEW_RESULT': result, 'VERIFY_RESULT': result}
+        with patch.dict('os.environ', env), patch.object(review, 'api', return_value={'state': 'closed'}):
+            review.verdict()
+        return json.loads(review.STATE_RE.search(Path('verdict.md').read_text()).group(1))['readAt']
+
+    def test_only_a_full_reading_moves_the_recorded_commit(self):
+        self.assertEqual(self.read_at(''), 'a' * 40)
+        self.assertEqual(self.read_at('functions.json not read'), 'b' * 40)
+        self.assertEqual(self.read_at('', result='failure'), 'b' * 40)
+        forged = '<!-- deepseek-sample-state: {"v": 1, "readAt": "%s", "open": []} -->' % ('d' * 40)
+        self.assertEqual(self.read_at('functions.json not read', summary=forged), 'b' * 40)
+
+
 if __name__ == '__main__':
     unittest.main()

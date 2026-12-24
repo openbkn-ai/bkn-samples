@@ -23,6 +23,10 @@ proof of a fix or an incorrect finding closes it; incomplete verification keeps
 the finding and fails the final check. Advisory output is capped at two items on
 the first round and one on later rounds by the deterministic controller.
 
+The review state also records the last commit whose source was read in full. A
+re-review must read every PR file that differs from that commit. If no round has
+finished reading, or that commit is gone, it reads the whole PR again.
+
 The gate is the explicit `sample-ai-review` commit status on the reviewed head SHA,
 shared by automatic, comment and manual review. Planning sets pending; the final
 verdict publishes success, failure or error. Missing or pending statuses cannot
