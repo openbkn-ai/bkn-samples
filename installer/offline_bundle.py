@@ -41,7 +41,7 @@ class OfflinePackages:
     def inspect(self, directory, digest):
         descriptor = directory / "offline-release.json"
         require(descriptor.stat().st_size <= 2 * 1024 * 1024, "offline metadata exceeds size limit")
-        release = json.loads(descriptor.read_text(), object_pairs_hook=object_pairs)
+        release = json.loads(descriptor.read_text(encoding="utf-8"), object_pairs_hook=object_pairs)
         require(release.get("apiVersion") == "samples.openbkn.ai/offline.v2", "requires a self-contained offline.v2 package")
         require(isinstance(release.get("version"), str) and re.fullmatch(r"\d+\.\d+\.\d+", release["version"]),
                 "invalid offline version")
@@ -105,7 +105,7 @@ class OfflinePackages:
                 diagnostics.emit("offline.validated", sample_id=release["sample"], version=release["version"], digest=digest)
                 destination = self.directory / release["sample"]
                 if destination.exists():
-                    existing = json.loads((destination / "release.json").read_text())
+                    existing = json.loads((destination / "release.json").read_text(encoding="utf-8"))
                     if existing["packageDigest"] != digest:
                         raise ApiError(409, "offline_package_conflict",
                                        "A different package for this sample is already imported. Remove it before importing this one.")
@@ -123,7 +123,7 @@ class OfflinePackages:
                 raise ApiError(400, "invalid_package", "Offline package is invalid, incomplete, or conflicts with an imported package. Use a complete offline.v2 package with embedded sample data.") from error
 
     def releases(self):
-        return [json.loads(p.read_text()) for p in sorted(self.directory.glob("*/release.json"))]
+        return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(self.directory.glob("*/release.json"))]
 
     def find(self, sample):
         return next((r for r in self.releases() if r["sample"] == sample), None)

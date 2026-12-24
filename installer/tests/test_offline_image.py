@@ -174,6 +174,8 @@ class OfflineImageTest(unittest.TestCase):
             from installer.studio_api import ApiError
             release_path = offline.directory / 'supply-chain/release.json'
             original = release_path.read_bytes()
+            offline.import_package(candidate / 'package.tar.gz', 'admin')
+            self.assertEqual(release_path.read_bytes(), original)
             release_path.write_text(json.dumps({**json.loads(original), 'packageDigest': 'sha256:' + '0' * 64}))
             with self.assertRaises(ApiError) as conflict:
                 offline.import_package(candidate / 'package.tar.gz', 'admin')
