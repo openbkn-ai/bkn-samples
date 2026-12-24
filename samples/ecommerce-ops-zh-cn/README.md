@@ -35,7 +35,8 @@ Workshop「电商经营决策｜经营晨会与协同处置」的「事件与行
 - 专业版增加行动、事件、指标、函数、技能及能力挂载。网络验证时执行首次事件扫描，跳过 Workshop。
 - 企业版额外发布「电商经营决策｜经营晨会与协同处置」，发布后执行首次事件扫描。
 
-在线部署默认沿用 Studio 的 Ingress 类，业务系统使用同源路径 `/ecommerce-admin/`。已有独立 HTTPS 入口可设置 Studio 的 `commerceAdmin.uiOrigin`，在线部署将关闭默认电商路由。禁用 Studio Ingress 且未指定入口时不显示链接。集群内行动仍使用原 Service 地址。
+- 使用**社区版或企业版标准在线部署脚本**时，脚本读取 `bkn-sample-studio` 生效的 Helm 配置，将其 Ingress 类传给 `bkn-commerce-admin`。默认通过同源路径 `/ecommerce-admin/` 访问。若已有独立 HTTPS 入口，在 `bkn-sample-studio` 中设置 `commerceAdmin.uiOrigin` 后，部署脚本会在安装或升级电商服务时关闭默认电商 Ingress。若禁用 `bkn-sample-studio` 的 Ingress 且未指定独立入口，Studio 不显示业务系统链接。
+- **独立使用 Helm 部署**时，`commerceAdmin.uiOrigin` 只控制 Studio 中的访问链接。请在 `bkn-commerce-admin` 中单独配置 `ingress.enabled` 和 `ingress.ingressClass`（默认 `class-443`）。若仅使用独立入口，请设置 `ingress.enabled=false` 关闭默认电商路由。
 
 ## 体验路径
 
