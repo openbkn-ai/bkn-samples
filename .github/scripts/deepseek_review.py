@@ -268,9 +268,11 @@ def export():
 def gaps():
     """Ask for a completion pass when the last pass left no usable or full result."""
     snapshot = load_result("review-data/plan.json")
+    result = Path("review-data/findings.json")
+    if os.environ.get("LAST_PASS") != "success" and result.exists():
+        result.unlink()  # An aborted pass cannot vouch for its coverage; start over.
     try:
-        data = findings("review-data/findings.json", snapshot)
-        needed = os.environ.get("LAST_PASS") != "success" or bool(data["coverage_notes"].strip())
+        needed = bool(findings(result, snapshot)["coverage_notes"].strip())
     except (ValueError, OSError):
         needed = True
     output("needed", str(needed).lower())

@@ -56,6 +56,7 @@ class ReviewCompletionTest(unittest.TestCase):
         self.assertEqual(self.needed('functions.json not read'), 'needed=true')
         self.assertEqual(self.needed(), 'needed=true')
         self.assertEqual(self.needed('', first='failure'), 'needed=true')
+        self.assertFalse(Path('review-data/findings.json').exists())
 
 
 if __name__ == '__main__':
