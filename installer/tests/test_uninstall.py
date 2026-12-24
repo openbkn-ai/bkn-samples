@@ -108,6 +108,7 @@ class UninstallTest(unittest.TestCase):
             self.start()  # No explicit confirmation: still blocked.
             self.assertEqual(_read_state(self.state, sample)["status"], "uninstall_failed")
             cursor.execute.assert_not_called()
+            cursor.fetchone.return_value = None
             token = view()["historicalDatabase"]["confirmation"]
             target = prepare_uninstall(self.state, sample, "inst-supply-chain", "admin", token)
             schemas.return_value = set()
@@ -117,6 +118,24 @@ class UninstallTest(unittest.TestCase):
             cursor.execute.assert_any_call("DROP USER IF EXISTS %s@'%%'", (owner[3],))
             self.assertEqual(cursor.execute.call_args.args[1], ("sample_db", owner[2]))
             self.assertEqual(self.deleted, [])
+
+    def test_historical_database_in_use_is_not_dropped(self):
+        from installer import shared_database as db
+        from installer.deploy_database import DeployError
+        database = dict(kind=db.KIND, name="sample_db", staging="sample_db_loading",
+                        ownership="a"*32, user="bkn_" + "b"*24)
+        target = dict(sample="supply-chain", version="0.1.1", databaseRuntime=database)
+        owner = ("supply-chain", "0.1.1", database["ownership"], database["user"], False)
+        with patch.object(db, "manager") as manager, patch.object(db, "_owner", return_value=owner), \
+             patch.object(db, "_reserved", return_value=None):
+            cursor = manager.return_value.__enter__.return_value
+            cursor.fetchone.return_value = (1,)
+            with self.assertRaises(DeployError) as busy:
+                db.validate_owner(target, historical=True)
+            self.assertEqual(busy.exception.code, "database_busy")
+            with self.assertRaises(DeployError):
+                db.remove(target, historical=True)
+            self.assertFalse(any("DROP" in c.args[0] for c in cursor.execute.call_args_list))
 
     def test_historical_database_rechecks_ownership_under_deletion_lock(self):
         from installer import shared_database as db

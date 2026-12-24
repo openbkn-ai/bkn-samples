@@ -33,7 +33,7 @@ class SampleTests(unittest.TestCase):
             with self.subTest(edition=edition), tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
                 source, output, receipt = [Path(tmp) / n for n in ('input', 'output', 'receipt')]
                 payload = dict(sample=PLATFORM.SAMPLE, edition=edition, version='0.2.0',
-                               knowledgeNetwork={'id': PLATFORM.KN}, database={'name': DB.DATABASE},
+                               knowledgeNetwork={'id': PLATFORM.KN}, database={'name': DB.DATABASE, 'user': 'bkn_test'},
                                catalog={'id': 'test'}, services={'commerce-admin': {'actions': 'http://demo'}})
                 stack.enter_context(patch.dict(os.environ, BKN_SAMPLE_INPUT=str(source),
                                     BKN_SAMPLE_OUTPUT=str(output), BKN_SAMPLE_RECEIPT=str(receipt)))
@@ -332,10 +332,31 @@ class SampleTests(unittest.TestCase):
         for s in skills:
             self.assertIn('name: ' + s['name'], (ROOT / s['directory'] / 'SKILL.md').read_text(encoding='utf-8'))
 
+    def test_toolbox_retry_only_creates_missing_boxes(self):
+        boxes = PLATFORM.load(ROOT / 'tools/assets/toolboxes.json')
+        load = PLATFORM.load
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, BKN_SAMPLE_RECEIPT=str(Path(temp) / 'receipt.json')), \
+             patch.object(PLATFORM, 'load', side_effect=lambda path: [] if path.name == 'functions.json' else load(path)), \
+             patch.object(PLATFORM, 'api') as api, patch.object(PLATFORM, 'cli'):
+            api.side_effect = [{'box_id': 'one'}, {'box_id': 'two'}, RuntimeError('interrupted')]
+            with self.assertRaisesRegex(RuntimeError, 'interrupted'):
+                PLATFORM.register_tools(PLATFORM.State(), 'bkn_first')
+            interrupted_name = api.call_args.args[2]['box_name']
+            api.reset_mock()
+            api.side_effect = [{'box_id': str(i)} for i in range(2, len(boxes))]
+            PLATFORM.register_tools(PLATFORM.State(), 'bkn_first')
+            self.assertEqual(api.call_count, len(boxes) - 2)
+            self.assertEqual(api.call_args_list[0].args[2]['box_name'], interrupted_name)
+            self.assertEqual(PLATFORM.State().owned['toolboxes'][:2], ['one', 'two'])
+
     def test_toolbox_names_follow_platform_contract(self):
         for box in PLATFORM.load(ROOT / 'tools/assets/toolboxes.json'):
             self.assertRegex(box['name'], r'^[A-Za-z0-9_]+$')
-            self.assertLessEqual(len(box['name']), 50)
+            name = PLATFORM.toolbox_name(box['name'], 'bkn_first')
+            self.assertEqual(name, PLATFORM.toolbox_name(box['name'], 'bkn_first'))
+            self.assertNotEqual(name, PLATFORM.toolbox_name(box['name'], 'bkn_second'))
+            self.assertRegex(name, r'^[A-Za-z0-9_]+$')
+            self.assertLessEqual(len(name), 50)
         bootstrap = PLATFORM.load(ROOT / 'tools/assets/bootstrap.json')
         self.assertEqual(bootstrap['branch'], 'main')
 

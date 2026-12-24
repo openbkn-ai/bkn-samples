@@ -213,13 +213,19 @@ def action_endpoint(payload):
     return endpoint.rstrip('/')
 
 
-def register_tools(state):
+def toolbox_name(name, database_user):
+    # The shared runtime persists a distinct DB user per installation, including retries.
+    suffix = hashlib.sha256(database_user.encode()).hexdigest()[:12]
+    return f'{name}_{suffix}'
+
+
+def register_tools(state, database_user):
     definitions = load(ASSETS / 'functions.json')
     for box in load(ASSETS / 'toolboxes.json'):
         if box['token'] in state.value['map']:
             require(state.value['map'][box['token']] in state.owned['toolboxes'], 'toolbox ownership conflict')
             continue
-        body = {'box_name': box['name'], 'box_desc': box['description'], 'metadata_type': box['metadata_type'], 'source': 'custom', 'box_category': 'data_process'}
+        body = {'box_name': toolbox_name(box['name'], database_user), 'box_desc': box['description'], 'metadata_type': box['metadata_type'], 'source': 'custom', 'box_category': 'data_process'}
         if box['metadata_type'] == 'openapi' and box.get('service_url'):
             body['box_svc_url'] = state.render(box['service_url'])
         result = api('POST', TOOLS, body)
@@ -496,7 +502,7 @@ def main():
             bootstrap['tags'] = sorted(tags)
             api('POST', '/api/bkn-backend/v1/knowledge-networks?strict_mode=false', bootstrap)
         if not community and 'tools' not in state.value['phases']:
-            register_tools(state)
+            register_tools(state, payload['database']['user'])
         if 'model' not in state.value['phases']:
             install_model(state, tags, community)
         if not community and 'skills' not in state.value['phases']:

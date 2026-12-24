@@ -171,6 +171,14 @@ class OfflineImageTest(unittest.TestCase):
                 'ghcr.io/openbkn-ai/executor@sha256:' + 'e' * 64)
             offline = OfflinePackages(ROOT, temporary / 'state', runtime)
             offline.import_package(candidate / 'package.tar.gz', 'admin')
+            from installer.studio_api import ApiError
+            release_path = offline.directory / 'supply-chain/release.json'
+            original = release_path.read_bytes()
+            release_path.write_text(json.dumps({**json.loads(original), 'packageDigest': 'sha256:' + '0' * 64}))
+            with self.assertRaises(ApiError) as conflict:
+                offline.import_package(candidate / 'package.tar.gz', 'admin')
+            self.assertEqual(conflict.exception.code, 'offline_package_conflict')
+            release_path.write_bytes(original)
             release = offline.find('supply-chain')
             observed = []
             offline.execute(release, lambda root, version, image, retry: observed.append((version, image, retry)))

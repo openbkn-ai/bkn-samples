@@ -19,13 +19,16 @@ from installer.studio_api import ApiError, _card, _read_state, timestamp
 
 
 def validate_product_services(directory, release, document):
-    from installer.product_service import CAPABILITY, service_contract
+    from installer.product_service import CAPABILITY, DATABASE, SAMPLE, service_contract
     require("serviceImages" not in release and not (directory / "services.lock").exists()
             and not (directory / "runtime/services").exists(), "embedded service images are not supported")
     enabled = CAPABILITY in release["requires"]["capabilities"]
     require(bool(document["spec"].get("services")) == enabled, "product service requirements differ")
     if enabled:
         require(release.get("databaseRuntime") == "shared-mariadb", "expected shared database")
+        if document["metadata"]["name"] == SAMPLE and document["spec"]["database"]["name"] != DATABASE:
+            raise ApiError(400, "offline_database_incompatible",
+                           f"This ecommerce package targets a different database. Import a package for {DATABASE}.")
         service_contract(document)
 
 
@@ -103,7 +106,9 @@ class OfflinePackages:
                 destination = self.directory / release["sample"]
                 if destination.exists():
                     existing = json.loads((destination / "release.json").read_text())
-                    require(existing["packageDigest"] == digest, "sample already imported with another package")
+                    if existing["packageDigest"] != digest:
+                        raise ApiError(409, "offline_package_conflict",
+                                       "A different package for this sample is already imported. Remove it before importing this one.")
                     return {"sample": release["sample"], "version": release["version"], "packageDigest": digest}
                 used = sum(p.stat().st_size for p in self.directory.glob("*/package.tar.gz"))
                 require(used + archive.stat().st_size <= 3 * MAX_OFFLINE_ARCHIVE, "offline cache exceeds 3 GiB")

@@ -192,7 +192,15 @@ def _reserved(cursor, database):
     return cursor.fetchone()
 
 
-def validate_owner(record):
+def _require_idle(cursor, database):
+    cursor.execute("SELECT 1 FROM information_schema.PROCESSLIST "
+                   "WHERE ID <> CONNECTION_ID() AND (DB IN (%s, %s) OR USER = %s) LIMIT 1",
+                   (database["name"], database["staging"], database["user"]))
+    if cursor.fetchone():
+        raise DeployError("database_busy", "Historical sample database still has connections. Disconnect them before cleanup.")
+
+
+def validate_owner(record, *, historical=False):
     database = record["databaseRuntime"]
     if database.get("kind") != KIND:
         raise DeployError("ownership_conflict", "Unknown database ownership receipt.")
@@ -208,6 +216,8 @@ def validate_owner(record):
             return
         if not _matches(owner, database, record["sample"], record["version"]):
             raise DeployError("ownership_conflict", OWNER_MISMATCH)
+        if historical:
+            _require_idle(cursor, database)
 
 
 def remove(record, *, historical=False):
@@ -221,6 +231,8 @@ def remove(record, *, historical=False):
             return
         if not _matches(owner, database, record["sample"], record["version"]):
             raise DeployError("ownership_conflict", "Sample database ownership differs.")
+        if historical:
+            _require_idle(cursor, database)
         for name in (database["staging"], database["name"]):
             cursor.execute("DROP DATABASE IF EXISTS " + identifier(name))
         cursor.execute("DROP USER IF EXISTS %s@'%%'", (database["user"],))

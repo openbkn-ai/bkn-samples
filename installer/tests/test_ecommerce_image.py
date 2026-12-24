@@ -103,6 +103,16 @@ class ProductServiceTest(unittest.TestCase):
         with self.assertRaises(DeployError):
             self.service.preflight(self.root, self.document)
 
+    def test_legacy_database_is_reported_at_import(self):
+        from installer.offline_bundle import validate_product_services
+        from installer.studio_api import ApiError
+        release = {"databaseRuntime": "shared-mariadb", "requires": {"capabilities": [self.ps.CAPABILITY]}}
+        self.document["spec"]["database"]["name"] = "ecommerce_ops_zh_cn"
+        with self.assertRaises(ApiError) as error:
+            validate_product_services(self.root, release, self.document)
+        self.assertEqual(error.exception.code, "offline_database_incompatible")
+        self.assertIn(self.ps.DATABASE, error.exception.message)
+
     def test_package_cannot_select_registry_or_other_service(self):
         service = self.document['spec']['services'][0]
         image = service['image']

@@ -304,7 +304,10 @@ def execute_uninstall(state_dir, sample, api, kubectl, historical=None):
         name = _workload_name(sample)
         database_resources = []
         if record.get("databaseRuntime"):
-            shared_database.validate_owner(historical or record)
+            if historical:
+                shared_database.validate_owner(historical, historical=True)
+            else:
+                shared_database.validate_owner(record)
         else:
             for kind, resource in (("statefulset", name), ("service", name), ("secret", name), ("pvc", f"data-{name}-0")):
                 result = kubectl(["get", kind, resource, "-n", NAMESPACE, "--ignore-not-found", "-o", "json"])
