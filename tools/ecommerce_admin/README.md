@@ -6,7 +6,7 @@
 
 在 ecommerce-admin 的 main 分支启用工作流后，手动运行时设置 `publish=true`，通过组织级 SWR_USERNAME 和 SWR_PASSWORD 推送到 `swr.cn-east-3.myhuaweicloud.com/openbkn-ai/ecommerce-admin`。默认标签为 `sha-<完整提交号>`。可额外填写版本号并通过 `mirror_ghcr=true` 同步到 GHCR。每个仓库都从同一份已验收 OCI 制品复制并核对索引及两个架构。发布摘要取自任务摘要中的仓库引用，不能使用 tar 文件校验和。
 
-普通开发分支构建只验证本地临时仓库。开发分支需要上传 SWR 测试镜像时，在触发工作流的提交说明加入 `[publish-swr-test]`，标签格式为 `test-<run_id>-<run_attempt>`。该路径不会写入正式版本或 GHCR。
+仅从 main 手动运行工作流，samples_sha 必须属于 bkn-samples 的 main 历史。未启用 publish 时只验证构建产物，不向远端推送镜像。
 
 ## 样例发布
 
