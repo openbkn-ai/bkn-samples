@@ -9,6 +9,9 @@ metadata:
 type: Opaque
 data:
   mariadb-root-password: {{ if $existing }}{{ index $existing.data "mariadb-root-password" | quote }}{{ else }}{{ randAlphaNum 48 | b64enc | quote }}{{ end }}
+  {{- if or (.Values.commerceAdmin.enabled) (and $existing (hasKey $existing.data "commerce-admin-password")) }}
+  commerce-admin-password: {{ if and $existing (hasKey $existing.data "commerce-admin-password") }}{{ index $existing.data "commerce-admin-password" | quote }}{{ else }}{{ randAlphaNum 48 | b64enc | quote }}{{ end }}
+  {{- end }}
 ---
 {{- end }}
 apiVersion: v1

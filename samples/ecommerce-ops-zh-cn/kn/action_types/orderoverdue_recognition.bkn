@@ -1,0 +1,39 @@
+---
+type: action_type
+id: orderoverdue_recognition
+name: 识别订单跨日未发货异常事件
+tags:
+- 电商
+action_intent: add
+---
+
+## ActionType: 识别订单跨日未发货异常事件
+
+记录命中的事件，不修改业务数据。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: event
+  event_class: orderoverdue
+  targets:
+    function:
+      box_id: ecommerce_box_e34386c9b81a
+      tool_id: ecommerce_tool_002660bec6f3
+      parameters:
+        cutoff_time:
+          value_from: check_date
+```
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| order |
+
+### Schedule
+
+| Type | Expression | Timezone |
+|------|------------|----------|
+| CRON | 0 8 * * * | Asia/Shanghai |

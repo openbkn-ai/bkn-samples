@@ -39,6 +39,21 @@ spec:
           ports:
             - containerPort: 8080
           env:
+            {{- if .Values.commerceAdmin.enabled }}
+            {{- if .Values.commerceAdmin.uiOrigin }}
+            {{- if regexMatch "^https://[a-z0-9][a-z0-9.-]*(:[0-9]{1,5})?$" (toString .Values.commerceAdmin.uiOrigin) }}
+            - name: BKN_COMMERCE_UI_ORIGIN
+              value: {{ .Values.commerceAdmin.uiOrigin | quote }}
+            {{- end }}
+            {{- else if $.Values.ingress.enabled }}
+            - name: BKN_COMMERCE_UI_ORIGIN
+              value: /ecommerce-admin/
+            {{- end }}
+            - name: BKN_COMMERCE_DATABASE_SECRET
+              value: {{ default "bkn-sample-database" .Values.sampleDatabase.existingSecret | quote }}
+            - name: BKN_COMMERCE_NAMESPACE
+              value: {{ .Release.Namespace | quote }}
+            {{- end }}
             - name: BKN_SAMPLE_DB_HOST
               value: bkn-sample-database.{{ .Release.Namespace }}.svc.cluster.local
             - name: BKN_SAMPLE_DB_REGISTRY

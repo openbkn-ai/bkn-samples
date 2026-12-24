@@ -169,6 +169,14 @@ jobs:
         run: |
           echo "${{ github.token }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
           helm push "/tmp/charts/bkn-sample-studio-${{ steps.version.outputs.value }}.tgz" "oci://ghcr.io/openbkn-ai/charts"
+      - name: Publish optional commerce chart separately
+        continue-on-error: true
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          helm lint deploy/charts/bkn-commerce-admin
+          helm package deploy/charts/bkn-commerce-admin --version "$VERSION" --destination /tmp/charts
+          helm push "/tmp/charts/bkn-commerce-admin-${VERSION}.tgz" "oci://ghcr.io/openbkn-ai/charts"
       - uses: actions/upload-artifact@v4
         if: startsWith(github.ref, 'refs/heads/validation/66-swr-')
         with:

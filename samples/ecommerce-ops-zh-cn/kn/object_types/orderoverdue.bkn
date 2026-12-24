@@ -1,0 +1,23 @@
+---
+type: object_type
+id: orderoverdue
+name: 订单跨日未发货异常事件
+tags:
+- 电商
+kinds:
+- event
+---
+
+## ObjectType: 订单跨日未发货异常事件
+
+每个对象是一条事件。
+
+### Event
+
+```yaml
+event:
+  source: rule
+  subject: order
+  severity: P1
+  merge_hours: 0
+```

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import hashlib
+import os
 import re
 from pathlib import Path
 
@@ -138,7 +139,17 @@ def get_sample_installation(*, sample: str, installation_id: str, state_dir: Pat
     current = _read_state(state_dir, sample)
     if not current or _installation_id(current) != installation_id:
         raise ApiError(404, "install_failed", "installation not found")
-    return installation_view(current, actor_role)
+    view = installation_view(current, actor_role)
+    if actor_role == "admin" and current.get("status") == "uninstall_failed":
+        from installer.shared_database import historical_cleanup
+        try:
+            candidate = historical_cleanup(current)
+        except Exception:
+            # A failed lookup must not hide the original failure or allow a forced deletion.
+            candidate = None
+        if candidate:
+            view["historicalDatabase"] = candidate[0]
+    return view
 
 
 def list_sample_installations(*, sample: str, state_dir: Path, actor_role: str) -> dict:
@@ -202,6 +213,17 @@ def get_sample_experience_set(*, knowledge_network: str, state_dir: Path, actor_
     raise ApiError(404, "experience_set_unavailable", "this knowledge network has no sample experience set")
 
 
+def _display_code(error: dict, stage: str) -> str:
+    code = error.get("code", "install_failed")
+    if code != "ownership_conflict" or stage == "knowledge":
+        return code
+    # Older service preflight failures shared both the database stage and the ownership code.
+    if error.get("message") in ("Missing or incompatible product commerce workload.",
+                                "Expected the shared sample database Secret.", "Product service changed during retry."):
+        return "service_conflict"
+    return "database_conflict" if stage == "database" else "resource_conflict"
+
+
 def installation_view(record: dict, actor_role: str) -> dict:
     error = record.get("error") if isinstance(record.get("error"), dict) else None
     download_failed = (record.get("status") == "failed" and record.get("operation") != "uninstall"
@@ -252,20 +274,22 @@ def installation_view(record: dict, actor_role: str) -> dict:
         "stages": stages,
         "error": None
         if not error
-        else {"code": error.get("code", "install_failed"), "stage": failed_at, "message": error.get("message", "")},
+        else {"code": _display_code(error, failed_at), "stage": failed_at, "message": error.get("message", "")},
     }
 
 
 def _card(item: dict, version: str, state: dict | None, actor_role: str, source_rejected: bool) -> dict:
     status = _public_status(state or {})
-    if state and state.get("operation") != "uninstall" and state.get("error", {}).get("code") == "ownership_conflict":
-        status = "conflict"
     if status == "uninstalled":
         status = "not_installed"
     if status == "not_installed" and (source_rejected or item.get("status") == "unavailable"):
         status = "unavailable"
     installable = actor_role == "admin" and status in {"not_installed", "failed", "conflict"}
     installed = status == "installed"
+    origin = None
+    if installed and (state or {}).get("managedServices", {}).get("uid"):
+        from installer.product_service import business_url
+        origin = business_url(item.get("name"))
     installed_version = str((state or {}).get("version") or "")
     receipt = (state or {}).get("resources", {}).get("ownedExecution")
     has_receipt = isinstance(receipt, dict) and all(isinstance(receipt.get(k), list) for k in ("toolboxes", "skills"))
@@ -277,6 +301,7 @@ def _card(item: dict, version: str, state: dict | None, actor_role: str, source_
         "version": version,
         "licenseNote": item.get("licenseNote", ""),
         "expectedTables": item.get("expectedTables", 0),
+        **({"businessSystemUrl": origin} if origin else {}),
         "knowledgeNetwork": {
             "id": item.get("knowledgeNetworkId", ""),
             "displayName": item.get("knowledgeNetworkDisplayName") or item.get("knowledgeNetworkId", ""),
@@ -301,7 +326,7 @@ def _card(item: dict, version: str, state: dict | None, actor_role: str, source_
 def _public_status(record: dict) -> str:
     status = record.get("status")
     if status in {"installing", "installed", "failed", "uninstalling", "uninstall_failed", "uninstalled"}:
-        if record.get("operation") != "uninstall" and record.get("error", {}).get("code") == "ownership_conflict":
+        if record.get("operation") != "uninstall" and record.get("error", {}).get("code") in ("ownership_conflict", "service_conflict"):
             return "conflict"
         return status
     return "not_installed"

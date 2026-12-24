@@ -75,6 +75,52 @@ def hooks(stage: str, payload: dict) -> dict:
 
 
 class ControlPlaneTest(unittest.TestCase):
+    def test_event_check_runs_only_after_workshop_publication(self):
+        calls = []
+        def hook(stage, payload):
+            calls.append("event-check" if payload.get("workshopPublished") else stage)
+            result = hooks(stage, payload)
+            result["resources"]["postWorkshopCheck"] = True
+            return result
+        def publish(recorded, remember, resources):
+            calls.append("published")
+            remember([{"id": "demo", "name": "example"}])
+        with tempfile.TemporaryDirectory() as tmp:
+            create_installation(sample="supply-chain", version=VERSION, actor_role="admin",
+                                database=DATABASE, state_dir=Path(tmp), openbkn=OpenBKN(),
+                                hook_runner=hook, expected_tables=12, knowledge_network=NETWORK,
+                                service_step=lambda saved, remember: {"admin": {"actions": "http://internal"}},
+                                workshop_apps=publish)
+        self.assertEqual(calls, ["platform-install", "platform-verify", "published", "event-check"])
+
+    def test_optional_service_checkpoint_before_hooks_and_retry(self):
+        client = OpenBKN()
+        calls = []
+        def node(saved, remember):
+            self.assertEqual(client.calls[-1][:3], ["vega", "catalog", "resources"])
+            if not saved:
+                remember({"admin": {"uid": "owned"}})
+                raise ControlError("service_not_ready", "Not ready")
+            self.assertEqual(saved["admin"]["uid"], "owned")
+            return {"admin": {"url": "http://admin.internal"}}
+
+        def hook(stage, payload):
+            calls.append(stage)
+            self.assertEqual(payload["services"]["admin"]["url"], "http://admin.internal")
+            return hooks(stage, payload)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            options = dict(sample="supply-chain", version=VERSION, actor_role="admin",
+                           database=DATABASE, state_dir=Path(tmp), openbkn=client,
+                           hook_runner=hook, expected_tables=12, knowledge_network=NETWORK,
+                           service_step=node)
+            with self.assertRaises(ControlError):
+                create_installation(**options)
+            self.assertEqual(calls, [])
+            result = retry_installation(**options)
+            self.assertEqual(result["managedServices"]["admin"]["uid"], "owned")
+            self.assertEqual(calls, ["platform-install", "platform-verify"])
+
     def test_ownership_tags_are_accepted_by_vega(self):
         tags = ownership_tags("supply-chain", "0.1.0")
         self.assertEqual(tags, ["bkn-samples", "bkn-sample-supply-chain", "bkn-samples-version-0-1-0"])

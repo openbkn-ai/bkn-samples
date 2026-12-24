@@ -1,0 +1,50 @@
+---
+type: action_type
+id: as_completed_refund_except_recognition
+name: 识别已完成售后多退
+tags:
+- 电商
+action_intent: add
+---
+
+## ActionType: 识别已完成售后多退
+
+记录命中的事件，不修改业务数据。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: event
+  event_class: as_completed_refund_except
+```
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| after_sales_case |
+
+### Trigger Condition
+
+```yaml
+object_type_id: after_sales_case
+operation: and
+sub_conds:
+- object_type_id: after_sales_case
+  field: status
+  operation: ==
+  value_from: const
+  value: completed
+- object_type_id: after_sales_case
+  field: refund_amount
+  operation: '>'
+  value_from: property
+  value: approved_amount
+```
+
+### Schedule
+
+| Type | Expression | Timezone |
+|------|------------|----------|
+| CRON | 0 8 * * * | Asia/Shanghai |

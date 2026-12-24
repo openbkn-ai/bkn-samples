@@ -1,0 +1,87 @@
+{
+  "type": "x-ecom.storyConsole",
+  "kind": "component",
+  "version": "1.3.0",
+  "workshopApi": 1,
+  "element": "ecom-story-console",
+  "entry": "index.js",
+  "label": {
+    "zh-CN": "经营故事控制舱",
+    "en-US": "Commerce Story Console"
+  },
+  "description": "五章经营故事与正式售后事件、人工确认行动处置中心。",
+  "category": "display",
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "definition": {
+        "type": "string",
+        "title": "故事配置 JSON",
+        "description": "章节、只读查询、字段和三维结构的配置；仅用于显示既有网络事实。",
+        "maxLength": 200000
+      },
+      "metricQueries": {
+        "type": "array",
+        "title": "经营指标查询",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "period": {
+              "type": "string",
+              "enum": [
+                "previous",
+                "current"
+              ]
+            },
+            "metric": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "period",
+            "metric"
+          ]
+        }
+      }
+    },
+    "required": [
+      "definition"
+    ]
+  },
+  "data": {
+    "source": false,
+    "fields": "any"
+  },
+  "follows": false,
+  "emits": [],
+  "capabilities": [
+    "query",
+    "ask",
+    "navigate"
+  ],
+  "describes": true,
+  "defaultSize": {
+    "w": 12,
+    "h": 30
+  },
+  "minSize": {
+    "w": 8,
+    "h": 18
+  },
+  "network": []
+}

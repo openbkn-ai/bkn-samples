@@ -1,0 +1,103 @@
+{{- $existing := dict }}
+{{- if .Release.IsUpgrade }}
+{{- $existing = lookup "apps/v1" "StatefulSet" .Release.Namespace "bkn-commerce-admin" }}
+{{- end }}
+{{- $image := printf "%s/ecommerce-admin@%s" (trimSuffix "/" .Values.image.registry) .Values.image.digest }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: bkn-commerce-admin
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector:
+    app: bkn-commerce-admin
+  ports:
+    - name: http
+      port: 8000
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: bkn-commerce-admin
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    openbkn.ai/product-api: sample.commerce-admin.v1
+spec:
+  serviceName: bkn-commerce-admin
+  replicas: {{ if $existing }}{{ $existing.spec.replicas }}{{ else }}0{{ end }}
+  selector:
+    matchLabels:
+      app: bkn-commerce-admin
+  template:
+    metadata:
+      annotations:
+        openbkn.ai/database-user: {{ if $existing }}{{ (index $existing.spec.template.metadata.annotations "openbkn.ai/database-user") | default "" | quote }}{{ else }}""{{ end }}
+      labels:
+        app: bkn-commerce-admin
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: commerce-admin
+          image: {{ $image | quote }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            timeoutSeconds: 5
+          env:
+            - name: ECOM_DB_HOST
+              value: bkn-sample-database.{{ .Release.Namespace }}.svc.cluster.local
+            - name: ECOM_DB_PORT
+              value: "3306"
+            - name: ECOM_DB_NAME
+              value: ecommerce_ops_cn
+            - name: ECOM_DB_USERNAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.annotations['openbkn.ai/database-user']
+            - name: ECOM_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ default "bkn-sample-database" .Values.sampleDatabase.existingSecret | quote }}
+                  key: commerce-admin-password
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: bkn-commerce-admin
+  namespace: {{ .Release.Namespace }}
+rules:
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    resourceNames: ["bkn-commerce-admin"]
+    verbs: ["get", "patch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    resourceNames: ["bkn-commerce-admin-0"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: bkn-commerce-admin
+  namespace: {{ .Release.Namespace }}
+subjects:
+  - kind: ServiceAccount
+    name: bkn-sample-studio
+    namespace: {{ .Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: bkn-commerce-admin

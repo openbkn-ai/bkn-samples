@@ -1,0 +1,41 @@
+---
+type: object_type
+id: as_collaboration_summary
+name: 售后协同进展
+tags: [源表实体, 电商]
+---
+
+## ObjectType: 售后协同进展
+
+读取业务库中的售后处置状态与记录，登记或审批不代表退款到账。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | ecommerce_resource_as_collaboration_summary | after_sales_case_progress |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| case_id | 售后单编号 | integer | 售后单编号 | case_id |
+| case_version | 售后版本 | string | 售后版本 | case_version |
+| task_id | 主管任务 | string | 主管任务 | task_id |
+| task_status | 复核状态 | string | 复核状态 | task_status |
+| task_version | 任务版本 | integer | 任务版本 | task_version |
+| assignee_id | 复核负责人 | string | 复核负责人 | assignee_id |
+| due_at | 复核期限 | datetime | 复核期限 | due_at |
+| next_assignee_id | 补材料负责人 | string | 补材料负责人 | next_assignee_id |
+| next_due_at | 补材料期限 | datetime | 补材料期限 | next_due_at |
+| proposed_handling | 处理建议 | string | 处理建议 | proposed_handling |
+| record_count | 登记条数 | integer | 登记条数 | record_count |
+| latest_record_id | 最近登记编号 | string | 最近登记编号 | latest_record_id |
+
+### Logic Properties
+
+### Keys
+
+Primary Keys: case_id
+Display Key: case_id
+Incremental Key:

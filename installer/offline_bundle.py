@@ -18,6 +18,20 @@ from installer.state_store import write_json
 from installer.studio_api import ApiError, _card, _read_state, timestamp
 
 
+def validate_product_services(directory, release, document):
+    from installer.product_service import CAPABILITY, DATABASE, SAMPLE, service_contract
+    require("serviceImages" not in release and not (directory / "services.lock").exists()
+            and not (directory / "runtime/services").exists(), "embedded service images are not supported")
+    enabled = CAPABILITY in release["requires"]["capabilities"]
+    require(bool(document["spec"].get("services")) == enabled, "product service requirements differ")
+    if enabled:
+        require(release.get("databaseRuntime") == "shared-mariadb", "expected shared database")
+        if document["metadata"]["name"] == SAMPLE and document["spec"]["database"]["name"] != DATABASE:
+            raise ApiError(400, "offline_database_incompatible",
+                           f"This ecommerce package targets a different database. Import a package for {DATABASE}.")
+        service_contract(document)
+
+
 class OfflinePackages:
     def __init__(self, root, state_dir, runtime):
         self.root, self.state_dir, self.runtime = root, state_dir, runtime
@@ -27,7 +41,7 @@ class OfflinePackages:
     def inspect(self, directory, digest):
         descriptor = directory / "offline-release.json"
         require(descriptor.stat().st_size <= 2 * 1024 * 1024, "offline metadata exceeds size limit")
-        release = json.loads(descriptor.read_text(), object_pairs_hook=object_pairs)
+        release = json.loads(descriptor.read_text(encoding="utf-8"), object_pairs_hook=object_pairs)
         require(release.get("apiVersion") == "samples.openbkn.ai/offline.v2", "requires a self-contained offline.v2 package")
         require(isinstance(release.get("version"), str) and re.fullmatch(r"\d+\.\d+\.\d+", release["version"]),
                 "invalid offline version")
@@ -60,6 +74,7 @@ class OfflinePackages:
         if not shared:
             require((directory / "runtime/prepare_offline.py").is_file(), "offline image preparation tool is missing")
             validate_layout(directory / "runtime/oci", release["dataImageRef"], release["requires"]["architectures"])
+        validate_product_services(directory, release, document)
         notes = []
         for note in release["releaseNotes"]:
             require(re.fullmatch(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*", note["locale"]), "invalid notes locale")
@@ -90,8 +105,10 @@ class OfflinePackages:
                 diagnostics.emit("offline.validated", sample_id=release["sample"], version=release["version"], digest=digest)
                 destination = self.directory / release["sample"]
                 if destination.exists():
-                    existing = json.loads((destination / "release.json").read_text())
-                    require(existing["packageDigest"] == digest, "sample already imported with another package")
+                    existing = json.loads((destination / "release.json").read_text(encoding="utf-8"))
+                    if existing["packageDigest"] != digest:
+                        raise ApiError(409, "offline_package_conflict",
+                                       "A different package for this sample is already imported. Remove it before importing this one.")
                     return {"sample": release["sample"], "version": release["version"], "packageDigest": digest}
                 used = sum(p.stat().st_size for p in self.directory.glob("*/package.tar.gz"))
                 require(used + archive.stat().st_size <= 3 * MAX_OFFLINE_ARCHIVE, "offline cache exceeds 3 GiB")
@@ -106,7 +123,7 @@ class OfflinePackages:
                 raise ApiError(400, "invalid_package", "Offline package is invalid, incomplete, or conflicts with an imported package. Use a complete offline.v2 package with embedded sample data.") from error
 
     def releases(self):
-        return [json.loads(p.read_text()) for p in sorted(self.directory.glob("*/release.json"))]
+        return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(self.directory.glob("*/release.json"))]
 
     def find(self, sample):
         return next((r for r in self.releases() if r["sample"] == sample), None)

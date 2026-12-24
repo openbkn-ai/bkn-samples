@@ -1,0 +1,58 @@
+name: ecommerce-integration
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/ecommerce-integration.yml
+      - samples/ecommerce-ops-zh-cn/**
+      - tools/ecommerce_admin/**
+      - deploy/charts/bkn-commerce-admin/**
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/ecommerce-integration.yml
+      - samples/ecommerce-ops-zh-cn/**
+      - tools/ecommerce_admin/**
+      - deploy/charts/bkn-commerce-admin/**
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify sample and pinned service reference
+        run: |
+          python -m pip install "pytest>=8,<10" "PyYAML>=6,<7" -r tools/publication/requirements.txt
+          python tools/ecommerce_admin/image_ref.py
+          python -m pytest -q samples/ecommerce-ops-zh-cn/tests
+          node --test samples/ecommerce-ops-zh-cn/tests/check_desk.cjs
+      - name: Exercise collaboration with the released application and progress adapter
+        run: |
+          image=$(python tools/ecommerce_admin/image_ref.py)
+          docker pull "$image"
+          docker run --rm -v "$GITHUB_WORKSPACE:/samples:ro" -e PYTHONPATH=/srv "$image" sh -ec '
+            python -m pip install --no-cache-dir --target /tmp/test-deps "httpx==0.28.1"
+            PYTHONPATH=/srv:/tmp/test-deps python -P /samples/tools/ecommerce_admin/check_collaboration.py
+          '
+      - name: Build lightweight sample
+        run: |
+          python -m tools.ecommerce_admin.package_candidate "$RUNNER_TEMP/candidate"
+          python tools/ecommerce_admin/image_ref.py >> "$GITHUB_STEP_SUMMARY"
+          sha256sum "$RUNNER_TEMP"/candidate/out/ecommerce-ops-zh-cn/*/package.tar.gz >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ecommerce-ops-zh-cn-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/candidate/out/ecommerce-ops-zh-cn/*/package.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

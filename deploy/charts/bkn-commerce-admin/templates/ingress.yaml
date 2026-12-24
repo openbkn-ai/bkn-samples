@@ -1,0 +1,36 @@
+{{- if .Values.ingress.enabled }}
+# Only the external auth subrequest needs the Studio access cookie as a bearer token.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bkn-commerce-admin-auth
+  namespace: {{ .Release.Namespace }}
+data:
+  Authorization: "Bearer $cookie_bkn_access_token"
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bkn-commerce-admin
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/auth-url: "http://bkn-safe.{{ .Release.Namespace }}.svc.cluster.local:3000/api/safe/v1/me"
+    nginx.ingress.kubernetes.io/auth-method: "GET"
+    nginx.ingress.kubernetes.io/auth-proxy-set-headers: "{{ .Release.Namespace }}/bkn-commerce-admin-auth"
+    nginx.ingress.kubernetes.io/auth-signin: "https://$host/studio/"
+spec:
+  {{- with .Values.ingress.ingressClass }}
+  ingressClassName: {{ . | quote }}
+  {{- end }}
+  rules:
+    - http:
+        paths:
+          - path: /ecommerce-admin
+            pathType: Prefix
+            backend:
+              service:
+                name: bkn-commerce-admin
+                port:
+                  number: 8000
+{{- end }}
