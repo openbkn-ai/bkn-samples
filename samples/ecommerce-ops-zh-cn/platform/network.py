@@ -439,12 +439,16 @@ def verify(state, tags, checked=False, community=False):
     if not community:
         verify_execution(state, network, objects, contract, checked)
         checks.update({'metrics': True, 'event-types': True, 'capabilities': True})
-    for baseline in state.render(load(ASSETS / 'business-baseline.json')):
-        response = api('POST', '/api/vega-backend/v1/resources/query', {'query': baseline['query'], 'query_format': 'sql', 'paging': {'mode': 'single', 'limit': 2, 'offset': 0}})
-        require(not response.get('warnings') and not response.get('limited'), 'business baseline result incomplete')
-        actual = entries(response); require(len(actual) == 1, 'business aggregate missing')
-        for key, value in baseline['expected'].items():
-            require((actual[0].get(key) is None if value is None else actual[0].get(key) is not None and Decimal(str(actual[0][key])) == Decimal(str(value))), 'business result differs: ' + baseline['name'] + '/' + key)
+    # The baseline describes the initial snapshot. Business data may change once
+    # it has passed, so later retries must not compare it again.
+    if 'business-baseline' not in state.value['phases']:
+        for baseline in state.render(load(ASSETS / 'business-baseline.json')):
+            response = api('POST', '/api/vega-backend/v1/resources/query', {'query': baseline['query'], 'query_format': 'sql', 'paging': {'mode': 'single', 'limit': 2, 'offset': 0}})
+            require(not response.get('warnings') and not response.get('limited'), 'business baseline result incomplete')
+            actual = entries(response); require(len(actual) == 1, 'business aggregate missing')
+            for key, value in baseline['expected'].items():
+                require((actual[0].get(key) is None if value is None else actual[0].get(key) is not None and Decimal(str(actual[0][key])) == Decimal(str(value))), 'business result differs: ' + baseline['name'] + '/' + key)
+        state.phase('business-baseline')
     return checks
 
 

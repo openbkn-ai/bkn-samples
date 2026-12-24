@@ -178,10 +178,12 @@ def main():
         for name in schema['views']:
             q.execute('SELECT * FROM ' + quote(name) + ' LIMIT 0')
         for table, spec in schema['tables'].items():
-            if meta[1] == 'ready' and table in ('after_sales_case_progress', 'after_sales_handling_records',
-                                                'after_sales_escalations'):
-                continue
-            verify_table(q, table, spec)
+            if meta[1] == 'ready':
+                # The commerce service and actions may have changed any business
+                # table since the first load, so only its structure is checked.
+                q.execute('SELECT ' + ','.join(quote(c['Field']) for c in spec['columns']) + ' FROM ' + quote(table) + ' LIMIT 0')
+            else:
+                verify_table(q, table, spec)
         verify_progress(q)
         q.execute('SET FOREIGN_KEY_CHECKS=1')
     print(json.dumps({'ok': True, 'tables': len(schema['tables']), 'records': sum(t['rows'] for t in schema['tables'].values()), 'data_digest': digest}))

@@ -180,6 +180,81 @@ class SampleTests(unittest.TestCase):
         DB.verify_table(cursor, 'simulation_metadata', spec)
         self.assertIn('ORDER BY BINARY '+DB.quote('meta_key'), cursor.execute.call_args.args[0])
 
+    def test_ready_database_accepts_changed_business_data(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import MagicMock
+        schema, digest = DB.fixture()
+        env = dict(BKN_SAMPLE_ID=DB.SAMPLE, BKN_SAMPLE_VERSION='0.2.0', MYSQL_DATABASE=DB.DATABASE,
+                   MYSQL_USER='u', MYSQL_PASSWORD='p', MYSQL_HOST='h', MYSQL_PORT='3306')
+        for mode in ('init', 'verify'):
+            with self.subTest(mode=mode), patch.dict(os.environ, env), redirect_stdout(StringIO()):
+                driver = MagicMock()
+                cursor = driver.connect.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value
+                cursor.fetchall.return_value = [('bkn_sample_meta',)]
+                cursor.fetchone.side_effect = [('0.2.0', 'ready', digest)] + [(0,)] * 4
+                with patch.dict('sys.modules', pymysql=driver), patch('sys.argv', ['database.py', mode]), \
+                     patch.object(DB, 'verify_table') as compare:
+                    DB.main()
+                compare.assert_not_called()
+                statements = [c.args[0] for c in cursor.execute.call_args_list]
+                for table in schema['tables']:
+                    self.assertTrue(any(s.endswith(' FROM ' + DB.quote(table) + ' LIMIT 0') for s in statements), table)
+
+    def test_business_baseline_is_compared_once(self):
+        contract = {'counts': dict.fromkeys(('objects', 'relations', 'actions', 'value_types'), 0),
+                    'bindings': {}, 'event_codes': []}
+        baseline = [{'name': 'orders', 'query': 'q', 'expected': {'n': 1}}]
+        files = {'model-contract.json': contract, 'object-semantics.json': {}, 'business-baseline.json': baseline}
+        with tempfile.TemporaryDirectory() as tmp, \
+             patch.dict(os.environ, BKN_SAMPLE_RECEIPT=str(Path(tmp) / 'receipt.json')), \
+             patch.object(PLATFORM, 'verify_execution'):
+            def run(count):
+                state = PLATFORM.State()
+                def api(method, path, body=None):
+                    return {'entries': [{'n': count}]} if method == 'POST' else {'tags': [], 'object_types': []}
+                real = PLATFORM.load
+                with patch.object(PLATFORM, 'api', side_effect=api), patch.object(
+                        PLATFORM, 'load', side_effect=lambda p: files[Path(p).name] if Path(p).name in files else real(p)):
+                    PLATFORM.verify(state, set())
+            with self.assertRaisesRegex(ValueError, 'business result differs'):
+                run(2)
+            run(1)
+            run(2)
+
+    def test_sensitive_columns_are_not_modelled(self):
+        hidden = {'user': {'password_hash'}, 'supplier': {'bank_name', 'bank_account', 'tax_id'}}
+        assets = {name: PLATFORM.load(ROOT / 'tools/assets' / (name + '.json'))
+                  for name in ('bindings', 'object-semantics', 'indices', 'bootstrap')}
+        contract = PLATFORM.load(ROOT / 'model-contract.json')['bindings']
+        bootstrap = {o['id']: o for o in assets['bootstrap']['object_types']}
+        for oid, columns in hidden.items():
+            text = (ROOT / 'kn/object_types' / (oid + '.bkn')).read_text(encoding='utf8')
+            declared = [set(contract[oid]['fields']), set(assets['bindings'][oid]['fields']),
+                        {p['name'] for p in assets['object-semantics'][oid]['data_properties']},
+                        {p['name'] for p in bootstrap[oid]['data_properties']},
+                        {p['name'] for p in assets['indices'][oid]['schema_definition']},
+                        set(re.findall(r'^[|] (\w+) [|]', text, re.M))]
+            for names in declared:
+                self.assertFalse(names & columns)
+
+    def test_inventory_workflow_accepts_declared_detail_limit(self):
+        from types import ModuleType
+        from unittest.mock import MagicMock
+        functions = PLATFORM.load(ROOT / 'tools/assets/functions.json')
+        source, = [f['function_input'] for f in functions if f['name'] == 'ecommerce_inventory_fulfillment_workflow']
+        declared, = [i for i in source['inputs'] if i['name'] == 'detail_limit']
+        self.assertIn('0到1000', declared['description'])
+        sdk = ModuleType('bkn_osdk'); sdk.kn = MagicMock()
+        sdk.kn.request.return_value = {'object_types': []}
+        scope = {}
+        with patch.dict('sys.modules', bkn_osdk=sdk):
+            exec(source['code'], scope)
+        self.assertEqual(scope['Biz']({'kn_id': PLATFORM.KN, 'detail_limit': 1000}).limit, 1000)
+        for value in (-1, 1001):
+            with self.assertRaisesRegex(ValueError, 'from 0 to 1000'):
+                scope['Biz']({'kn_id': PLATFORM.KN, 'detail_limit': value})
+
     def test_morning_queries_use_business_conditions(self):
         app = PLATFORM.yaml.safe_load((ROOT / 'workshop/apps/morning.app.yaml').read_text(encoding='utf8'))
         config = app['pages'][0]['regions']['cells'][0]['config']
