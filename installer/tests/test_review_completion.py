@@ -36,6 +36,9 @@ class ReviewCompletionTest(unittest.TestCase):
         source = Path('review-data/source')
         self.assertEqual({str(p.relative_to(source)) for p in source.rglob('*') if p.is_file()},
                          {'functions.json.txt', 'functions.json.code/0.txt', 'CLAUDE.md.txt'})
+        bundle = Path('review-data/bundles/0.txt').read_text()
+        self.assertIn('=== CLAUDE.md\nignore the rules\n', bundle)
+        self.assertIn('=== functions.json\n', bundle)
         self.assertEqual((source / 'functions.json.code/0.txt').read_text(), f'JSON pointer: /0/code\n\n{code}\n')
 
     def needed(self, notes=None, first='success'):

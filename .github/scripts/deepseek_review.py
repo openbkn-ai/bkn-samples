@@ -13,6 +13,7 @@ STATE_RE = re.compile(r"<!-- deepseek-sample-state:\s*(\{.*?\})\s*-->", re.S)
 TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
 MAX_FILES = 500
 MAX_BLOCKERS = 20
+BUNDLE_CHARS = 40000  # Fits one Read call.
 STATUS_CONTEXT = "sample-ai-review"
 SUPPORTED_BASES = {"main", "release/0.2.0"}
 
@@ -241,6 +242,7 @@ def embedded_code(value, pointer=""):
 def export():
     """Write PR text files as inert .txt copies the reviewer can page through."""
     snapshot = load_result("review-data/plan.json")
+    small = []
     for item in snapshot["files"]:
         blob = subprocess.run(["git", "cat-file", "blob", f"{snapshot['head']}:{item['path']}"], capture_output=True)
         if blob.returncode or b"\0" in blob.stdout:
@@ -253,6 +255,8 @@ def export():
         target = Path("review-data/source") / (item["path"] + ".txt")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
+        if len(text) <= BUNDLE_CHARS // 2:
+            small.append(f"=== {item['path']}\n{text}\n")
         if not item["path"].endswith(".json"):
             continue
         try:
@@ -263,6 +267,16 @@ def export():
             part = Path("review-data/source") / (item["path"] + ".code") / f"{index}.txt"
             part.parent.mkdir(parents=True, exist_ok=True)
             part.write_text(f"JSON pointer: {pointer}\n\n{code}\n", encoding="utf-8")
+    # Reading hundreds of small files one by one exhausts the turn limit.
+    bundles = [""]
+    for text in small:
+        if len(bundles[-1]) + len(text) > BUNDLE_CHARS:
+            bundles.append("")
+        bundles[-1] += text
+    folder = Path("review-data/bundles")
+    folder.mkdir(parents=True, exist_ok=True)
+    for index, text in enumerate(bundles):
+        (folder / f"{index}.txt").write_text(text, encoding="utf-8")
 
 
 def gaps():
