@@ -225,6 +225,72 @@ def collect():
     output("count", len(items))
 
 
+def embedded_code(value, pointer=""):
+    """Yield multi-line strings, such as function code stored in JSON on one line."""
+    if isinstance(value, str):
+        if value.count("\n") >= 5:
+            yield pointer, value
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield from embedded_code(item, f"{pointer}/{key}")
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            yield from embedded_code(item, f"{pointer}/{index}")
+
+
+def export():
+    """Write PR text files as inert .txt copies the reviewer can page through."""
+    snapshot = load_result("review-data/plan.json")
+    for item in snapshot["files"]:
+        blob = subprocess.run(["git", "cat-file", "blob", f"{snapshot['head']}:{item['path']}"], capture_output=True)
+        if blob.returncode or b"\0" in blob.stdout:
+            continue  # Deleted file, submodule or binary data.
+        try:
+            text = blob.stdout.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        # The suffix keeps names such as CLAUDE.md from loading as instructions.
+        target = Path("review-data/source") / (item["path"] + ".txt")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+        if not item["path"].endswith(".json"):
+            continue
+        try:
+            strings = list(embedded_code(json.loads(text)))
+        except (ValueError, RecursionError):
+            continue
+        for index, (pointer, code) in enumerate(strings):
+            part = Path("review-data/source") / (item["path"] + ".code") / f"{index}.txt"
+            part.parent.mkdir(parents=True, exist_ok=True)
+            part.write_text(f"JSON pointer: {pointer}\n\n{code}\n", encoding="utf-8")
+
+
+def gaps():
+    """Ask for a completion pass when the last pass left no usable or full result."""
+    snapshot = load_result("review-data/plan.json")
+    result = Path("review-data/findings.json")
+    if os.environ.get("LAST_PASS") != "success" and result.exists():
+        result.unlink()  # An aborted pass cannot vouch for its coverage; start over.
+    try:
+        needed = bool(findings(result, snapshot)["coverage_notes"].strip())
+    except (ValueError, OSError):
+        needed = True
+    output("needed", str(needed).lower())
+
+
+def denials():
+    """Log which tool calls were refused; the action hides them by default."""
+    try:
+        messages = json.loads(Path(os.environ["EXECUTION_FILE"]).read_text(encoding="utf-8"))
+        refused = [d for m in messages if m.get("type") == "result" for d in m.get("permission_denials") or []]
+    except (ValueError, OSError, KeyError, TypeError, AttributeError):
+        print("No execution log available.")
+        return
+    for item in refused:
+        value = item.get("tool_input") or {}
+        print(f"{item.get('tool_name')}: {trim(value.get('command') or value.get('file_path') or '', 200)}")
+
+
 def trim(value, size=350):
     return " ".join(str(value).split())[:size]
 
@@ -335,7 +401,7 @@ def verdict():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=["plan", "collect", "verdict", "status"])
+    parser.add_argument("stage", choices=["plan", "export", "gaps", "denials", "collect", "verdict", "status"])
     args = parser.parse_args()
-    result = {"plan": plan, "collect": collect, "verdict": verdict, "status": status}[args.stage]()
+    result = {"plan": plan, "export": export, "gaps": gaps, "denials": denials, "collect": collect, "verdict": verdict, "status": status}[args.stage]()
     raise SystemExit(result or 0)

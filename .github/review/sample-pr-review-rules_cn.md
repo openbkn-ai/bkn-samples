@@ -10,9 +10,9 @@
 
 吸收 Studio 的简短意见和复评收敛规则，以及 foundry 当前的阻塞项跨轮记录。未关闭问题保存在可信审核 bot 的评审正文中，每轮逐项复核；有证据确认已修复或不成立才关闭，无法核实保留并使最终检查失败。无需手动撤销口令，作者说明理由后用 `/review` 请求核实即可。待确认首轮最多两条、复评最多一条，由脚本控制。
 
-自动入口使用 main 的 `pull_request_target`，规则和脚本从可信默认分支读取；PR 内容仅通过 Git 对象核查，不签出或运行。AI 作业的 GitHub token 只读；可信 plan 发布 pending 状态，最终 job 发布结果与表态。运行期间 head 或 base 改变会丢弃过期结论。首期不自动审 fork 和 draft PR。
+自动入口使用 `pull_request`，规则和脚本从可信默认分支读取；PR 内容从 Git 对象读取并导出成纯文本，不签出或运行。第一轮没有有效结果或留有未审源码时，自动补审，最多两轮。AI 作业的 GitHub token 只读；可信 plan 发布 pending 状态，最终 job 发布结果与表态。运行期间 head 或 base 改变会丢弃过期结论。首期不自动审 fork 和 draft PR。
 
-首次启用须先由人审阅引入 PR，将规则、脚本和工作流合入 main，并配置 `CLAUDE_CODE_OAUTH_TOKEN`。首次 PR 不会采用待审分支自己的审核工作流。需要强制门槛时要求提交状态 `sample-ai-review`，并启用新提交后的批准失效。该状态绑定实际审核的 head SHA，自动审核、评论复评与手动入口更新同一状态。GitHub 不允许 Actions 批准时，结果改贴评论，不冒充 APPROVED；也可沿用 reviewer App 的配置。
+首次启用须先由人审阅引入 PR，将规则、脚本和工作流合入 main，并配置 `CLAUDE_CODE_OAUTH_TOKEN`。修改审核工作流的 PR 须由人审阅。需要强制门槛时要求提交状态 `sample-ai-review`，并启用新提交后的批准失效。该状态绑定实际审核的 head SHA，自动审核、评论复评与手动入口更新同一状态。GitHub 不允许 Actions 批准时，结果改贴评论，不冒充 APPROVED；也可沿用 reviewer App 的配置。
 
 状态缺失、pending、failure 或 error 都不满足审核门槛。不能将原生 verdict job 作为门槛：评论或手动运行的 job 可能关联 main，无法替代 PR head 上的失败检查。
 
