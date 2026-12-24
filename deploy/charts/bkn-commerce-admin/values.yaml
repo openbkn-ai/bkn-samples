@@ -5,6 +5,8 @@ imagePullSecrets: []
 sampleDatabase:
   existingSecret: ""
 
+# Requires ingress-nginx external authentication and the platform bkn-safe service.
+# Disable this route when using another controller or a separate authenticated gateway.
 ingress:
   enabled: true
   ingressClass: class-443

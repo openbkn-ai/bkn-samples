@@ -1,5 +1,7 @@
 # 电商经营决策（中文）
 
+本样例仅使用电商演示数据，不涉及真实业务数据。用户、地址、订单、支付和售后等记录用于模拟业务流程，演示操作不会触发真实支付或退款。请勿录入真实个人信息或生产凭据。
+
 当前开发快照基于 2026-12-17 样例库，包含 49 张业务表和 15 个视图。初始状态包含 874 张售后单的版本与进展，处置记录和主管任务为空。该开发快照尚未发布。
 
 ## 演示一笔高额待退款
@@ -21,7 +23,9 @@ Workshop「电商经营决策｜经营晨会与协同处置」的「事件与行
 
 安装和重试时，安装器沿用集群中配置的镜像仓库和路径，按 `sample.yaml` 的 `spec.services[0].image.digest` 选择 `ecommerce-admin` 版本。升级管理系统时，先将双架构镜像同步到目标仓库，再更新样例中的镜像索引摘要并重新打包。无需修改 Chart。旧包未声明摘要时沿用部署中的镜像。离线环境需预置对应镜像，样例包只包含镜像引用。
 
-电商管理系统通过集群内部 Service 直接提供免 Token 的业务接口。电商 Ingress 不限制来源 IP，任何能访问入口的人均可读写演示数据。OpenBKN 自身的登录与授权保持不变。
+浏览器通过同源 HTTPS 路径 `/ecommerce-admin/` 访问电商管理系统。电商专属 Ingress 使用 Studio 登录 Cookie 调用平台 `bkn-safe` 的 `/api/safe/v1/me` 校验会话。未登录或会话失效时跳转到 Studio，请登录后重新打开业务系统。所有通过校验的用户均可读写这份共享演示数据。
+
+默认入口依赖支持外部认证注解的 ingress-nginx 和同命名空间的 `bkn-safe:3000`。如果使用其他控制器，请设置 `ingress.enabled=false`，仅通过已配置访问控制的入口对外提供服务。集群内部的行动和 Workshop 仍通过原有 Service 调用，无需单独的业务 Token。请限制能访问该 Service 的工作负载。
 
 业务系统与样例共用 bkn-sample-database MariaDB 实例，使用 ecommerce_ops_cn 逻辑库。Chart 在原数据库 Secret 中自动生成并保留 commerce-admin-password。业务容器只读取此键，应用账号仅有本库 SELECT、INSERT、UPDATE、DELETE 权限。若使用 sampleDatabase.existingSecret，须在该 Secret 中预先提供独立的 commerce-admin-password，不能与 mariadb-root-password 相同。卸载样例仅清理本次安装的账号和样例资源，保留共享实例与 Secret。
 

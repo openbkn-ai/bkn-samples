@@ -16,7 +16,7 @@
 python -m tools.ecommerce_admin.package_candidate /tmp/sample-candidate
 ~~~
 
-仅向样例用户交付 out/ecommerce-ops-zh-cn/<版本>/package.tar.gz。样例声明 sample.commerce-admin.v1，使用产品共享的 MariaDB，包中不包含镜像或服务密钥。发布前需确认数据授权。
+仅向样例用户交付 out/ecommerce-ops-zh-cn/<版本>/package.tar.gz。样例声明 sample.commerce-admin.v1，使用产品共享的 MariaDB，包中不包含镜像或服务密钥。本样例仅使用电商演示数据，不涉及真实业务数据。用户、地址、订单、支付和售后等记录用于模拟业务流程，演示操作不会触发真实支付或退款。
 
 ## 产品发行
 
@@ -28,6 +28,6 @@ python -m tools.ecommerce_admin.package_candidate /tmp/product --product-archive
 
 默认预置 SWR 引用。GHCR 发行包可追加 `--registry ghcr`。工具校验双架构索引、清单及各层摘要，生成 images/commerce-admin.tar 和 images/commerce-admin.ref，供产品发行流程预置。引用按摘要固定。不要将这两个文件放入 Sample，或提交到公开仓库。具体开关见 openbkn-deploy/images/README.md。
 
-电商管理系统通过集群内部 Service 直接提供免 Token 的业务接口。仅在可信样例环境中启用，限制可访问该服务的工作负载，不直接暴露到公网。OpenBKN 自身的登录与授权保持不变。
+电商业务容器不单独校验 Token。对外使用电商专属 HTTPS Ingress，通过 Studio 登录 Cookie 和 bkn-safe 校验访问者。登录用户可读写共享演示数据。禁止将免鉴权的内部 Service 直接暴露到公网。若停用默认入口，自定义入口须提供等效访问控制。
 
 业务系统与样例共用 bkn-sample-database MariaDB 实例，使用 ecommerce_ops_cn 逻辑库。Chart 在原数据库 Secret 中自动生成并保留 commerce-admin-password。业务容器只读取此键，应用账号仅有本库 SELECT、INSERT、UPDATE、DELETE 权限。若使用 sampleDatabase.existingSecret，须在该 Secret 中预先提供独立的 commerce-admin-password，不能与 mariadb-root-password 相同。卸载样例仅清理本次安装的账号和样例资源，保留共享实例与 Secret。

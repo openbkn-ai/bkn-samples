@@ -28,12 +28,21 @@ class GatewayChartTest(unittest.TestCase):
         rendered = subprocess.check_output(['helm','template','commerce',str(CHART.parent/'bkn-commerce-admin'),
                                             '-n','customer','--set','sampleDatabase.existingSecret=shared'])
         docs = list(yaml.safe_load_all(rendered))
-        self.assertEqual({d['kind'] for d in docs}, {'StatefulSet','Service','Role','RoleBinding','Ingress'})
+        self.assertEqual({d['kind'] for d in docs}, {'StatefulSet','Service','Role','RoleBinding','ConfigMap','Ingress'})
         ingress = next(d for d in docs if d['kind']=='Ingress')
         route = ingress['spec']['rules'][0]['http']['paths'][0]
         self.assertEqual(route['path'], '/ecommerce-admin')
         self.assertEqual(route['backend']['service']['name'], 'bkn-commerce-admin')
         self.assertFalse(any(key.endswith('-source-range') for key in ingress['metadata']['annotations']))
+        annotations = ingress['metadata']['annotations']
+        prefix = 'nginx.ingress.kubernetes.io/'
+        self.assertEqual(annotations[prefix+'force-ssl-redirect'], 'true')
+        self.assertEqual(annotations[prefix+'auth-method'], 'GET')
+        self.assertEqual(annotations[prefix+'auth-url'], 'http://bkn-safe.customer.svc.cluster.local:3000/api/safe/v1/me')
+        self.assertEqual(annotations[prefix+'auth-signin'], 'https://$host/studio/')
+        headers = next(d for d in docs if d['kind']=='ConfigMap')
+        self.assertEqual(annotations[prefix+'auth-proxy-set-headers'], 'customer/' + headers['metadata']['name'])
+        self.assertEqual(headers['data'], {'Authorization': 'Bearer $cookie_bkn_access_token'})
         app = next(d for d in docs if d['kind']=='StatefulSet')
         container = app['spec']['template']['spec']['containers'][0]
         self.assertIn('/ecommerce-admin@sha256:',container['image'])
@@ -42,6 +51,13 @@ class GatewayChartTest(unittest.TestCase):
         self.assertEqual(env['ECOM_DB_PASSWORD']['valueFrom']['secretKeyRef'],
                          {'name':'shared','key':'commerce-admin-password'})
         self.assertEqual(app['spec']['replicas'], 0)
+
+    def test_disabled_commerce_ingress_keeps_only_internal_access(self):
+        rendered = subprocess.check_output(['helm', 'template', 'commerce', str(CHART.parent/'bkn-commerce-admin'),
+                                            '--set', 'sampleDatabase.existingSecret=shared', '--set', 'ingress.enabled=false'])
+        kinds = {d['kind'] for d in yaml.safe_load_all(rendered) if d}
+        self.assertIn('Service', kinds)
+        self.assertFalse(kinds.intersection({'Ingress', 'ConfigMap'}))
 
     def test_default_reuses_existing_ingress_without_new_proxy_resources(self):
         docs,pod=self.render()
