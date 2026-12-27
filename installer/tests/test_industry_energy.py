@@ -20,16 +20,17 @@ class IndustryEnergyTest(unittest.TestCase):
                                      ("energy-saref4ener-zh-cn", "energy-saref4ener-zh-cn"),
                                      ("financial-fibo-zh-cn", "financial-fibo-zh-cn")):
             with self.subTest(sample_id=sample_id):
-                plan = json.loads(PLAN.read_text())
+                plan = json.loads((ROOT / "tools/publication/candidates-0.2.2.json").read_text())
                 plan["excluded"] = [row for row in plan["excluded"] if row["directory"] != directory]
                 plan["candidates"].append({"directory": directory, "sampleId": sample_id, "version": "0.1.34"})
                 with self.assertRaisesRegex(ValueError, sample_id + ": incompatible platform version"):
-                    validate_plan(ROOT, plan)
+                    with patch("tools.publication.build_candidate_set.read_version", return_value="0.2.2"):
+                        validate_plan(ROOT, plan)
 
     def test_release_plan_covers_every_source_identity_and_missing_samples_fail(self):
-        plan=json.loads(PLAN.read_text());self.assertEqual(len(validate_plan(ROOT,plan)),7)
-        for name in ('energy-saref4ener-en-us','financial-fibo-en-us'):
-            changed=copy.deepcopy(plan);changed['candidates']=[e for e in changed['candidates'] if e['sampleId']!=name]
+        plan=json.loads(PLAN.read_text());self.assertEqual(len(validate_plan(ROOT,plan)),len(plan['candidates']))
+        for entry in plan['candidates']:
+            changed=copy.deepcopy(plan);changed['candidates']=[e for e in changed['candidates'] if e['sampleId']!=entry['sampleId']]
             with self.assertRaisesRegex(ValueError,'coverage differs'):validate_plan(ROOT,changed)
         changed=copy.deepcopy(plan);changed['excluded']=[]
         with self.assertRaisesRegex(ValueError,'coverage differs'):validate_plan(ROOT,changed)
