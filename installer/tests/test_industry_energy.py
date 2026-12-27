@@ -23,9 +23,12 @@ class IndustryEnergyTest(unittest.TestCase):
                 plan = json.loads((ROOT / "tools/publication/candidates-0.2.2.json").read_text())
                 plan["excluded"] = [row for row in plan["excluded"] if row["directory"] != directory]
                 plan["candidates"].append({"directory": directory, "sampleId": sample_id, "version": "0.1.34"})
-                with self.assertRaisesRegex(ValueError, sample_id + ": incompatible platform version"):
-                    with patch("tools.publication.build_candidate_set.read_version", return_value="0.2.2"):
-                        validate_plan(ROOT, plan)
+                with (
+                    patch("tools.publication.build_candidate_set.read_version", return_value="0.2.2"),
+                    patch("tools.publication.build_candidate.read_version", return_value="0.2.2"),
+                    self.assertRaisesRegex(ValueError, sample_id + ": incompatible platform version"),
+                ):
+                    validate_plan(ROOT, plan)
 
     def test_release_plan_covers_every_source_identity_and_missing_samples_fail(self):
         plan=json.loads(PLAN.read_text());self.assertEqual(len(validate_plan(ROOT,plan)),len(plan['candidates']))
