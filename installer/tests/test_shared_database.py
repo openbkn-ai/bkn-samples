@@ -177,11 +177,12 @@ class SharedDatabaseTest(unittest.TestCase):
                 self.assertTrue(explicit['title'].startswith('[OpenBKN 0.2.2] '))
                 with self.assertRaisesRegex(ValueError, 'incompatible platform version'):
                     prepare(sample, '0.1.3', root / 'output', product='0.3.0')
-                result = prepare(sample, '0.1.3', root / 'output')
+                with patch('tools.publication.prepare_shared_release.product_version', return_value='0.2.2'):
+                    result = prepare(sample, '0.1.3', root / 'output')
             manifest = json.loads(Path(result['manifest']).read_text())
             self.assertEqual(manifest['spec']['requires'], required)
             self.assertEqual(result['tag'], 'sample-order-basics-v0.1.3')
-            self.assertEqual(result['title'], '[OpenBKN ' + read_version(ROOT) + '] ' + previous['metadata']['displayName'] + ' 0.1.3')
+            self.assertEqual(result['title'], '[OpenBKN 0.2.2] ' + previous['metadata']['displayName'] + ' 0.1.3')
             self.assertEqual(manifest['spec']['artifacts'][0]['locations'],
                              ['https://github.com/openbkn-ai/bkn-samples/releases/download/' + result['tag'] + '/package.tar.gz'])
             self.assertEqual(manifest['spec']['delivery']['dataDependencies'][0]['id'], previous['spec']['delivery']['dataDependencies'][0]['id'])
