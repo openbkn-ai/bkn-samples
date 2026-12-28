@@ -257,6 +257,15 @@ class ProcessDiagnosticsTest(unittest.TestCase):
                     gate.touch()
                 self.assertEqual(future.result(timeout=2).returncode, 0)
 
+    def test_platform_install_timeout(self):
+        for phase, expected in (("platform-install", 1800), ("platform-verify", 300), (None, 300)):
+            env = {"BKN_SAMPLE_PHASE": phase} if phase else {}
+            with self.subTest(phase=phase), patch("installer.runtime.subprocess.Popen") as popen, \
+                    patch("installer.runtime.collect", return_value=("", "")) as collect_output:
+                popen.return_value.__enter__.return_value.returncode = 0
+                process_run(["python3", "hook.py"], env)
+                self.assertEqual(collect_output.call_args.kwargs["timeout"], expected)
+
     def test_timeout_terminates_child_and_preserves_failure_diagnostics(self):
         output = io.StringIO()
         def short_collect(process, timeout, **kwargs):
