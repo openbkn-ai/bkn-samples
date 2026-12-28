@@ -5,19 +5,14 @@ from __future__ import annotations
 import argparse
 import copy
 import json
-import subprocess
-
-try:
-    from installer.sample_logging import run as run_sample_command
-except ImportError:
-    # Older installers retain the original subprocess behavior.
-    run_sample_command = subprocess.run
 import sys
 import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
 import yaml
+
+from install_client import run_sample_command
 
 _SCRIPT_DIR = Path(__file__).resolve().parent
 _DEFAULT_MAP = _SCRIPT_DIR / "mapping" / "object_table_map.yaml"
@@ -26,7 +21,10 @@ _UI_FALLBACK_MSG = "请按说明书步骤 5 UI 手绑"
 
 def parse_cli_json(raw: str) -> Any:
     """Parse openbkn --json stdout; unwrap common envelope keys."""
-    data = json.loads(raw)
+    return _unwrap(json.loads(raw))
+
+
+def _unwrap(data: Any) -> Any:
     if isinstance(data, dict):
         for key in ("data", "items", "resources", "entries", "result"):
             inner = data.get(key)
@@ -192,6 +190,28 @@ def find_resource_id(
     return match_resource_id(catalog_listed, table)
 
 
+def _catalog_index(cmd: Callable[[list[str]], str], catalog_id: str) -> dict[str, str | None]:
+    """Index only unambiguous table names, scoped to this installation's catalog."""
+    candidates: dict[str, set[str]] = {}
+    offset = 0
+    while True:
+        raw = cmd(["openbkn", "--json", "resource", "list", "--catalog-id", catalog_id,
+                   "--limit", "500", "--offset", str(offset)])
+        payload = json.loads(raw)
+        rows = _resource_list_from_payload(_unwrap(payload))
+        for row in rows:
+            if not row.get("id") or row.get("catalog_id", catalog_id) != catalog_id:
+                continue
+            for key in ("name", "table_name", "source_identifier"):
+                name = str(row.get(key) or "").strip()
+                if name:
+                    candidates.setdefault(name, set()).add(row["id"])
+        offset += len(rows)
+        if not rows or not isinstance(payload, dict) or offset >= (payload.get("total_count") or 0):
+            break
+    return {name: next(iter(ids)) if len(ids) == 1 else None for name, ids in candidates.items()}
+
+
 def run_bind(
     config: dict,
     mapping: dict,
@@ -220,6 +240,7 @@ def run_bind(
 
     schema = (config.get("database") or {}).get("schema") or "public"
 
+    resources = None
     for obj in mapping.get("objects", []):
         ot_id = obj["object_type_id"]
         if obj.get("bind") is False:
@@ -227,7 +248,12 @@ def run_bind(
             continue
 
         table = table_prefix + obj["table"]
-        resource_id = find_resource_id(catalog_id, table, schema=schema, run_cmd=cmd)
+        if resources is None:
+            resources = _catalog_index(cmd, catalog_id)
+        resource_id = resources.get(table, resources.get(f"{schema}.{table}"))
+        if not resource_id:
+            # Keep the original exact lookup for ambiguous names and late discoveries.
+            resource_id = find_resource_id(catalog_id, table, schema=schema, run_cmd=cmd)
         if not resource_id:
             raise RuntimeError(f"resource not found for table {table!r} (OT {ot_id})")
 

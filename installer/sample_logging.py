@@ -23,6 +23,10 @@ def _sync_pending(result):
 
 
 def run(argv, **kwargs):
+    return run_with_executor(subprocess.run, argv, **kwargs)
+
+
+def run_with_executor(execute, argv, **kwargs):
     executable = Path(argv[0]).name
     fields = {}
     try:
@@ -56,7 +60,7 @@ def run(argv, **kwargs):
     with diagnostics.context(**fields, stage=stage, source="sample"), \
             diagnostics.secrets([os.environ.get("BKN_TOKEN"), os.environ.get("MYSQL_PASSWORD")]), \
             diagnostics.step(name, **details) as outcome:
-        result = subprocess.run(argv, **kwargs)
+        result = execute(argv, **kwargs)
         retries = 0
         if executable == "openbkn":
             for delay in SYNC_RETRY_DELAYS:
@@ -64,7 +68,7 @@ def run(argv, **kwargs):
                     break
                 time.sleep(delay)
                 retries += 1
-                result = subprocess.run(argv, **kwargs)
+                result = execute(argv, **kwargs)
         if retries:
             outcome["sync_pending_retries"] = retries
         outcome.update(ok=result.returncode == 0, returncode=result.returncode)
