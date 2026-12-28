@@ -4,7 +4,7 @@ FROM node:22-bookworm-slim AS cli
 # Bootstrap HTTPS apt using the existing Python base's trusted CA bundle.
 COPY --from=python-base /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 # Build the pinned SDK commit matching the main platform contract.
-ARG BKN_SDK_REF=400f77749dd31e1ba2fe82de60c3791ac3672dc4
+ARG BKN_SDK_REF=197dca3943f8fedce1c26b2b2e635b2600b721ff
 RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources \
     && apt-get -o Acquire::Retries=3 update \
     && apt-get -o Acquire::Retries=3 install -y --no-install-recommends ca-certificates git \

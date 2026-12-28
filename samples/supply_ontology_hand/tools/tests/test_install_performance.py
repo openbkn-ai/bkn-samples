@@ -81,7 +81,10 @@ def test_verification_batches_reads_and_only_extends_action_creation(monkeypatch
     install_client.execute_cli(["openbkn", "--json", "call", path, "-X", "GET"])
     monkeypatch.setenv("BKN_SAMPLE_PHASE", "platform-install")
     install_client.execute_cli(["openbkn", "--json", "call", path, "-X", "POST", "-d", "{}"])
-    assert starts == [None, 90]
+    overwrite = path + "?import_mode=overwrite"
+    install_client.execute_cli(["openbkn", "--json", "call", overwrite, "-X", "POST", "-d", "{}"])
+    install_client.execute_cli(["openbkn", "--json", "call", overwrite, "-X", "GET"])
+    assert starts == [None, 90, 90, None]
 
 
 def test_older_cli_and_typed_queries_keep_the_original_command(monkeypatch):

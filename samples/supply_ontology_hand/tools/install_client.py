@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 try:
     from installer import sample_logging
@@ -72,7 +72,7 @@ def execute_cli(argv, **kwargs):
     if request is None or not _supports_batch():
         return subprocess.run(argv, **kwargs)
     # Action creation can include a synchronous trial with a 55-second backend budget.
-    trial = request["method"] == "POST" and request["url"].endswith("/action-types")
+    trial = request["method"] == "POST" and urlsplit(request["url"]).path.endswith("/action-types")
     worker = _start(90 if trial else None)
     # Never replay an uncertain write after a pipe failure.
     worker.stdin.write(json.dumps(request, ensure_ascii=False) + "\n")
