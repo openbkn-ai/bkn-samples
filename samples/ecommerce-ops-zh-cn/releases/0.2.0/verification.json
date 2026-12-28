@@ -1,0 +1,36 @@
+{
+  "sampleId": "ecommerce-ops-zh-cn",
+  "version": "0.2.0",
+  "packageDigest": "sha256:e135108a3665772f238c75fbb7d725f1856164ca86f95ac07860b2ef20432a6f",
+  "sourceCommit": "c13ba7c7a20dd6c971f49f054f6e16ebb60fda73",
+  "platformVersion": "0.3.0",
+  "architectureTested": "amd64",
+  "freshInstallation": true,
+  "dataImageRef": null,
+  "databaseRuntime": "shared-mariadb",
+  "checks": [
+    {
+      "name": "database",
+      "passed": true,
+      "details": "在共享 MariaDB 创建 ecommerce_ops_cn，数据导入与资源扫描成功。"
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "details": "知识网络导入成功，模型与数据绑定、指标和事件类检查通过。"
+    },
+    {
+      "name": "capabilities",
+      "passed": true,
+      "details": "能力发布及校验通过，安装记录中包含一个 Workshop 应用。"
+    },
+    {
+      "name": "scenario",
+      "passed": true,
+      "details": "通过 VEGA 查询初始业务快照。16,020 笔订单应付金额合计 481,669,448.42，13,090 条有到账时间的支付流水合计 390,549,869.70。"
+    }
+  ],
+  "limits": [
+    "企业版 0.3.0 amd64 离线包验收。未实测其他版本、版本类型或架构。业务检查覆盖初始快照，未执行支付或退款。"
+  ]
+}
