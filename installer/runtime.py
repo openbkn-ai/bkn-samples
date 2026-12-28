@@ -233,18 +233,37 @@ def record_experience_set(root: Path, sample: str, state_dir: Path) -> None:
     write_json(state_dir / f"{sample}.json", current)
 
 
+def service_options(root, sample, provider, kubectl=None, state_dir=None):
+    """Only an operator-provided service backend may process a service declaration."""
+    directory, document = _sample(root, sample)
+    services = document["spec"].get("services")
+    if not services:
+        return {}
+    if provider is None and kubectl:
+        from installer.product_service import configured_provider
+        provider = configured_provider(kubectl, state_dir)
+    if provider is None:
+        raise DeployError("runtime_upgrade_required", "This sample requires a managed service provider.")
+    step = provider.preflight(directory, document)
+    if not callable(step):
+        raise DeployError("service_not_ready", "The managed service provider is unavailable.")
+    return {"service_step": step}
+
+
 @diagnostics.operation_context
-def install_sample(*, sample: str, actor_role: str, state_dir: Path, root: Path, version: str, deploy, kubectl, run, authorization: str | None = None) -> dict:
+def install_sample(*, sample: str, actor_role: str, state_dir: Path, root: Path, version: str, deploy, kubectl, run, authorization: str | None = None, service_provider=None) -> dict:
     if actor_role != "admin":
         raise ApiError(403, "forbidden", "an administrator must install the sample")
     cli_env = caller_env(authorization)
     try:
         if not shared_database.configured():
             raise DeployError("runtime_upgrade_required", "The product sample database is not configured; upgrade the sample service Chart.")
+        options = service_options(root, sample, service_provider, kubectl, state_dir)
         database = shared_database.prepare(root, sample, version, state_dir, run)
         expected_tables, knowledge_network, components = sample_contract(root, sample)
         edition = platform_edition(authorization)
         record = create_installation(
+            **options,
             sample=sample,
             version=version,
             actor_role=actor_role,
@@ -270,7 +289,7 @@ def install_sample(*, sample: str, actor_role: str, state_dir: Path, root: Path,
 
 
 @diagnostics.operation_context
-def retry_sample(*, sample: str, installation_id: str, actor_role: str, state_dir: Path, root: Path, version: str, deploy, kubectl, run, authorization: str | None = None, accepted: bool = False, data_image_ref: str | None = None) -> dict:
+def retry_sample(*, sample: str, installation_id: str, actor_role: str, state_dir: Path, root: Path, version: str, deploy, kubectl, run, authorization: str | None = None, accepted: bool = False, data_image_ref: str | None = None, service_provider=None) -> dict:
     current = _read_state(state_dir, sample)
     if not current or _installation_id(current) != installation_id:
         raise ApiError(404, "install_failed", "installation not found")
@@ -285,10 +304,12 @@ def retry_sample(*, sample: str, installation_id: str, actor_role: str, state_di
     try:
         if not shared_database.configured():
             raise DeployError("runtime_upgrade_required", "The product sample database is not configured; upgrade the sample service Chart.")
+        options = service_options(root, sample, service_provider, kubectl, state_dir)
         database = shared_database.prepare(root, sample, version, state_dir, run)
         expected_tables, knowledge_network, components = sample_contract(root, sample)
         edition = platform_edition(authorization)
         record = retry_installation(
+            **options,
             sample=sample,
             version=version,
             actor_role=actor_role,

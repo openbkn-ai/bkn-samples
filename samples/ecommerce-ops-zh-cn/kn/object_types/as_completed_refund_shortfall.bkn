@@ -1,0 +1,31 @@
+---
+type: object_type
+id: as_completed_refund_shortfall
+name: 售后完成但退款金额不足
+tags:
+- 电商
+kinds:
+- event
+---
+
+## ObjectType: 售后完成但退款金额不足
+
+每个对象是一条事件。
+
+### Event
+
+```yaml
+event:
+  source: rule
+  subject: after_sales_case
+  severity: high
+  handling_note: 已完成售后且退款金额低于批准金额。先核对部分退款、凭证和账务口径，确认后再处理。
+  handlings:
+  - action_type_id: as_register_refund_reconcile
+    mode: suggest
+  - action_type_id: as_register_finance_review
+    mode: suggest
+  escalation:
+    after_hours: 24
+    severity: critical
+```

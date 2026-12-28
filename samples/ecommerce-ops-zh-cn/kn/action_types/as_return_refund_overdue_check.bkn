@@ -1,0 +1,50 @@
+---
+type: action_type
+id: as_return_refund_overdue_check
+name: 识别收货超24小时未完成售后
+tags:
+- 电商
+action_intent: add
+---
+
+## ActionType: 识别收货超24小时未完成售后
+
+记录命中的事件，不修改业务数据。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: event
+  event_class: as_return_refund_overdue
+```
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| after_sales_case |
+
+### Trigger Condition
+
+```yaml
+object_type_id: after_sales_case
+operation: and
+sub_conds:
+- object_type_id: after_sales_case
+  field: status
+  operation: ==
+  value_from: const
+  value: received
+- object_type_id: after_sales_case
+  field: return_received_at
+  operation: <
+  value_from: check_time
+  value: -PT24H
+```
+
+### Schedule
+
+| Type | Expression | Timezone |
+|------|------------|----------|
+| CRON | */15 * * * * | Asia/Shanghai |

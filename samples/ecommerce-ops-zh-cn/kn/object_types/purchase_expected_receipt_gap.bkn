@@ -1,0 +1,23 @@
+---
+type: object_type
+id: purchase_expected_receipt_gap
+name: 采购超过预计到货日期仍欠收事件
+tags:
+- 电商
+kinds:
+- event
+---
+
+## ObjectType: 采购超过预计到货日期仍欠收事件
+
+每个对象是一条事件。
+
+### Event
+
+```yaml
+event:
+  source: rule
+  subject: purchase_order
+  severity: P2
+  merge_hours: 0
+```

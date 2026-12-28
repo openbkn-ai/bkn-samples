@@ -41,6 +41,22 @@ def index(name: str = "supply-chain", digest: str = DIGEST) -> dict:
 
 
 class StudioApiTest(unittest.TestCase):
+    def test_conflict_display_codes(self):
+        for stage, message, expected in [
+            ("database", "Missing or incompatible product commerce workload.", "service_conflict"),
+            ("database", "A database already belongs to another installation.", "database_conflict"),
+            ("discover", "Catalog already exists", "resource_conflict"),
+            ("knowledge", "Knowledge network already exists", "ownership_conflict"),
+        ]:
+            with self.subTest(stage=stage, message=message):
+                stages = dict.fromkeys(("database", "discover", "knowledge"), "succeeded")
+                stages[stage] = "failed"
+                record = {"status": "failed", "stages": stages,
+                          "error": {"code": "ownership_conflict", "message": message}}
+                view = installation_view(record, "admin")
+                self.assertEqual(view["status"], "conflict")
+                self.assertEqual(view["error"]["code"], expected)
+
     def test_new_offline_sample_notes_before_installation(self):
         content = "Offline release notes"
         notes = {"version": "0.1.2", "defaultLocale": "en-US", "documents": [{

@@ -1,0 +1,26 @@
+---
+type: object_type
+id: as_completed_refund_except
+name: 售后完成但退款金额超出批准金额
+tags:
+- 电商
+kinds:
+- event
+---
+
+## ObjectType: 售后完成但退款金额超出批准金额
+
+每个对象是一条事件。
+
+### Event
+
+```yaml
+event:
+  subject: after_sales_case
+  source: rule
+  severity: high
+  handling_note: 退款金额大于批准金额，人工核对凭证。
+  handlings:
+  - mode: suggest
+    action_type_id: as_register_finance_review
+```
