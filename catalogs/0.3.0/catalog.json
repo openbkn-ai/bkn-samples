@@ -3,10 +3,10 @@
   "kind": "SampleCatalog",
   "metadata": {
     "sourceId": "openbkn-official",
-    "revision": "catalog-0-3-0-20261228143226",
-    "sequence": 5,
+    "revision": "catalog-0-3-0-20261228151330",
+    "sequence": 6,
     "channel": "stable",
-    "publishedAt": "2026-12-28T14:32:26Z",
+    "publishedAt": "2026-12-28T15:13:30Z",
     "productVersion": "0.3.0"
   },
   "spec": {
@@ -70,7 +70,7 @@
         "displayName": "需求响应与柔性用能",
         "summary": "合成需求响应评估、共享资源计划与计量结算。",
         "publishedAt": "2026-12-19T04:32:37Z",
-        "releaseStatus": "published",
+        "releaseStatus": "withdrawn",
         "releaseNotes": {
           "defaultLocale": "zh-CN",
           "summary": "按联合调度结果识别响应缺口，审批补调后复查覆盖量，单独跟踪设备确认。",
@@ -114,6 +114,59 @@
         "verification": {
           "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/7366f04c863380d64bc1a62e4d59882b540fd85f/samples/energy-saref4ener-zh-cn/releases/0.3.1/verification.json",
           "digest": "sha256:681b933bb1d7e00305bcf46c7aadd8793ef4ee6db67e5fefe74d4e2743861f5b"
+        },
+        "withdrawalReason": "Superseded by energy-saref4ener-zh-cn 0.1.11 for OpenBKN 0.3.0 to resume independent sample numbering."
+      },
+      {
+        "sampleId": "energy-saref4ener-zh-cn",
+        "version": "0.1.11",
+        "displayName": "需求响应与柔性用能",
+        "summary": "合成需求响应评估、共享资源计划与计量结算。",
+        "publishedAt": "2026-12-28T15:04:59Z",
+        "releaseStatus": "published",
+        "releaseNotes": {
+          "defaultLocale": "zh-CN",
+          "summary": "样例恢复独立编号 0.1.11，替代样例包 0.3.1。数据和功能不变，已安装用户无需仅为改号重装。",
+          "documents": [
+            {
+              "locale": "en-US",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/5edf71fe6e9967292b29e75ab4b0958cc6489070/samples/energy-saref4ener-zh-cn/releases/0.1.11/release-notes.en-US.md",
+              "digest": "sha256:0aeff45968bda9336fd1ad1dd56b067663a35f619d828a7f1040d1cbc654e904"
+            },
+            {
+              "locale": "zh-CN",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/5edf71fe6e9967292b29e75ab4b0958cc6489070/samples/energy-saref4ener-zh-cn/releases/0.1.11/release-notes.zh-CN.md",
+              "digest": "sha256:1860aef1c74b4b5babc0e80d8534207f99501fdf95e8d55767f1d7c75d46a352"
+            }
+          ]
+        },
+        "manifest": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/5edf71fe6e9967292b29e75ab4b0958cc6489070/samples/energy-saref4ener-zh-cn/releases/0.1.11/sample.json",
+          "digest": "sha256:654c8b96587c2a202f0db1127d5f5462950f7b2d2d03563a3f77717af4b05fa6"
+        },
+        "requires": {
+          "architectures": [
+            "amd64",
+            "arm64"
+          ],
+          "capabilities": [
+            "vega.catalog",
+            "knowledge-network.import.bkn-directory",
+            "execution.function",
+            "execution.skill",
+            "sample.experience-set",
+            "sample.workshop-apps",
+            "database.shared"
+          ],
+          "installationProfiles": [
+            "openbkn.ai/sample-install.v1"
+          ],
+          "platformVersion": ">=0.3.0 <0.4.0",
+          "requiredExtensions": []
+        },
+        "verification": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/5edf71fe6e9967292b29e75ab4b0958cc6489070/samples/energy-saref4ener-zh-cn/releases/0.1.11/verification.json",
+          "digest": "sha256:a76d5228a651b599fcfa3042c54783369bf4ada7d96ed25a0020bd6ef60a8afe"
         }
       },
       {
@@ -175,7 +228,7 @@
         "displayName": "金融投资组合运营（中文）",
         "summary": "虚构证券交易、结算、持仓、估值、敞口与限额控制。",
         "publishedAt": "2026-12-19T04:32:38Z",
-        "releaseStatus": "published",
+        "releaseStatus": "withdrawn",
         "releaseNotes": {
           "defaultLocale": "zh-CN",
           "summary": "按生效限额识别集中度超限，审批调减后复查计划占比，单独跟踪交割缺口。",
@@ -219,6 +272,59 @@
         "verification": {
           "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/7366f04c863380d64bc1a62e4d59882b540fd85f/samples/financial-fibo-zh-cn/releases/0.3.1/verification.json",
           "digest": "sha256:0b5ba9b9a1d1a12edf1ae073d81188c87189fbf5e48b509fbd236173e060b9ff"
+        },
+        "withdrawalReason": "Superseded by financial-fibo-zh-cn 0.2.12 for OpenBKN 0.3.0 to resume independent sample numbering."
+      },
+      {
+        "sampleId": "financial-fibo-zh-cn",
+        "version": "0.2.12",
+        "displayName": "金融投资组合运营（中文）",
+        "summary": "虚构证券交易、结算、持仓、估值、敞口与限额控制。",
+        "publishedAt": "2026-12-28T15:04:59Z",
+        "releaseStatus": "published",
+        "releaseNotes": {
+          "defaultLocale": "zh-CN",
+          "summary": "样例恢复独立编号 0.2.12，替代样例包 0.3.1。数据和功能不变，已安装用户无需仅为改号重装。",
+          "documents": [
+            {
+              "locale": "en-US",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/5edf71fe6e9967292b29e75ab4b0958cc6489070/samples/financial-fibo-zh-cn/releases/0.2.12/release-notes.en-US.md",
+              "digest": "sha256:f26634a52e4427aa90436e4e70591a49f0de76a99fee8d44b9199362b36e6f1a"
+            },
+            {
+              "locale": "zh-CN",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/5edf71fe6e9967292b29e75ab4b0958cc6489070/samples/financial-fibo-zh-cn/releases/0.2.12/release-notes.zh-CN.md",
+              "digest": "sha256:9d79cc07282f90a97cf7ed2233b1de43229c17b5be1c318530574fd20cc571ad"
+            }
+          ]
+        },
+        "manifest": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/5edf71fe6e9967292b29e75ab4b0958cc6489070/samples/financial-fibo-zh-cn/releases/0.2.12/sample.json",
+          "digest": "sha256:21baa9f91af21ad146a334e4fedd0b60a605740c394044c209391b3251216b25"
+        },
+        "requires": {
+          "architectures": [
+            "amd64",
+            "arm64"
+          ],
+          "capabilities": [
+            "vega.catalog",
+            "knowledge-network.import.bkn-directory",
+            "execution.function",
+            "execution.skill",
+            "sample.experience-set",
+            "sample.workshop-apps",
+            "database.shared"
+          ],
+          "installationProfiles": [
+            "openbkn.ai/sample-install.v1"
+          ],
+          "platformVersion": ">=0.3.0 <0.4.0",
+          "requiredExtensions": []
+        },
+        "verification": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/5edf71fe6e9967292b29e75ab4b0958cc6489070/samples/financial-fibo-zh-cn/releases/0.2.12/verification.json",
+          "digest": "sha256:5032a410748d2f6b81e2a0cfb05f4f2ea8ec064f13ecb1c6e1ac28cf87e04ed4"
         }
       },
       {
