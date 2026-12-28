@@ -13,18 +13,13 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import subprocess
 import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
 import yaml
 
-try:
-    from installer.sample_logging import run as run_sample_command
-except ImportError:
-    run_sample_command = subprocess.run
-
+from install_client import run_sample_command
 from bind_kn_resources import _object_type_from_get, _sanitize_ot_for_bind_update, parse_cli_json
 
 SAMPLE_DIR = Path(__file__).resolve().parents[1]
