@@ -19,12 +19,27 @@ from installer.remote_installation import RemoteInstallation
 from installer.state_store import write_json
 from installer.studio_api import _read_state, _write_failed
 from tools.publication.build_candidate import build
-from tools.publication.prepare_shared_release import prepare
+from tools.publication.prepare_shared_release import _previous_version, prepare
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 class SharedDatabaseTest(unittest.TestCase):
+    def test_independent_numbering_keeps_history_and_other_samples_immutable(self):
+        history = {'0.3.0', '0.3.1'}
+        for sample, start, following in [('energy-saref4ener-zh-cn', '0.1.11', '0.1.12'),
+                                         ('financial-fibo-zh-cn', '0.2.12', '0.2.13')]:
+            self.assertEqual(_previous_version(sample, start, history), '0.3.1')
+            self.assertEqual(_previous_version(sample, following, history | {start}), start)
+            for invalid in [start, '0.3.0', '0.3.1', '0.1.1']:
+                with self.assertRaises(ValueError):
+                    _previous_version(sample, invalid, history | {start})
+            with self.assertRaises(ValueError):
+                _previous_version(sample, following, history)
+            with self.assertRaises(ValueError):
+                _previous_version(sample.replace('zh-cn', 'en-us'), start, history)
+        self.assertEqual(_previous_version('other', '0.3.2', history), '0.3.1')
+
     def fixture(self, state):
         record = {"sample": "supply-chain", "version": "0.1.6", "status": "installing", "stages": {}}
         write_json(state / "supply-chain.json", record)

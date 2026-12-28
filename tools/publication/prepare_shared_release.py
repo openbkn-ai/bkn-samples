@@ -51,17 +51,36 @@ def _version_key(value):
     return tuple(map(int, value.split('.')))
 
 
+# These two samples briefly used product numbering. Keep 0.3.0 and 0.3.1
+# immutable, but continue the original series once the correction is published.
+_RESUME_AT = {'energy-saref4ener-zh-cn': '0.1.11', 'financial-fibo-zh-cn': '0.2.12'}
+
+
+def _previous_version(sample_id, version, versions):
+    require(version not in versions, 'use a new version; existing release artifacts are immutable')
+    latest = max(versions, key=_version_key)
+    start = _RESUME_AT.get(sample_id)
+    if start and latest == '0.3.1':
+        if start in versions:
+            latest = max(versions - {'0.3.0', '0.3.1'}, key=_version_key)
+        elif version == start:
+            return latest
+    require(_version_key(version) > _version_key(latest),
+            'use a new version; existing release artifacts are immutable')
+    return latest
+
+
 def prepare(sample_dir, version, output, *, product=None):
     document = yaml.safe_load((sample_dir / 'sample.yaml').read_text(encoding='utf-8'))
     meta, spec = document['metadata'], document['spec']
     sample_id = meta['name']
     if product is not None and 'platformVersion' in spec:
         check_platform_version(product, spec['platformVersion'])
-    previous = sorted(sample_dir.glob('releases/*/sample.json'), key=lambda p: _version_key(p.parent.name))
-    baseline = json.loads(previous[-1].read_text()) if previous else None
+    previous = {p.parent.name: p for p in sample_dir.glob('releases/*/sample.json')}
+    baseline = None
     if previous:
-        require(_version_key(version) > _version_key(previous[-1].parent.name),
-                'use a new version; existing release artifacts are immutable')
+        latest = _previous_version(sample_id, version, set(previous))
+        baseline = json.loads(previous[latest].read_text())
     candidate = build(sample_dir, version, output, shared_database=True)
     report = json.loads((candidate / 'build.json').read_text())
     with tarfile.open(candidate / 'package.tar.gz') as archive:
