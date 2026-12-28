@@ -80,13 +80,16 @@ class RemoteHttpTest(unittest.TestCase):
 
     @patch("installer.executor_compatibility.cli_capabilities", return_value=True)
     def test_default_directory_exposes_published_versions_without_a_refresh(self, _sdk):
-        for platform_version in ("0.2.0", read_version(ROOT)):
-            with self.subTest(platform_version=platform_version):
+        from installer.product_service import CAPABILITY
+        current = read_version(ROOT)
+        for platform_version, namespace in (("0.2.0", ""), (current, ""), (current, "openbkn")):
+            with self.subTest(platform_version=platform_version, commerce_namespace=namespace):
                 apps = []
                 with tempfile.TemporaryDirectory() as directory:
                     index = build_manifest_index(ROOT, "a" * 40)
                     index["samples"] = [s for s in index["samples"] if s["name"] in {"supply-chain", "world-cup"}]
                     env = {"BKN_SAMPLES_ROOT": str(ROOT), "BKN_SAMPLE_STATE_DIR": directory,
+                           "BKN_COMMERCE_NAMESPACE": namespace,
                            "BKN_SAMPLE_PLATFORM_VERSION": platform_version, "BKN_SAMPLE_PLATFORM_CAPABILITIES": "",
                            "BKN_SAMPLE_CATALOG_URL": "",
                            "BKN_SAMPLE_EXECUTOR_IMAGE_REF": "ghcr.io/openbkn-ai/bkn-sample-studio@sha256:" + "d" * 64}
@@ -104,6 +107,8 @@ class RemoteHttpTest(unittest.TestCase):
                         # Discovery includes releases requiring a newer platform; install must retain the floor.
                         floor = published[card["name"]]["requires"]["platformVersion"].split()[0].removeprefix(">=")
                         supports = tuple(map(int, platform_version.split("."))) >= tuple(map(int, floor.split(".")))
+                        if CAPABILITY in published[card["name"]]["requires"]["capabilities"] and not namespace:
+                            supports = False
                         self.assertEqual(card["installable"], supports, card["name"])
                         if not supports:
                             selected = next(v for v in card["versions"] if v["version"] == card["version"])
