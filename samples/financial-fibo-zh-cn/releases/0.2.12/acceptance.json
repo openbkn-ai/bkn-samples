@@ -1,0 +1,45 @@
+{
+  "sampleId": "financial-fibo-zh-cn",
+  "version": "0.2.12",
+  "packageDigest": "sha256:68fd70be5ff095f557028a9355d82f5e0ccd33cccacbef4138d9cd8f478c3214",
+  "sourceCommit": "a7d341cd336c729d391ea61ebeb9fb367af4d23e",
+  "platformVersion": "0.3.0",
+  "architectureTested": "arm64",
+  "firstInstall": {
+    "installedAt": "2026-12-28T15:09:57.280253Z",
+    "durationSeconds": 72.046,
+    "packageDigest": "sha256:68fd70be5ff095f557028a9355d82f5e0ccd33cccacbef4138d9cd8f478c3214",
+    "hookChecks": [
+      "ownership",
+      "20-object-types",
+      "29-relations",
+      "20-resource-bindings",
+      "20-live-object-queries"
+    ],
+    "ruleHits": {
+      "issuer_excess": 52,
+      "settlement_gap": 128
+    }
+  },
+  "reinstall": {
+    "installedAt": "2026-12-28T15:13:16.320953Z",
+    "durationSeconds": 78.841,
+    "packageDigest": "sha256:68fd70be5ff095f557028a9355d82f5e0ccd33cccacbef4138d9cd8f478c3214",
+    "hookChecks": [
+      "ownership",
+      "20-object-types",
+      "29-relations",
+      "20-resource-bindings",
+      "20-live-object-queries"
+    ],
+    "ruleHits": {
+      "issuer_excess": 52,
+      "settlement_gap": 128
+    }
+  },
+  "scenario": "PF-049 planned exposure to ISS-006 was 24.7559% against a 20% limit.",
+  "limits": [
+    "Local OpenBKN 0.3.0 on arm64. Checked the fixed offline archive twice. No claim of amd64 or cross-edition coverage.",
+    "Read-only business queries and initial risk checks. No approval, next-day execution or forced outage test."
+  ]
+}
