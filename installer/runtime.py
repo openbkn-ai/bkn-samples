@@ -373,7 +373,8 @@ def process_run(argv: list[str], env: dict | None) -> subprocess.CompletedProces
         with diagnostics.secrets([merged.get("BKN_TOKEN"), merged.get("MYSQL_PASSWORD")]), \
                 diagnostics.step("process", executable=Path(argv[0]).name) as outcome:
             try:
-                stdout, stderr = collect(process, timeout=300,
+                timeout = 1800 if (env or {}).get("BKN_SAMPLE_PHASE") == "platform-install" else 300
+                stdout, stderr = collect(process, timeout=timeout,
                                          log_stdout=not (Path(argv[0]).name == "openbkn" and "--json" in argv))
             except BaseException as error:
                 # Kill even when the leader exited but descendants still own pipes.
