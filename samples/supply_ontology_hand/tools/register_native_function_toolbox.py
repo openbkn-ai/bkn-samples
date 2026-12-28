@@ -10,14 +10,9 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
-
-try:
-    from installer.sample_logging import run as run_sample_command
-except ImportError:
-    # Older installers retain the original subprocess behavior.
-    run_sample_command = subprocess.run
 from typing import Any
+
+from install_client import run_sample_command
 
 from ownership_receipt import require_owned, remember
 from function_catalog import (ACTION_TOOLS, ALERT_INPUTS, CHANGE_INPUTS, CHANGE_NUMBER_INPUTS, DATE_ACTIONS,
@@ -252,14 +247,6 @@ def _find_exact_box(name: str) -> dict[str, Any] | None:
     return None
 
 
-def _find_tool(box_id: str, name: str) -> dict[str, Any] | None:
-    listing = _call(["tool", "list", "--toolbox", box_id, "--all"])
-    for item in listing.get("tools", []):
-        if item.get("name") == name:
-            return item
-    return None
-
-
 def run(*, box_name: str, apply: bool, kn_id: str | None = None) -> dict[str, Any]:
     tool_inputs = _tool_inputs()
     preview = {
@@ -300,9 +287,13 @@ def run(*, box_name: str, apply: bool, kn_id: str | None = None) -> dict[str, An
         )
         remember("toolboxes", box["box_id"])
     box_id = box["box_id"]
+    existing = _call(["tool", "list", "--toolbox", box_id, "--all"]).get("tools", [])
+    by_name = {}
+    for item in existing:
+        by_name.setdefault(item.get("name"), item)
     tool_ids: dict[str, str] = {}
     for operation, tool_input in tool_inputs.items():
-        tool = _find_tool(box_id, tool_input["name"])
+        tool = by_name.get(tool_input["name"])
         if tool is None:
             created = _call([
                 "call", f"{API}/tool-box/{box_id}/tool", "-X", "POST", "-d",
@@ -318,11 +309,12 @@ def run(*, box_name: str, apply: bool, kn_id: str | None = None) -> dict[str, An
             ])
             if tool.get("status") != "enabled":
                 _call(["tool", "enable", "--toolbox", box_id, tool_id])
+        by_name[tool_input["name"]] = {"tool_id": tool_id, "status": "enabled"}
         tool_ids[operation] = tool_id
     if box.get("status") != "published":
         _call(["toolbox", "publish", box_id])
     current = {item["name"] for item in tool_inputs.values()}
-    retired = [item for item in _call(["tool", "list", "--toolbox", box_id, "--all"]).get("tools", [])
+    retired = [item for item in existing
                if item.get("name") not in current and item.get("status") != "disabled"]
     for item in retired:
         _call(["tool", "disable", "--toolbox", box_id, item["tool_id"]])

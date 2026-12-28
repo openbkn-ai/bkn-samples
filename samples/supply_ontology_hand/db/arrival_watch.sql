@@ -1,6 +1,7 @@
 CREATE OR REPLACE FUNCTION sh_material_alerts(as_day DATE) RETURNS LONGTEXT
 READS SQL DATA SQL SECURITY INVOKER
 BEGIN
+  DECLARE saved_sort_length BIGINT UNSIGNED DEFAULT @@session.max_sort_length;
   DECLARE done INT DEFAULT 0;
   DECLARE bill,prev_bill,fid,item,prev_item,kind VARCHAR(100);
   DECLARE node,parent_path VARCHAR(512);
@@ -38,12 +39,13 @@ BEGIN
        WHERE b.ordinal*p.n<=b.copies AND COALESCE(b.alt_priority,0)=0 AND COALESCE(b.alt_part,'')<>'√'
        GROUP BY 1,2,3,4
     ), tree AS (
+      -- The parent route is a prefix. Carry its character count instead of a second 512-character path.
       SELECT doc,ref,product,due,prior_flag,0 AS lvl,product AS code,CAST(units AS DECIMAL(30,9)) AS factor,
-             CAST(ref AS CHAR(512)) AS route,CAST('' AS CHAR(512)) AS upstream,due AS need
+             CAST(ref AS CHAR(512)) AS route,0 AS parent_len,due AS need
         FROM batches
       UNION ALL
       SELECT t.doc,t.ref,t.product,t.due,t.prior_flag,t.lvl+1,e.child,e.ratio,
-             CONCAT(t.route,'/',e.child),t.route,
+             CONCAT(t.route,'/',e.child),CHAR_LENGTH(t.route),
              DATE_SUB(t.need,INTERVAL (m.product_fixedleadtime+IF(t.lvl=0,1,0)) DAY)
         FROM tree t JOIN edges e ON e.root=t.product AND e.parent=t.code AND e.lvl=t.lvl+1
         JOIN erp_material m ON m.material_code=t.code
@@ -53,7 +55,7 @@ BEGIN
       SELECT t.*,MAX(t.lvl) OVER (PARTITION BY t.code) AS last_level
       FROM tree t
     )
-    SELECT t.doc,t.ref,t.due,t.prior_flag,t.code,t.lvl,t.factor,t.route,t.upstream,t.need,
+    SELECT t.doc,t.ref,t.due,t.prior_flag,t.code,t.lvl,t.factor,t.route,LEFT(t.route,t.parent_len),t.need,
            m.materialattr,m.purchase_fixedleadtime,
            EXISTS(SELECT 1 FROM erp_material_bom b WHERE b.bom_material_code=t.product
              AND b.parent_material_code=t.code AND b.bom_level=t.lvl+1 AND COALESCE(b.alt_priority,0)=0) AS parent_item
@@ -62,6 +64,7 @@ BEGIN
   DECLARE CONTINUE HANDLER FOR NOT FOUND SET done=1;
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
   BEGIN
+    SET SESSION max_sort_length=saved_sort_length;
     DO RELEASE_LOCK('sh_material_alerts_daily');
     RESIGNAL;
   END;
@@ -69,7 +72,10 @@ BEGIN
   IF COALESCE(GET_LOCK('sh_material_alerts_daily',20),0)<>1 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Material check is busy; retry without clearing risks';
   END IF;
+  -- Allow packed sort keys for the entire 512-character utf8mb4 route.
+  SET SESSION max_sort_length=GREATEST(saved_sort_length,2048);
   OPEN positions;
+  SET SESSION max_sort_length=saved_sort_length;
   scan_rows: LOOP
     FETCH positions INTO bill,fid,due_day,prior_order,item,depth,ratio_value,node,parent_path,need_day,kind,lead_days,is_parent;
     IF done THEN LEAVE scan_rows; END IF;
