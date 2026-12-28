@@ -1,0 +1,52 @@
+---
+type: action_type
+id: as_submit_supervisor_approval
+name: 主管同意处理建议
+tags: [电商]
+action_intent: modify
+---
+
+## ActionType: 主管同意处理建议
+
+通过电商业务接口登记并回读，未执行退款。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: object
+```
+
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| after_sales_case |
+
+### Trigger Condition
+
+
+### Action Source
+
+| Type | BoxID | ToolID | McpID | ToolName |
+|------|-------|--------|-------|----------|
+| tool | ecommerce_box_e34386c9b81a | ecommerce_tool_case_workflow |  |  |
+
+### Parameter Binding
+
+| Name | Type | Source | Operation | ValueFrom | Value | Description |
+|------|------|--------|-----------|-----------|-------|-------------|
+| operation | string | body |  | const | "approve" |  |
+| case_id | integer | body |  | property | case_id |  |
+| expected_case_version | string | body |  | input |  |  |
+| expected_task_id | string | body |  | input |  |  |
+| expected_task_version | string | body |  | input |  |  |
+| opinion | string | body |  | input |  |  |
+| handling_requirements | string | body |  | input |  |  |
+| submission_id | string | body |  | input |  |  |
+
+### Schedule
+
+| Type | Expression |
+|------|------------|

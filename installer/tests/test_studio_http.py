@@ -63,7 +63,7 @@ class StudioHttpTest(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
-    def test_uninstall_is_admin_only_and_accepts_only_empty_body(self):
+    def test_uninstall_is_admin_only_and_rejects_arbitrary_targets(self):
         built, _ = app()
         calls = []
         built.uninstall = lambda sample, installation, role, authorization: (calls.append((sample, installation, role)) or {"id": installation, "status": "uninstalling", "operation": "uninstall"})
@@ -77,6 +77,14 @@ class StudioHttpTest(unittest.TestCase):
         built.authenticate = lambda _: "admin"
         self.assertEqual(dispatch(built, "POST", path, "Bearer t", b'{"ids":["unrelated"]}')[0], 400)
         self.assertEqual(len(calls), 1)
+        built.uninstall = lambda *args, confirmation: {"confirmed": confirmation}
+        body = b'{"confirmHistoricalDatabase":"' + b'a'*64 + b'"}'
+        self.assertEqual(dispatch(built, "POST", path, "Bearer t", body), (202, {"confirmed": "a"*64}))
+        for invalid in (b'{"confirmHistoricalDatabase":true}', b'{"confirmHistoricalDatabase":"db"}',
+                        body[:-1] + b',"database":"other"}'):
+            self.assertEqual(dispatch(built, "POST", path, "Bearer t", invalid)[0], 400)
+        built.authenticate = lambda _: "user"
+        self.assertEqual(dispatch(built, "POST", path, "Bearer t", body)[0], 403)
 
     def test_role_comes_from_safe_admin_flag(self):
         self.assertEqual(role_from_safe(200, {"is_admin": True}), "admin")

@@ -1,5 +1,10 @@
 replicaCount: 1
 
+# Only the shared Secret key and installer connection settings belong to Studio.
+commerceAdmin:
+  enabled: false
+  uiOrigin: ""
+
 # Installation records and catalog cache must survive Pod replacement.
 persistence:
   existingClaim: ""
