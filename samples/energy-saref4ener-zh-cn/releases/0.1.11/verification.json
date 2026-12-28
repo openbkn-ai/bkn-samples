@@ -1,0 +1,39 @@
+{
+  "sampleId": "energy-saref4ener-zh-cn",
+  "version": "0.1.11",
+  "packageDigest": "sha256:25ff524abad817ff6f845e05fe551c460e3789b81fd60fc4a6078830a978caf9",
+  "sourceCommit": "a7d341cd336c729d391ea61ebeb9fb367af4d23e",
+  "platformVersion": "0.3.0",
+  "architectureTested": "arm64",
+  "databaseRuntime": "shared-mariadb",
+  "dataImageRef": null,
+  "freshInstallation": true,
+  "checks": [
+    {
+      "name": "database",
+      "passed": true,
+      "details": "Shared MariaDB load, database verification and resource discovery passed twice."
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "details": "Verified ownership, object types, relations, bindings and live queries. Checks: ownership, 15-object-types, 15-relations, 15-resource-bindings, 15-live-object-queries."
+    },
+    {
+      "name": "capabilities",
+      "passed": true,
+      "details": "Two native checks ran successfully on fresh data. Hits: device_pending=84, response_shortfall=25."
+    },
+    {
+      "name": "scenario",
+      "passed": true,
+      "details": "EVT-061 had a 380 kW target and a 342 kW joint baseline, a 38 kW shortfall."
+    }
+  ],
+  "evidence": "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-energy-saref4ener-zh-cn-v0.1.11/acceptance.json",
+  "evidenceDigest": "sha256:6ee634a37f841f97d2c81157254c40a4ed2f39d0b7873ca97a157459654bbbe5",
+  "limits": [
+    "Local OpenBKN 0.3.0 on arm64. Checked the fixed offline archive twice. No claim of amd64 or cross-edition coverage.",
+    "Read-only business queries and initial risk checks. No approval, next-day execution or forced outage test."
+  ]
+}

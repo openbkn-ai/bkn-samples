@@ -1,0 +1,39 @@
+{
+  "sampleId": "financial-fibo-zh-cn",
+  "version": "0.2.12",
+  "packageDigest": "sha256:68fd70be5ff095f557028a9355d82f5e0ccd33cccacbef4138d9cd8f478c3214",
+  "sourceCommit": "a7d341cd336c729d391ea61ebeb9fb367af4d23e",
+  "platformVersion": "0.3.0",
+  "architectureTested": "arm64",
+  "databaseRuntime": "shared-mariadb",
+  "dataImageRef": null,
+  "freshInstallation": true,
+  "checks": [
+    {
+      "name": "database",
+      "passed": true,
+      "details": "Shared MariaDB load, database verification and resource discovery passed twice."
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "details": "Verified ownership, object types, relations, bindings and live queries. Checks: ownership, 20-object-types, 29-relations, 20-resource-bindings, 20-live-object-queries."
+    },
+    {
+      "name": "capabilities",
+      "passed": true,
+      "details": "Two native checks ran successfully on fresh data. Hits: issuer_excess=52, settlement_gap=128."
+    },
+    {
+      "name": "scenario",
+      "passed": true,
+      "details": "PF-049 planned exposure to ISS-006 was 24.7559% against a 20% limit."
+    }
+  ],
+  "evidence": "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-financial-fibo-zh-cn-v0.2.12/acceptance.json",
+  "evidenceDigest": "sha256:edcebc5e9d6c63c9dc5b6fdd9f70b463ebd266ef41ad746d0c718e8548912768",
+  "limits": [
+    "Local OpenBKN 0.3.0 on arm64. Checked the fixed offline archive twice. No claim of amd64 or cross-edition coverage.",
+    "Read-only business queries and initial risk checks. No approval, next-day execution or forced outage test."
+  ]
+}
