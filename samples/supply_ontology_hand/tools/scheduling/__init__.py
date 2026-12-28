@@ -86,10 +86,10 @@ def install(api, cli, catalog, verify=False):
 
 
 def run(catalog, verify=False):
-    import subprocess
+    from install_client import execute_cli
     def cli(*args):
         for attempt in range(20):
-            p = subprocess.run(['openbkn','--json',*args],text=True,capture_output=True)
+            p = execute_cli(['openbkn','--json',*args],text=True,capture_output=True)
             if not p.returncode:
                 return json.loads(p.stdout) if p.stdout.strip() else {}
             if 'SyncPending' not in p.stderr+p.stdout: break
