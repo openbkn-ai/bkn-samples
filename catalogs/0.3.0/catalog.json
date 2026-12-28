@@ -3,10 +3,10 @@
   "kind": "SampleCatalog",
   "metadata": {
     "sourceId": "openbkn-official",
-    "revision": "catalog-0-3-0-20261228065012",
-    "sequence": 4,
+    "revision": "catalog-0-3-0-20261228143226",
+    "sequence": 5,
     "channel": "stable",
-    "publishedAt": "2026-12-28T06:50:12Z",
+    "publishedAt": "2026-12-28T14:32:26Z",
     "productVersion": "0.3.0"
   },
   "spec": {
@@ -438,7 +438,7 @@
         "displayName": "供应链",
         "summary": "用脱敏的订单、库存、BOM 和采购数据体验欠货补发、接单承诺和采购跟进。",
         "publishedAt": "2026-12-19T04:32:37Z",
-        "releaseStatus": "published",
+        "releaseStatus": "withdrawn",
         "releaseNotes": {
           "defaultLocale": "zh-CN",
           "summary": "按交期倒排用料，分别跟踪采购、到货与待排风险，确认产线占位后复查物料。",
@@ -484,6 +484,61 @@
         "verification": {
           "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/7366f04c863380d64bc1a62e4d59882b540fd85f/samples/supply_ontology_hand/releases/0.1.39/verification.json",
           "digest": "sha256:7aef0d1b3b94ada9a14f15534c9fcdbe28c9282f46d1db18cc717f3ffad9465b"
+        },
+        "withdrawalReason": "Superseded by supply-chain 0.1.40 for OpenBKN 0.3.0."
+      },
+      {
+        "sampleId": "supply-chain",
+        "version": "0.1.40",
+        "displayName": "供应链",
+        "summary": "用脱敏的订单、库存、BOM 和采购数据体验欠货补发、接单承诺和采购跟进。",
+        "publishedAt": "2026-12-28T14:25:44Z",
+        "releaseStatus": "published",
+        "releaseNotes": {
+          "defaultLocale": "zh-CN",
+          "summary": "缩短供应链安装和验收时间，保留完整物料路径排序，减少重复查询。",
+          "documents": [
+            {
+              "locale": "en-US",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/64468c608a8b056a036085df039de1b437bf161a/samples/supply_ontology_hand/releases/0.1.40/release-notes.en-US.md",
+              "digest": "sha256:aa8778ad274a241cc8c879a3faeacc94af7d062649af59e9ef95e19619d2ad1e"
+            },
+            {
+              "locale": "zh-CN",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/64468c608a8b056a036085df039de1b437bf161a/samples/supply_ontology_hand/releases/0.1.40/release-notes.zh-CN.md",
+              "digest": "sha256:8eb64b7008ae642e9a98557f99d399721c2bb76eff60fbf494e0f72f20e56f67"
+            }
+          ]
+        },
+        "manifest": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/64468c608a8b056a036085df039de1b437bf161a/samples/supply_ontology_hand/releases/0.1.40/sample.json",
+          "digest": "sha256:3195c1becb6eeab797a2d1cc6ce8917780629f2c86b3ba6514bf8df8c585147e"
+        },
+        "requires": {
+          "architectures": [
+            "amd64",
+            "arm64"
+          ],
+          "capabilities": [
+            "vega.catalog",
+            "knowledge-network.import.kn-json",
+            "execution.function",
+            "execution.skill",
+            "sample.experience-set",
+            "sample.workshop-apps",
+            "sample.workshop-components",
+            "sample.workshop-metrics",
+            "database.shared"
+          ],
+          "installationProfiles": [
+            "openbkn.ai/sample-install.v1"
+          ],
+          "platformVersion": ">=0.3.0 <0.4.0",
+          "requiredExtensions": []
+        },
+        "verification": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/64468c608a8b056a036085df039de1b437bf161a/samples/supply_ontology_hand/releases/0.1.40/verification.json",
+          "digest": "sha256:aec95830fb91c8f0545813450f0d00ee5c790b930e392ab48dfee7b98ba4c46e"
         }
       },
       {
