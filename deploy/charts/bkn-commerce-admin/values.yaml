@@ -1,0 +1,12 @@
+image:
+  registry: swr.cn-east-3.myhuaweicloud.com/openbkn-ai
+  digest: sha256:39f4349ef8b56c6364f487bb92c110def95cc1133af98f290712c6255029bd82
+imagePullSecrets: []
+sampleDatabase:
+  existingSecret: ""
+
+# Requires ingress-nginx external authentication and the platform bkn-safe service.
+# Disable this route when using another controller or a separate authenticated gateway.
+ingress:
+  enabled: true
+  ingressClass: class-443

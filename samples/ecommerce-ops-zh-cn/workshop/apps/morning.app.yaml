@@ -1,0 +1,388 @@
+apiVersion: workshop.openbkn.ai/v1
+app:
+  name: 电商经营决策｜经营晨会与协同处置
+dependencies:
+  knowledgeNetwork:
+    id: ecommerce_ops_zh_cn
+    name: 电商经营决策（中文）
+sources:
+- id: orders
+  label: 销售订单
+  objectType: order
+  key: order_id
+- id: aftersales
+  label: 售后单
+  objectType: after_sales_case
+  key: case_id
+- id: skus
+  label: 商品SKU
+  objectType: product_sku
+  key: sku_id
+- id: businessEvents
+  label: 售后异常事件台账
+  objectType: events:businessEvents
+  key: event_id
+  events:
+    types: &id001
+    - as_return_refund_overdue
+    - as_high_value_refund_pending
+    - as_completed_refund_shortfall
+- id: handlingRecords
+  label: 售后协同登记
+  objectType: as_collaboration_record
+  key: record_id
+- id: handlingSummaries
+  label: 售后协同进展
+  objectType: as_collaboration_summary
+  key: case_id
+variables:
+- name: selectedCase
+  label: 当前处置售后单
+  kind: selection
+  source: aftersales
+components:
+- type: x-ecom.storyConsole
+  source: upload
+- type: x-ecom.handlingDesk
+  source: upload
+pages:
+- id: main
+  title: 经营决策控制舱
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: compact
+  regions:
+    cells:
+    - id: storyConsole
+      type: x-ecom.storyConsole
+      frame:
+        x: 0
+        y: 0
+        w: 12
+        h: 30
+      config:
+        definition: '{"title":"电商经营决策控制舱","batch":"实时业务数据","networkLabel":"电商经营决策（中文）","queries":[{"id":"baseOrders","request":"{\"kind\":
+          \"cypher\", \"statement\": \"MATCH (o:order) WHERE o.created_at >= $fr AND o.created_at < $to RETURN count(o) AS
+          value\"}","valueField":"value","period":"previous"},{"id":"basePayable","request":"{\"kind\": \"cypher\", \"statement\":
+          \"MATCH (o:order) WHERE o.created_at >= $fr AND o.created_at < $to RETURN sum(o.actual_amount) AS value\"}","valueField":"value","period":"previous"},{"id":"curOrders","request":"{\"kind\":
+          \"cypher\", \"statement\": \"MATCH (o:order) WHERE o.created_at >= $fr AND o.created_at < $to RETURN count(o) AS
+          value\"}","valueField":"value","period":"current"},{"id":"curPayable","request":"{\"kind\": \"cypher\", \"statement\":
+          \"MATCH (o:order) WHERE o.created_at >= $fr AND o.created_at < $to RETURN sum(o.actual_amount) AS value\"}","valueField":"value","period":"current"},{"id":"backorders","request":"{\"kind\":
+          \"cypher\", \"statement\": \"MATCH (r:inventory_reservation) WHERE r.status = ''active'' AND r.backorder_quantity
+          > 0 RETURN count(DISTINCT r.order_id) AS value\"}","valueField":"value"},{"id":"unpaid","request":"{\"kind\": \"cypher\",
+          \"statement\": \"MATCH (o:order) WHERE o.order_status = ''pending_payment'' AND o.created_at >= $fr AND o.created_at
+          < $to RETURN count(o) AS value\"}","valueField":"value","period":"current"},{"id":"highCases","request":"{\"kind\":
+          \"cypher\", \"statement\": \"MATCH (c:after_sales_case) WHERE c.status = ''received'' AND c.approved_amount >= 10000
+          RETURN count(c) AS value\"}","valueField":"value"},{"id":"shortCases","request":"{\"kind\": \"cypher\", \"statement\":
+          \"MATCH (c:after_sales_case) WHERE c.status = ''completed'' AND c.refund_amount < c.approved_amount RETURN count(c)
+          AS value\"}","valueField":"value"},{"id":"caseCount","request":"{\"kind\": \"cypher\", \"statement\": \"MATCH (c:after_sales_case)
+          RETURN count(c) AS value\"}","valueField":"value"},{"id":"skuCount","request":"{\"kind\": \"cypher\", \"statement\":
+          \"MATCH (s:product_sku) WHERE s.status = ''active'' RETURN count(s) AS value\"}","valueField":"value"},{"id":"paidCount","request":"{\"kind\":
+          \"cypher\", \"statement\": \"MATCH (p:payment) WHERE p.paid_at >= $fr AND p.paid_at < $to RETURN count(DISTINCT
+          p.order_id) AS value\"}","valueField":"value","period":"current"},{"id":"purchaseGaps","request":"{\"kind\": \"cypher\",
+          \"statement\": \"MATCH (i:purchase_order_item) WHERE i.received_qty < i.quantity RETURN count(DISTINCT i.po_id)
+          AS value\"}","valueField":"value"},{"id":"usedCoupons","request":"{\"kind\": \"cypher\", \"statement\": \"MATCH
+          (u:user_coupon) WHERE u.status = ''used'' RETURN count(u) AS value\"}","valueField":"value"},{"id":"activityCount","request":"{\"kind\":
+          \"cypher\", \"statement\": \"MATCH (a:marketing_activity) WHERE a.status = ''active'' RETURN count(a) AS value\"}","valueField":"value"},{"id":"warehouseCount","request":"{\"kind\":
+          \"cypher\", \"statement\": \"MATCH (w:warehouse) WHERE w.status = ''active'' RETURN count(w) AS value\"}","valueField":"value"},{"id":"couponExamples","request":"{\"kind\":
+          \"cypher\", \"statement\": \"MATCH (o:order)-[:rel_order_user_coupon]->(u:user_coupon) WHERE o.payment_time IS NOT
+          NULL AND o.user_id <> u.user_id RETURN count(DISTINCT o.order_id) AS value\"}","valueField":"value"},{"id":"invalidExamples","request":"{\"kind\":
+          \"cypher\", \"statement\": \"MATCH (u:user_coupon) WHERE u.expire_time < u.receive_time RETURN count(u) AS value\"}","valueField":"value"},{"id":"ordersTable","request":"{\"kind\":
+          \"cypher\", \"statement\": \"MATCH (o:order) WHERE o.created_at >= $fr AND o.created_at < $to RETURN o.order_id
+          AS order_id,o.order_no AS order_no,o.order_status AS order_status,o.actual_amount AS actual_amount,o.payment_time
+          AS payment_time,o.created_at AS created_at ORDER BY o.order_id DESC LIMIT 30\"}","period":"current"},{"id":"inventoryTable","request":"{\"kind\":
+          \"cypher\", \"statement\": \"MATCH (r:inventory_reservation) WHERE r.status = ''active'' AND r.backorder_quantity
+          > 0 RETURN r.reservation_id AS reservation_id,r.order_id AS order_id,r.sku_id AS sku_id,r.ordered_quantity AS ordered_quantity,r.reserved_quantity
+          AS reserved_quantity,r.backorder_quantity AS backorder_quantity,r.po_item_id AS po_item_id ORDER BY r.order_id DESC
+          LIMIT 60\"}"},{"id":"skuTable","request":"{\"kind\": \"cypher\", \"statement\": \"MATCH (s:product_sku) WHERE s.status
+          = ''active'' RETURN s.sku_id AS sku_id,s.sku_name AS sku_name,s.price AS price,s.cost_price AS cost_price,s.stock_quantity
+          AS stock_quantity,s.status AS status ORDER BY s.sku_id DESC LIMIT 60\"}"},{"id":"casesTable","request":"{\"kind\":
+          \"cypher\", \"statement\": \"MATCH (c:after_sales_case) RETURN c.case_id AS case_id,c.order_id AS order_id,c.status
+          AS status,c.approved_amount AS approved_amount,c.refund_amount AS refund_amount,c.return_received_at AS return_received_at,c.completed_at
+          AS completed_at ORDER BY c.case_id DESC LIMIT 30\"}"},{"id":"actionsTable","request":"{\"kind\": \"cypher\", \"statement\":
+          \"MATCH (c:after_sales_case) WHERE c.status = ''received'' OR (c.status = ''completed'' AND c.refund_amount <> c.approved_amount)
+          RETURN c.case_id AS case_id,c.order_id AS order_id,c.status AS status,c.approved_amount AS approved_amount,c.refund_amount
+          AS refund_amount,c.reason AS reason ORDER BY c.case_id DESC LIMIT 30\"}"}],"tables":[{"id":"orders","query":"ordersTable","key":"order_id","objectType":"order","scope":"分析期内最近
+          30 单","columns":[{"label":"订单编号","field":"order_id"},{"label":"订单状态","field":"order_status","format":"status"},{"label":"应付金额","field":"actual_amount","format":"money"},{"label":"收款时间","field":"payment_time","format":"date"},{"label":"下单时间","field":"created_at","format":"date"}]},{"id":"inventory","query":"inventoryTable","key":"reservation_id","objectType":"inventory_reservation","scope":"当前缺货预占，最多
+          60 条","columns":[{"label":"预占编号","field":"reservation_id"},{"label":"订单","field":"order_id"},{"label":"SKU","field":"sku_id"},{"label":"订购","field":"ordered_quantity","format":"number"},{"label":"实际预占","field":"reserved_quantity","format":"number"},{"label":"待补","field":"backorder_quantity","format":"number"},{"label":"采购明细","field":"po_item_id"}]},{"id":"skus","query":"skuTable","key":"sku_id","objectType":"product_sku","scope":"在售商品，最多
+          60 条","columns":[{"label":"SKU编号","field":"sku_id"},{"label":"商品规格","field":"sku_name"},{"label":"售价","field":"price","format":"money"},{"label":"成本","field":"cost_price","format":"money"},{"label":"实物库存","field":"stock_quantity","format":"number"},{"label":"状态","field":"status","format":"status"}]},{"id":"cases","query":"casesTable","key":"case_id","objectType":"after_sales_case","scope":"最新
+          30 笔售后","columns":[{"label":"售后编号","field":"case_id"},{"label":"订单","field":"order_id"},{"label":"售后状态","field":"status","format":"status"},{"label":"批准金额","field":"approved_amount","format":"money"},{"label":"售后退款","field":"refund_amount","format":"money"},{"label":"退货收货","field":"return_received_at","format":"date"}]},{"id":"followups","query":"actionsTable","key":"case_id","objectType":"after_sales_case","scope":"已收货待退或完成后金额不符，最多
+          30 条","columns":[{"label":"售后编号","field":"case_id"},{"label":"订单","field":"order_id"},{"label":"状态","field":"status","format":"status"},{"label":"批准金额","field":"approved_amount","format":"money"},{"label":"售后退款","field":"refund_amount","format":"money"},{"label":"原始原因","field":"reason"}]}],"nodes":[{"label":"当前期订单","query":"curOrders","x":-210,"y":-70,"height":60,"color":"#4ee0c4","description":"当前对比期间创建的订单数量。"},{"label":"已付款订单","query":"paidCount","x":-95,"y":85,"height":85,"color":"#5b9cf0","description":"分析期内有付款时间的去重订单。"},{"label":"演示商品SKU","query":"skuCount","x":20,"y":-70,"height":105,"color":"#9c94f2","description":"当前在售商品，点击进入商品证据章节。"},{"label":"采购欠收样例","query":"purchaseGaps","x":125,"y":90,"height":70,"color":"#efbc6d","description":"存在实收量低于采购量明细的采购单。"},{"label":"待复核售后","query":"caseCount","x":230,"y":-50,"height":60,"color":"#f48d9e","description":"所有售后单，含待退款和已完成记录。"}],"stages":[{"id":"home","label":"经营全景","english":"BUSINESS
+          OVERVIEW","title":"订单变化如何影响净收款？","subtitle":"比较相邻七天的订单与收退款，结合当前库存和售后情况分析。","cards":[{"label":"对比期订单","query":"curOrders","format":"number","compare":"baseOrders","unit":"单"},{"label":"退款后净收款","query":"curNet","format":"wan","compare":"baseNet"},{"label":"当前缺货样例","query":"backorders","format":"number","unit":"单","hint":"当前有效预占快照"},{"label":"全部售后单","query":"caseCount","format":"number","unit":"单"}],"insightTitle":"从应付到净收款","lead":"把“卖了多少”与“收了多少”分开看。","bars":[{"label":"对比期应付金额","query":"curPayable","color":"#6497e9"},{"label":"已确认收款","query":"curReceipts","color":"#4bdbc3"},{"label":"已完成退款","query":"curRefunds","color":"#f1998b"},{"label":"退款后净收款","query":"curNet","color":"#a297f4"}],"callout":"对照应付、收款和已完成退款，核实差异的来源。","note":"订单按创建日期统计，收退款按支付流水指标统计。库存与售后展示当前快照。","table":"orders","tableTitle":"经营样本
+          · 逐单核对","question":"比较分析期与前七天的订单和净收款，解释差异。只读核查，不执行行动。"},{"id":"fulfillment","label":"履约堵点","english":"FULFILLMENT
+          NETWORK","title":"付款成功，订单为何仍卡在仓前？","subtitle":"沿预占记录连接SKU与采购欠收，区分缺货、质量隔离和正常待发货。","cards":[{"label":"缺货待补订单样例","query":"backorders","format":"number","unit":"单"},{"label":"存在欠收明细的采购单","query":"purchaseGaps","format":"number","unit":"单"},{"label":"启用仓库","query":"warehouseCount","format":"number","unit":"个"},{"label":"对比期待付款订单","query":"unpaid","format":"number","unit":"单"}],"insightTitle":"追溯这笔订单的堵点","lead":"从缺货预占记录追溯关联采购明细，核对到货数量和交付承诺。","signals":[{"label":"实物库存不等于可售库存","text":"结合库存预占和质量隔离记录核实可售数量。","color":"#efbc6d"},{"label":"从预占行找到采购欠收","text":"按采购明细核查应收、实收及预计到货时间。","color":"#5b9cf0"},{"label":"缩小范围，保留完整证据","text":"组合函数大范围旧明细最多100行；本表限定两个SKU，不以截断结果冒充全量。","color":"#4ee0c4"}],"note":"左侧为业务结构示意，不是实际物流位置；表中订购、预占和待补数量来自网络原始事实。","table":"inventory","tableTitle":"缺货证据
+          · 预占与采购入口","question":"追溯缺货预占、商品及采购明细，解释缺货原因。只读核查，不执行行动。"},{"id":"promotion","label":"优惠与毛利","english":"PROMOTION
+          & MARGIN","title":"有毛利空间，也要有履约把握。","subtitle":"用券归属、活动规则与供货条件一起核查，避免把情景估算当作实际收益。","cards":[{"label":"进行中活动","query":"activityCount","format":"number","unit":"个"},{"label":"已用券","query":"usedCoupons","format":"number","unit":"张"},{"label":"已付款用券归属不符","query":"couponExamples","format":"number","unit":"单"},{"label":"有效期倒置","query":"invalidExamples","format":"number","unit":"张"}],"insightTitle":"先核查，再决定是否促销","lead":"核对商品价格和成本，再结合可售量评估毛利。","signals":[{"label":"已付款订单用券归属","text":"核对订单用户与所用优惠券的归属用户。","color":"#f1998b"},{"label":"优惠券有效期","text":"检查到期时间早于领取时间的优惠券，核实是否已使用。","color":"#efbc6d"}],"note":"在售商品和活动按当前状态展示，活动覆盖不代表订单实际使用。","table":"skus","tableTitle":"商品证据
+          · 价格、成本与实物库存","question":"核查已付款订单的用券归属和优惠券有效期。只读核查，不执行行动。"},{"id":"aftersales","label":"售后风险","english":"AFTER-SALES
+          REVIEW","title":"退款风险，要落到具体的一笔。","subtitle":"把已申请、已批准、退款记账和完成退款逐层分开，让客服与财务对齐证据。","cards":[{"label":"大额待退款","query":"highCases","format":"number","unit":"单"},{"label":"退款不足","query":"shortCases","format":"number","unit":"单"},{"label":"对比期完成退款","query":"curRefunds","format":"wan"},{"label":"全部售后单","query":"caseCount","format":"number","unit":"单"}],"insightTitle":"待退款与退款差额分别核查","lead":"状态标签不是支付凭证；“退款金额有值”也不代表退款已完成。","signals":[{"label":"大额待退款","text":"已收货且批准金额达到一万元，核对实际支付记录。","color":"#efbc6d"},{"label":"完成退款存在差额","text":"实退低于批准金额时核查部分退款与凭证。","color":"#f1998b"},{"label":"同一对象的多个风险标签","text":"大额与超24小时可同时命中同一单，汇总时不重复累计对象。","color":"#a297f4"}],"note":"风险计数依据当前售后事实，事件状态以处置中心台账为准。","table":"cases","tableTitle":"售后证据
+          · 金额与收货事实","question":"核对售后申请、批准、实退和记账，区分待退款和金额差额。只读核查，不执行行动。"},{"id":"collaboration","label":"协同跟进","english":"COLLABORATIVE
+          DECISIONS","title":"从风险发现，到角色协同与处置留痕","subtitle":"正式事件 → 售后事实 → 人工确认行动 → 处置记录回读 → 事件状态复盘","cards":[{"label":"存在欠收明细的采购单","query":"purchaseGaps","format":"number","unit":"单"},{"label":"大额待退款","query":"highCases","format":"number","unit":"单"},{"label":"退款不足","query":"shortCases","format":"number","unit":"单"},{"label":"全部售后单","query":"caseCount","format":"number","unit":"单"}],"insightTitle":"晨会之后，谁来跟进？","lead":"进入处置中心，选择已命中的售后事件。客服核实收货，财务核查批准与退款金额，主管复核大额风险。","roles":[{"label":"客服先核实","text":"点击真实事件查看关联售后单，核实收货时间与客户沟通记录，登记跟进意见。"},{"label":"财务再复核","text":"逐单核实批准金额、实退金额和支付凭证。"},{"label":"主管与复盘","text":"复核大额风险，回读处置记录，核实问题解决后再关闭事件。"}],"note":"进入处置中心后可执行客服、财务、差额核查和主管协同；支持退回补材料与再次复核。正式接口记录可回读，身份未核验，登记不等于退款到账。","askLabel":"生成有证据的跨部门跟进建议","table":"followups","tableTitle":"已收货待退及完成后金额不符的售后单","question":"基于当前售后事实生成跨部门跟进建议，核实事件解除条件。只读核查，不执行行动。"}],"statusLabels":{"completed":"已完成","pending_delivery":"待发货","pending_payment":"待支付","received":"已收货待处理","refunding":"退款中","refunded":"已退款","active":"在售"},"incidentPage":"incidentDesk"}'
+        metricQueries:
+        - id: baseNet
+          period: previous
+          metric:
+            id: 01a1f390-5817-7a05-9601-8bb92b7e73e3
+        - id: curNet
+          period: current
+          metric:
+            id: 01a1f390-5817-7a05-9601-8bb92b7e73e3
+        - id: curReceipts
+          period: current
+          metric:
+            id: 01a1f38f-ab79-70db-8b2e-b9b844c67580
+        - id: curRefunds
+          period: current
+          metric:
+            id: 01a1f38f-ac7f-7057-beec-01b29ac42c68
+    - id: storyAgent
+      type: agentChat
+      frame:
+        x: 8
+        y: 30
+        w: 4
+        h: 8
+      config:
+        title: 经营决策 AI 助手
+        provider: bknAgent
+        mode: float
+        height: 540
+        canFilter: false
+        instructions: 按所选分析日期比较相邻七天，核对当前风险，区分应付、收款、申请退款与完成退款。只读分析。
+        suggestions:
+        - text: 比较分析期与前七天的订单和净收款，解释差异。
+        - text: 追溯缺货预占、商品及采购明细，解释缺货原因。
+        - text: 核查已付款订单的用券归属和优惠券有效期。
+        - text: 核对售后申请、批准、实退和记账，区分待退款和金额差额。
+        - text: 基于当前售后事实生成跨部门跟进建议，核实事件解除条件。
+- id: incidentDesk
+  title: 事件与行动处置中心
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: compact
+  regions:
+    cells:
+    - id: riskEvents
+      type: eventList
+      frame:
+        x: 0
+        y: 0
+        w: 6
+        h: 15
+      config:
+        title: 01 发现风险｜真实规则事件 · 点击对象或分析
+        types: *id001
+        show: open
+        limit: 20
+        selection: selectedCase
+    - id: caseEvidence
+      type: objectTable
+      frame:
+        x: 6
+        y: 0
+        w: 6
+        h: 15
+      config:
+        title: 02 核验证据｜选择售后单，在下方协同工作台处理
+        source: aftersales
+        columns:
+        - field: case_id
+          label: 售后单
+          format: number
+        - field: order_id
+          label: 订单
+          format: number
+        - field: status
+          label: 业务状态
+          format: tag
+        - field: approved_amount
+          label: 批准金额
+          format: number
+        - field: refund_amount
+          label: 已退金额
+          format: number
+        - field: return_received_at
+          label: 退货收货时间
+          format: date
+        - field: reason
+          label: 原售后原因（登记不覆盖）
+          format: text
+        sortField: case_id
+        sortOrder: desc
+        pageSize: 10
+        selection: selectedCase
+        filters: []
+        interactions: []
+    - id: eventLedger
+      type: objectTable
+      frame:
+        x: 0
+        y: 35
+        w: 8
+        h: 10
+      config:
+        title: 04 跟踪复盘｜事件状态与关联对象（关闭前核实实际进展）
+        source: businessEvents
+        columns:
+        - field: title
+          label: 事件
+          format: text
+        - field: severity
+          label: 等级
+          format: tag
+        - field: status
+          label: 状态
+          format: tag
+        - field: object
+          label: 售后单
+          format: text
+        - field: occurred_at
+          label: 发生时间
+          format: date
+        - field: ended_at
+          label: 关闭时间
+          format: date
+        pageSize: 10
+        sortField: occurred_at
+        sortOrder: desc
+        filters: []
+    - id: incidentAgent
+      type: agentChat
+      frame:
+        x: 8
+        y: 35
+        w: 4
+        h: 10
+      config:
+        title: 处置助手｜核查事实与下一步
+        provider: bknAgent
+        mode: inline
+        height: 400
+        canFilter: false
+        instructions: 仅依据网络事实分析当前选中的售后单。先展示批准金额、记录退款金额、收货时间、原原因，再建议客服、财务、主管的登记行动。行动登记不等于实际退款；以执行结果、处置记录和事件历史分别核验。未确认退款到账不得声称风险消除。
+        suggestions:
+        - text: 当前售后单是否应升级复核？
+        - text: 当前售后单的退款差额是多少？
+        selection: selectedCase
+    - id: handlingDesk
+      type: x-ecom.handlingDesk
+      frame:
+        x: 0
+        y: 15
+        w: 12
+        h: 20
+      config:
+        definition: '{"title": "03 协同处置｜行动确认 · 真实回读 · 跟进复盘", "selection": "selectedCase", "caseType": "after_sales_case",
+          "summaryType": "as_collaboration_summary", "fields": {"verification_result": {"label": "核实结果"}, "opinion": {"label":
+          "本次意见"}, "next_step": {"label": "下一步"}, "conclusion": {"label": "核查结论", "options": [{"value": "need_evidence", "label":
+          "待补凭证"}, {"value": "discrepancy", "label": "存在差异"}, {"value": "consistent", "label": "核对一致（须提供凭证）"}]}, "evidence_refs_json":
+          {"label": "凭证引用（JSON数组）", "default": "[]", "placeholder": "例如 [\"受控凭证编号\"]；没有凭证填 []"}, "discrepancy_reason": {"label":
+          "差额原因"}, "escalation_reason": {"label": "需要主管决策的问题"}, "proposed_handling": {"label": "提交主管复核的具体处理建议"}, "assignee_id":
+          {"label": "主管负责人外部标识（身份未核验）", "short": true}, "due_at": {"label": "处理截止时间（含时区ISO格式）", "short": true, "placeholder":
+          "例如 未来日期，格式 YYYY-MM-DDT18:00:00+08:00"}, "handling_requirements": {"label": "主管处理要求"}, "next_assignee_id": {"label":
+          "补材料责任人外部标识（身份未核验）", "short": true}, "next_due_at": {"label": "补材料截止时间（含时区ISO格式）", "short": true, "placeholder":
+          "例如 未来日期，格式 YYYY-MM-DDT18:00:00+08:00"}}, "actions": [{"id": "as_register_followup", "label": "客服跟进登记", "operation":
+          "followup", "fields": ["verification_result", "opinion", "next_step"]}, {"id": "as_register_finance_review", "label":
+          "财务退款复核", "operation": "finance", "fields": ["conclusion", "opinion", "next_step", "evidence_refs_json"]}, {"id":
+          "as_register_refund_reconcile", "label": "退款差额核查", "operation": "reconcile", "fields": ["discrepancy_reason", "conclusion",
+          "opinion", "next_step", "evidence_refs_json"], "fieldOverrides": {"conclusion": {"label": "差额核查结论", "options": [{"value":
+          "pending_evidence", "label": "待补凭证"}, {"value": "requires_followup", "label": "需继续处理"}, {"value": "explained", "label":
+          "差异已有解释（须提供凭证）"}]}}}, {"id": "as_register_supervisor_review", "label": "发起主管升级复核", "operation": "escalate", "fields":
+          ["escalation_reason", "proposed_handling", "assignee_id", "due_at"]}, {"id": "as_submit_supervisor_approval", "label":
+          "主管同意处理建议", "operation": "approve", "fields": ["opinion", "handling_requirements"]}, {"id": "as_return_supervisor_review",
+          "label": "主管退回补材料", "operation": "return", "fields": ["opinion", "handling_requirements", "next_assignee_id", "next_due_at"]},
+          {"id": "as_submit_followup_evidence", "label": "客服补充材料", "operation": "evidence", "fields": ["verification_result",
+          "opinion", "next_step", "evidence_refs_json"]}], "typeLabels": {"followup": "客服跟进", "finance_review": "财务复核", "refund_reconciliation":
+          "差额核查", "escalation": "发起主管复核", "supervisor_review": "主管反馈", "evidence_submission": "补充材料"}, "statusLabels": {"no_task":
+          "暂无主管任务", "pending_review": "待主管复核", "awaiting_evidence": "待补材料", "reviewed": "主管复核完成"}, "recordType": "as_collaboration_record"}'
+  detail:
+    type: objectDetail
+    config:
+      title: 售后事实与处置记录
+      source: aftersales
+      fields:
+      - case_id
+      - order_id
+      - status
+      - requested_amount
+      - approved_amount
+      - refund_amount
+      - return_received_at
+      - completed_at
+      - reason
+      selection: selectedCase
+      interactions: []
+    id: selectedCaseDetail
+theme:
+  name: tech
+  mode: dark
+  colorPrimary: '#4ee0c4'
+  colorAccent: '#a297f4'
+  colorBg: '#070d17'
+  colorSurface: '#101c2b'
+  colorSurfaceAlt: '#132337'
+  colorBorder: '#29394e'
+  colorText: '#e6eef9'
+  colorTextMuted: '#95acc5'
+  colorSuccess: '#5ce2bf'
+  colorWarning: '#efbc6d'
+  colorDanger: '#f1998b'
+  colorInfo: '#74a5ed'
+  chartPalette:
+  - '#4ee0c4'
+  - '#74a5ed'
+  - '#efbc6d'
+  - '#f1998b'
+  - '#a297f4'
+  - '#74cddd'
+  fontFamily: '"Segoe UI", "Microsoft YaHei", sans-serif'
+  fontSize: 13
+  radius: 10
+  shadow: none
+  density: comfortable
+eventTypes:
+- id: as_return_refund_overdue
+  owners:
+  - 售后客服
+  - 退款财务
+  dueHours: 24
+  analysis:
+    page: incidentDesk
+    selection: selectedCase
+  grouping:
+    mode: none
+  strategies:
+  - 客服核实收货与退款进度
+  - 财务核验退款凭证
+- id: as_high_value_refund_pending
+  owners:
+  - 退款财务
+  - 售后主管
+  dueHours: 12
+  analysis:
+    page: incidentDesk
+    selection: selectedCase
+  grouping:
+    mode: none
+  strategies:
+  - 财务审核大额退款
+  - 主管复核处理方案
+- id: as_completed_refund_shortfall
+  owners:
+  - 退款财务
+  dueHours: 8
+  analysis:
+    page: incidentDesk
+    selection: selectedCase
+  grouping:
+    mode: none
+  strategies:
+  - 核查批准金额与到账差额
+  - 登记凭证并跟进差额

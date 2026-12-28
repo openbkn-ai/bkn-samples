@@ -148,6 +148,9 @@ def metric_codes(sample_dir: Path) -> dict[str, str]:
             definition = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, ValueError) as error:
             raise AppError("invalid_workshop_app", f"{path.name}: the metric definition is not JSON") from error
+        # Native BKN version exports wrap the metric and its release metadata.
+        if isinstance(definition, dict) and "id" not in definition and "definition" in definition:
+            definition = definition["definition"]
         metric_id = definition.get("id") if isinstance(definition, dict) else None
         code = definition.get("code") if isinstance(definition, dict) else None
         if not isinstance(metric_id, str) or not isinstance(code, str) or not metric_id or not code:
