@@ -174,22 +174,42 @@ def _call(args: list[str]) -> Any:
     return json.loads(output)
 
 
+def _output(name: str, type_: str, description: str, *, item_type: str = "") -> dict[str, Any]:
+    field = {"name": name, "type": type_, "required": True, "description": description}
+    if item_type:
+        field["sub_parameters"] = [_output("items", item_type, description + "中的单项")]
+    return field
+
+
+def _calculation_outputs(operation: str) -> list[dict[str, Any]]:
+    # The executor already wraps the handler return value in body.result.
+    source = _output("data_source", "object", "查询数据来源")
+    source["sub_parameters"] = [
+        _output("knowledge_network_id", "string", "知识网络 ID"),
+        _output("loaded_rows", "object", "各数据集读取行数"),
+    ]
+    if operation == "build_capacity":
+        return [_output("products", "array", "产品可做数量及可承诺量", item_type="object"), source]
+    if operation == "demand_coverage":
+        return [
+            _output("all_covered", "boolean", "是否全部齐套"),
+            _output("demands", "array", "各需求的齐套及缺料结果", item_type="object"),
+            _output("reserved_backlog_orders", "array", "预留的销售订单编号", item_type="string"),
+            _output("basis", "object", "计算依据"),
+            source,
+        ]
+    raise ValueError(f"未知计算函数：{operation}")
+
+
 def _tool_inputs() -> dict[str, dict[str, Any]]:
     tools = {
         operation: {
-        "name": spec["name"],
-        "description": spec["description"],
-        "script_type": "python",
-        "code": build_native_function_code(fixed_operation=operation),
-        "inputs": _operation_inputs(operation),
-        "outputs": [
-            {
-                "name": "result",
-                "type": "object",
-                "required": True,
-                "description": "计算结果、业务依据和函数自行读取的数据量。",
-            }
-        ],
+            "name": spec["name"],
+            "description": spec["description"],
+            "script_type": "python",
+            "code": build_native_function_code(fixed_operation=operation),
+            "inputs": _operation_inputs(operation),
+            "outputs": _calculation_outputs(operation),
         }
         for operation, spec in FUNCTION_CATALOG.items()
     }
@@ -223,8 +243,16 @@ def _tool_inputs() -> dict[str, dict[str, Any]]:
             _input("offset", "number", "起始记录偏移量，默认 0；按结果的 next_offset 翻页。"),
             _input("limit", "number", "最多返回多少条明细，默认 50，最大 100。"),
         ],
-        "outputs": [{"name": "result", "type": "object", "required": True,
-                     "description": "在途采购行明细、整个日期范围的行数、供应商数、未到总量及下一页偏移量。"}],
+        "outputs": [
+            _output("start_date", "string", "开始交货日期"),
+            _output("end_date", "string", "结束交货日期"),
+            _output("line_count", "number", "在途行数"),
+            _output("supplier_count", "number", "供应商数"),
+            _output("total_open_qty", "number", "未到总量"),
+            _output("lines", "array", "当前页在途明细", item_type="object"),
+            # next_offset is null on the last page. ParameterDef has no nullable number.
+            _output("offset", "number", "本页起始偏移量。另返回 next_offset，末页为 null。"),
+        ],
     }
     return tools
 

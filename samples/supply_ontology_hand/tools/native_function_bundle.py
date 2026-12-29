@@ -1,8 +1,8 @@
 """Build the self-contained OpenBKN native Function payload.
 
 The Foundry Function Runtime executes an ``@tool`` entrypoint in an isolated
-sandbox. This builder packages the planning calculations and lets the official
-``sandbox_sdk.bkn`` read the facts each call needs.
+sandbox. This builder packages the planning calculations and uses the OSDK
+for calculation and purchase queries, including runs outside an MCP session.
 """
 
 from __future__ import annotations
@@ -18,7 +18,8 @@ TOOLS = Path(__file__).resolve().parent
 
 
 ENTRY_SOURCE = r'''
-from sandbox_sdk import bkn, tool
+from sandbox_sdk import tool
+from bkn_osdk import kn
 from managed_execution import execute_from_bkn_rows, load_bkn_rows, resolve_network_id
 
 @tool
@@ -33,7 +34,7 @@ def supply_function(
     # An action sends every declared input; an empty string means "not set" (e.g. no need_by).
     params = {key: value for key, value in locals().items() if key != "kn_id" and value is not None and value != ""}
     network_id = resolve_network_id(kn_id)
-    rows = load_bkn_rows(_FIXED_OPERATION, bkn.query_object_instance, params, kn_id=network_id)
+    rows = load_bkn_rows(_FIXED_OPERATION, kn.query_object_instance, params, kn_id=network_id)
     result = execute_from_bkn_rows(_FIXED_OPERATION, rows, params)
     result["data_source"] = {"knowledge_network_id": network_id,
                              "loaded_rows": {name: len(items) for name, items in rows.items()}}
@@ -134,14 +135,15 @@ def alert_notice_tool(
 '''
 
 PURCHASE_TRANSIT_ENTRY_SOURCE = r'''
-from sandbox_sdk import bkn, tool
+from sandbox_sdk import tool
+from bkn_osdk import kn
 from managed_execution import purchase_transit_details
 
 @tool
 def purchase_transit_query(date: str | None = None, start_date: str | None = None,
                            end_date: str | None = None, offset: int = 0, limit: int = 50, kn_id: str | None = None) -> dict:
     """Query currently in-transit PO lines by scheduled delivery date."""
-    return purchase_transit_details(bkn.query_object_instance, delivery_date=date,
+    return purchase_transit_details(kn.query_object_instance, delivery_date=date,
                                     start_date=start_date, end_date=end_date, offset=offset, limit=limit, kn_id=kn_id)
 '''
 
