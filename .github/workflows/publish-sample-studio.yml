@@ -1,14 +1,10 @@
 name: Publish sample catalog service
 
 on:
-  push:
-    branches: [main, "validation/66-swr-*"]
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
-      source_branch:
-        description: Release branch to build and publish (release/X.Y.Z)
+      release_tag:
+        description: Git tag to publish
         required: true
         type: string
 
@@ -29,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/heads/{0}', inputs.source_branch) || github.ref }}
+          ref: ${{ format('refs/tags/{0}', inputs.release_tag) }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -37,32 +33,14 @@ jobs:
       - name: Resolve the image and chart version
         id: version
         env:
-          SOURCE_BRANCH: ${{ inputs.source_branch }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" == v0.3.0 ]]
+          [[ "$(git rev-parse HEAD)" == 75e9a1f583dcad7b0818ae45a5d15e1ae17d89e1 ]]
           test -n "${SWR_PASSWORD}" && test -n "${SWR_USERNAME}" || { echo "SWR credentials are required for a standard release" >&2; exit 1; }
           python -m pip install "PyYAML>=6" "jsonschema>=4.18,<5"
-          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
-            if [[ ! "${SOURCE_BRANCH}" =~ ^release/([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
-              echo "source_branch must be release/X.Y.Z" >&2
-              exit 1
-            fi
-            base_version="$(cat VERSION)"
-            if [[ "${BASH_REMATCH[1]}" != "${base_version}" ]]; then
-              echo "source_branch version must match VERSION ${base_version}" >&2
-              exit 1
-            fi
-            stamp="$(TZ=UTC git show -s --format=%cd --date=format-local:%Y%m%d%H%M%S HEAD)"
-            sha="$(git rev-parse --short=7 HEAD)"
-            version="${base_version}-release.${stamp}.sha${sha}"
-          elif [[ "${GITHUB_REF_NAME}" == validation/66-swr-* ]]; then
-            version="$(cat VERSION)-rc.66.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}"
-          elif [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
-            version="$(PYTHONPATH=. python installer/release.py check-tag --tag "${GITHUB_REF_NAME}")"
-          else
-            stamp="$(TZ=UTC git show -s --format=%cd --date=format-local:%Y%m%d%H%M%S HEAD)"
-            sha="$(git rev-parse --short=7 HEAD)"
-            version="$(PYTHONPATH=. python installer/release.py main-build --committed-at "${stamp}" --sha "${sha}")"
-          fi
+          version="$(PYTHONPATH=. python installer/release.py check-tag --tag "${RELEASE_TAG}")"
           printf 'value=%s\n' "$version" >> "$GITHUB_OUTPUT"
           if [[ -n "${SWR_PASSWORD}" ]]; then
             echo "swr=true" >> "$GITHUB_OUTPUT"
@@ -163,7 +141,7 @@ jobs:
           helm template candidate "/tmp/charts/bkn-sample-studio-${VERSION}.tgz" > /tmp/candidate-rendered.yaml
           python installer/ci/verify_candidate_chart.py /tmp/candidate-rendered.yaml "$VERSION" publication-evidence/chart-images.json
           cp /tmp/charts/*.tgz /tmp/swr-*-manifest.json publication-evidence/
-          printf 'version=%s\nsource=%s\nservice_digest=%s\n' "$VERSION" "$GITHUB_SHA" "$SERVICE_DIGEST" > publication-evidence/identities.txt
+          printf 'version=%s\nsource=%s\nservice_digest=%s\n' "$VERSION" "$(git rev-parse HEAD)" "$SERVICE_DIGEST" > publication-evidence/identities.txt
           sha256sum publication-evidence/*.tgz > publication-evidence/chart-sha256.txt
       - name: Push the chart
         run: |
