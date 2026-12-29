@@ -4,7 +4,6 @@ import types
 import pytest
 
 from managed_execution import purchase_transit_details
-from native_function_bundle import build_native_function_code
 from register_native_function_toolbox import _tool_inputs, mounted_operations
 
 PO_ROWS = [
@@ -57,16 +56,24 @@ def test_invalid_inputs_fail_before_a_query(params):
         purchase_transit_details(lambda **_: pytest.fail("unexpected query"), **params)
 
 
-def test_packaged_query_uses_the_sandbox_reader_and_is_mountable(monkeypatch):
+def test_packaged_query_uses_the_osdk_reader_and_is_mountable(monkeypatch):
     sdk = types.ModuleType("sandbox_sdk")
-    sdk.bkn = types.SimpleNamespace(query_object_instance=query_po)
+    osdk = types.ModuleType("bkn_osdk")
+    osdk.kn = types.SimpleNamespace(query_object_instance=query_po)
+    monkeypatch.setitem(sys.modules, "bkn_osdk", osdk)
     sdk.tool = lambda fn: fn
     monkeypatch.setitem(sys.modules, "sandbox_sdk", sdk)
     monkeypatch.setattr(sys, "path", list(sys.path))
     namespace = {}
-    exec(build_native_function_code(fixed_operation="purchase_transit_query"), namespace)
+    definition = _tool_inputs()["purchase_transit_query"]
+    exec(definition["code"], namespace)
     result = namespace["purchase_transit_query"](date="2027-02-25")
     assert result["line_count"] == 1 and result["lines"][0]["entry_id"] == "110"
     assert result["total_open_qty"] == 4
     assert "purchase_transit_query" in mounted_operations()
-    assert _tool_inputs()["purchase_transit_query"]["name"] == "在途采购明细查询"
+    assert definition["name"] == "在途采购明细查询"
+    assert result["next_offset"] is None
+    fields = {field["name"]: field["type"] for field in definition["outputs"] if field["required"]}
+    assert fields.keys() == result.keys() - {"next_offset"}
+    assert fields == {"start_date": "string", "end_date": "string", "line_count": "number",
+                      "supplier_count": "number", "total_open_qty": "number", "lines": "array", "offset": "number"}

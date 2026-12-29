@@ -2,7 +2,7 @@
 
 The caller supplies business parameters only. The Function reads the BOM trees of the
 requested products, stock of every material in them, and, when the question needs them,
-purchase lines and signed sales orders through ``sandbox_sdk.bkn``; then it runs
+purchase lines and signed sales orders through ``bkn_osdk.kn``; then it runs
 ``fn.planning``.
 """
 
