@@ -9,7 +9,7 @@ import pytest
 from function_catalog import FUNCTION_CATALOG, KIT_SCHEDULE
 from managed_execution import OPERATIONS
 from native_function_bundle import build_native_function_code
-from register_native_function_toolbox import _operation_inputs, run
+from register_native_function_toolbox import _operation_inputs, _tool_inputs, run
 from support_bkn_rows import FakeObjectQuery
 
 
@@ -29,7 +29,8 @@ def test_dry_run_lists_the_tools_without_calling_the_platform():
 
 
 @pytest.mark.parametrize("network_id", [None, "supply-release-a", "supply-release-b"])
-def test_bundled_function_runs_with_the_sandbox_reader(monkeypatch, network_id):
+@pytest.mark.parametrize("operation", OPERATIONS)
+def test_bundled_function_runs_with_the_osdk_reader(monkeypatch, network_id, operation):
     from managed_execution import KN_ID
 
     query = FakeObjectQuery()
@@ -39,18 +40,31 @@ def test_bundled_function_runs_with_the_sandbox_reader(monkeypatch, network_id):
         visited.append(args["kn_id"])
         return query(**args)
     sdk = types.ModuleType("sandbox_sdk")
-    sdk.bkn = types.SimpleNamespace(query_object_instance=scoped_query)
+    osdk = types.ModuleType("bkn_osdk")
+    osdk.kn = types.SimpleNamespace(query_object_instance=scoped_query)
+    monkeypatch.setitem(sys.modules, "bkn_osdk", osdk)
     sdk.tool = lambda fn: fn
     monkeypatch.setitem(sys.modules, "sandbox_sdk", sdk)
     for name in [m for m in sys.modules if m == "fn" or m.startswith("fn.") or m == "managed_execution"]:
         monkeypatch.delitem(sys.modules, name)
     monkeypatch.setattr(sys, "path", list(sys.path))
     namespace: dict = {}
-    exec(build_native_function_code(fixed_operation="build_capacity"), namespace)
+    definition = _tool_inputs()[operation]
+    exec(definition["code"], namespace)
     options = {"kn_id": network_id} if network_id is not None else {}
-    result = namespace["supply_function"](products=["526-000006"], **options)
-    assert result["products"][0]["available_to_promise"] == 8
-    assert result["data_source"]["loaded_rows"]["sales_order"] > 0
+    if operation == "build_capacity":
+        result = namespace["supply_function"](products=["526-000006"], **options)
+        assert result["products"][0]["available_to_promise"] == 8
+        assert result["data_source"]["loaded_rows"]["sales_order"] > 0
+    else:
+        result = namespace["supply_function"](demands=[{"product": "367-000097", "qty": 13}], **options)
+        assert result["demands"][0]["manufacture_qty"] == 4
+    fields = {field["name"]: field for field in definition["outputs"] if field["required"]}
+    assert fields.keys() == result.keys()
+    assert {p["name"] for p in fields["data_source"]["sub_parameters"]} == result["data_source"].keys()
+    for key, value in result.items():
+        expected = {list: "array", dict: "object", bool: "boolean"}[type(value)]
+        assert fields[key]["type"] == expected
     assert result["data_source"]["knowledge_network_id"] == (network_id or KN_ID)
     assert visited and set(visited) == {network_id or KN_ID}
 
