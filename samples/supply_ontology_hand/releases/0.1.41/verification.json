@@ -1,0 +1,38 @@
+{
+  "sampleId": "supply-chain",
+  "version": "0.1.41",
+  "packageDigest": "sha256:743abddac0bb6f9554cba961c77c32d2af5d7c12e93b2adb200cf49acbad58ff",
+  "sourceCommit": "7fc3cc25300d26d14017a8231c755195f1d6889e",
+  "platformVersion": "0.3.0",
+  "architectureTested": "amd64",
+  "freshInstallation": true,
+  "dataImageRef": null,
+  "databaseRuntime": "shared-mariadb",
+  "checks": [
+    {
+      "name": "database",
+      "passed": true,
+      "details": "Studio loaded the archive into shared MariaDB and discovered the catalog. Sample join checks passed."
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "details": "Studio imported and bound the network. Sample object query checks passed."
+    },
+    {
+      "name": "capabilities",
+      "passed": true,
+      "details": "Studio verification passed. All three updated functions returned exit code zero and included their required output fields."
+    },
+    {
+      "name": "scenario",
+      "passed": true,
+      "details": "The purchase transit query returned a nonempty page. Product availability and demand coverage both returned results for product 382-000005."
+    }
+  ],
+  "evidence": "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-supply-chain-v0.1.41/acceptance.json",
+  "evidenceDigest": "sha256:0b47e26111f2a2e7fba3b16c4c762d86812afda7de4a7fe944ec2b1aaea210f6",
+  "limits": [
+    "This record covers one offline Studio installation on amd64 and sequential function calls. It does not certify arm64, forced network outages, retry, online installation or batch Eval."
+  ]
+}
