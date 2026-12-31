@@ -19,12 +19,27 @@ from installer.remote_installation import RemoteInstallation
 from installer.state_store import write_json
 from installer.studio_api import _read_state, _write_failed
 from tools.publication.build_candidate import build
-from tools.publication.prepare_shared_release import prepare
+from tools.publication.prepare_shared_release import _previous_version, prepare
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 class SharedDatabaseTest(unittest.TestCase):
+    def test_independent_numbering_keeps_history_and_other_samples_immutable(self):
+        history = {'0.3.0', '0.3.1'}
+        for sample, start, following in [('energy-saref4ener-zh-cn', '0.1.11', '0.1.12'),
+                                         ('financial-fibo-zh-cn', '0.2.12', '0.2.13')]:
+            self.assertEqual(_previous_version(sample, start, history), '0.3.1')
+            self.assertEqual(_previous_version(sample, following, history | {start}), start)
+            for invalid in [start, '0.3.0', '0.3.1', '0.1.1']:
+                with self.assertRaises(ValueError):
+                    _previous_version(sample, invalid, history | {start})
+            with self.assertRaises(ValueError):
+                _previous_version(sample, following, history)
+            with self.assertRaises(ValueError):
+                _previous_version(sample.replace('zh-cn', 'en-us'), start, history)
+        self.assertEqual(_previous_version('other', '0.3.2', history), '0.3.1')
+
     def fixture(self, state):
         record = {"sample": "supply-chain", "version": "0.1.6", "status": "installing", "stages": {}}
         write_json(state / "supply-chain.json", record)
@@ -177,11 +192,12 @@ class SharedDatabaseTest(unittest.TestCase):
                 self.assertTrue(explicit['title'].startswith('[OpenBKN 0.2.2] '))
                 with self.assertRaisesRegex(ValueError, 'incompatible platform version'):
                     prepare(sample, '0.1.3', root / 'output', product='0.3.0')
-                result = prepare(sample, '0.1.3', root / 'output')
+                with patch('tools.publication.prepare_shared_release.product_version', return_value='0.2.2'):
+                    result = prepare(sample, '0.1.3', root / 'output')
             manifest = json.loads(Path(result['manifest']).read_text())
             self.assertEqual(manifest['spec']['requires'], required)
             self.assertEqual(result['tag'], 'sample-order-basics-v0.1.3')
-            self.assertEqual(result['title'], '[OpenBKN ' + read_version(ROOT) + '] ' + previous['metadata']['displayName'] + ' 0.1.3')
+            self.assertEqual(result['title'], '[OpenBKN 0.2.2] ' + previous['metadata']['displayName'] + ' 0.1.3')
             self.assertEqual(manifest['spec']['artifacts'][0]['locations'],
                              ['https://github.com/openbkn-ai/bkn-samples/releases/download/' + result['tag'] + '/package.tar.gz'])
             self.assertEqual(manifest['spec']['delivery']['dataDependencies'][0]['id'], previous['spec']['delivery']['dataDependencies'][0]['id'])

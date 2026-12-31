@@ -117,6 +117,8 @@ def build_checks(*, data_ok: bool, run_cli, components: dict) -> list[dict]:
 
 
 def _openbkn(args: list[str]) -> dict:
+    from install_client import run_sample_command
+
     completed = run_sample_command(["openbkn", "--json", *args], check=False, capture_output=True, text=True)
     if completed.returncode:
         # The output says why, such as the 404 of a route the platform does not have.

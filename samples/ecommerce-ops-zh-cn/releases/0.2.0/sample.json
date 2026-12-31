@@ -1,0 +1,110 @@
+{
+  "apiVersion": "samples.openbkn.ai/v1beta1",
+  "kind": "Sample",
+  "metadata": {
+    "sampleId": "ecommerce-ops-zh-cn",
+    "version": "0.2.0",
+    "displayName": "电商经营决策（中文）",
+    "summary": "订单收款、库存履约、采购补货、营销优惠券、售后与经营异常分析。",
+    "authors": [
+      "OpenBKN"
+    ],
+    "licenseNote": "本样例仅使用电商演示数据，不涉及真实业务数据。用户、地址、订单、支付和售后等记录用于模拟业务流程，演示操作不会触发真实支付或退款。"
+  },
+  "spec": {
+    "release": {
+      "publishedAt": "2026-12-28T06:39:20Z",
+      "defaultLocale": "zh-CN",
+      "releaseNotes": [
+        {
+          "locale": "zh-CN",
+          "path": "release-notes.zh-CN.md",
+          "digest": "sha256:1a1def0afae30dfc73eaaa60d0c4c0062b838e82f75b21597d32ffb0448d07d1"
+        }
+      ]
+    },
+    "requires": {
+      "architectures": [
+        "amd64",
+        "arm64"
+      ],
+      "capabilities": [
+        "vega.catalog",
+        "knowledge-network.import.bkn-directory",
+        "execution.function",
+        "execution.skill",
+        "sample.workshop-apps",
+        "sample.workshop-components",
+        "sample.workshop-metrics",
+        "database.shared",
+        "sample.commerce-admin.v1"
+      ],
+      "installationProfiles": [
+        "openbkn.ai/sample-install.v1"
+      ],
+      "platformVersion": ">=0.3.0 <0.4.0",
+      "requiredExtensions": []
+    },
+    "artifacts": [
+      {
+        "id": "package",
+        "type": "archive",
+        "digest": "sha256:e135108a3665772f238c75fbb7d725f1856164ca86f95ac07860b2ef20432a6f",
+        "sizeBytes": 20099916,
+        "locations": [
+          "https://github.com/openbkn-ai/bkn-samples/releases/download/sample-ecommerce-ops-zh-cn-v0.2.0/package.tar.gz"
+        ]
+      }
+    ],
+    "experience": [
+      {
+        "type": "openbkn.ai/knowledge-network-detail.v1",
+        "contentId": "ecommerce-ops-zh-cn-network",
+        "questions": [
+          "已付款却跨日未发货的订单有哪些，是否受缺货和采购影响？",
+          "当前收款、退款和净收款如何计算？",
+          "哪些运输单停滞、退货收货后仍未完成处理？"
+        ]
+      }
+    ],
+    "extensions": {},
+    "contents": {
+      "knowledgeNetworks": [
+        {
+          "artifactId": "package",
+          "directory": "kn",
+          "format": "bkn-directory",
+          "entrypoint": "network.bkn",
+          "contentId": "ecommerce-ops-zh-cn-network"
+        }
+      ],
+      "functionPackages": [
+        {
+          "artifactId": "package",
+          "directory": "tools",
+          "contentId": "ecommerce-ops-zh-cn-functions"
+        }
+      ],
+      "skillPackages": [
+        {
+          "artifactId": "package",
+          "directory": "skills",
+          "contentId": "ecommerce-ops-zh-cn-skills"
+        }
+      ]
+    },
+    "delivery": {
+      "profile": "openbkn.ai/sample-install.v1",
+      "dataDependencies": [
+        {
+          "id": "ecommerce-ops-zh-cn-data",
+          "artifactId": "package",
+          "engine": "mariadb",
+          "databaseName": "ecommerce_ops_cn",
+          "expectedTables": 64
+        }
+      ],
+      "bindings": []
+    }
+  }
+}

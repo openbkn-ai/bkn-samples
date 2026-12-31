@@ -1,0 +1,49 @@
+{
+  "sampleId": "supply-chain",
+  "version": "0.1.40",
+  "packageDigest": "sha256:01f8dd269c9011eb9ee186cb7fef7e882202a53e241a0e62cc0294ec54ceb7e9",
+  "sourceCommit": "22f9f5978a09a7fd6f0014eb557a5e828d976a04",
+  "platformVersion": "0.3.0",
+  "architectureTested": "arm64",
+  "installation": "Fresh Studio offline import, uninstall, then reinstall of the identical package",
+  "firstInstall": {
+    "installedAt": "2026-12-28T14:28:18.994643Z",
+    "durationSeconds": 67.164,
+    "hookChecks": [
+      "tables-discovered",
+      "object-query",
+      "cross-table-query",
+      "capability-callable",
+      "skill-discoverable",
+      "metrics-published"
+    ]
+  },
+  "reinstall": {
+    "installedAt": "2026-12-28T14:30:26.789158Z",
+    "durationSeconds": 72.934,
+    "hookChecks": [
+      "tables-discovered",
+      "object-query",
+      "cross-table-query",
+      "capability-callable",
+      "skill-discoverable",
+      "metrics-published"
+    ],
+    "ruleHits": {
+      "arrival_shortfall": 9,
+      "booking_pending": 76,
+      "delivery_material": 0,
+      "order_missing": 1,
+      "request_missing": 0
+    },
+    "arrivalRows": 10,
+    "arrivalStages": {
+      "po": 9,
+      "order": 1
+    }
+  },
+  "limits": [
+    "Tested on a local 0.3.0 development platform using Studio with SDK 000f276860b10ca7985d2ed0e2aa5267ef26d4d0. No amd64, multi-edition, next-day scheduling or browser workflow certification.",
+    "The same offline archive was installed twice. No forced outage or failed-install retry was exercised."
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "apiVersion": "samples.openbkn.ai/v1beta1",
+  "kind": "SampleCatalog",
+  "metadata": {
+    "sourceId": "openbkn-official",
+    "revision": "catalog-0-3-1-20261228065012",
+    "sequence": 2,
+    "channel": "stable",
+    "publishedAt": "2026-12-28T06:50:12Z",
+    "productVersion": "0.3.1"
+  },
+  "spec": {
+    "entries": [
+      {
+        "sampleId": "ecommerce-ops-zh-cn",
+        "version": "0.2.0",
+        "displayName": "电商经营决策（中文）",
+        "summary": "订单收款、库存履约、采购补货、营销优惠券、售后与经营异常分析。",
+        "publishedAt": "2026-12-28T06:39:20Z",
+        "releaseStatus": "published",
+        "releaseNotes": {
+          "defaultLocale": "zh-CN",
+          "summary": "核对订单收款、库存履约和售后异常，在经营晨会中协同处置。",
+          "documents": [
+            {
+              "locale": "zh-CN",
+              "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/51d1336c3a658b100c88ec32cdfc9fea37fd068f/samples/ecommerce-ops-zh-cn/releases/0.2.0/release-notes.zh-CN.md",
+              "digest": "sha256:1a1def0afae30dfc73eaaa60d0c4c0062b838e82f75b21597d32ffb0448d07d1"
+            }
+          ]
+        },
+        "manifest": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/51d1336c3a658b100c88ec32cdfc9fea37fd068f/samples/ecommerce-ops-zh-cn/releases/0.2.0/sample.json",
+          "digest": "sha256:2f233202309279bb3068b7fc6016fe9d8d54fdc4959e3b0e37a14e30c7e79d47"
+        },
+        "requires": {
+          "architectures": [
+            "amd64",
+            "arm64"
+          ],
+          "capabilities": [
+            "vega.catalog",
+            "knowledge-network.import.bkn-directory",
+            "execution.function",
+            "execution.skill",
+            "sample.workshop-apps",
+            "sample.workshop-components",
+            "sample.workshop-metrics",
+            "database.shared",
+            "sample.commerce-admin.v1"
+          ],
+          "installationProfiles": [
+            "openbkn.ai/sample-install.v1"
+          ],
+          "platformVersion": ">=0.3.0 <0.4.0",
+          "requiredExtensions": []
+        },
+        "verification": {
+          "url": "https://raw.githubusercontent.com/openbkn-ai/bkn-samples/51d1336c3a658b100c88ec32cdfc9fea37fd068f/samples/ecommerce-ops-zh-cn/releases/0.2.0/verification.json",
+          "digest": "sha256:3c382cda15416bf849aebd165ba7e2efc91ccf5876f14d1acbcd0cc2be8013e9"
+        }
+      }
+    ]
+  }
+}

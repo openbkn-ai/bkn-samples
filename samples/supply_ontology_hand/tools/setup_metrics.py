@@ -19,17 +19,13 @@ import argparse
 import copy
 import json
 import re
-import subprocess
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import quote
 
 import yaml
 
-try:
-    from installer.sample_logging import run as run_sample_command
-except ImportError:
-    run_sample_command = subprocess.run
+from install_client import run_sample_command
 
 SAMPLE_DIR = Path(__file__).resolve().parents[1]
 METRICS_DIR = SAMPLE_DIR / "kn" / "object_metrics"
