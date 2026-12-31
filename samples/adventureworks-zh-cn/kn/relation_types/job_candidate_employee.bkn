@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: job_candidate_employee
+name: 应聘者的员工
+tags: []
+---
+
+## RelationType: 应聘者的员工
+
+从应聘者找到对应的员工；反过来，一个员工可以对应多条应聘者。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| job_candidate | employee | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| employee_id | business_entity_id |
+

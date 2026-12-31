@@ -1,0 +1,41 @@
+apiVersion: samples.openbkn.ai/v1alpha1
+kind: Sample
+metadata:
+  name: adventureworks-zh-cn
+  language: zh-CN
+  displayName: 自行车制造商经营全景（AdventureWorks）
+  summary: 一家自行车制造商的销售、生产、采购、库存与人员，看清哪些工单逾期、哪些产品该补货、哪些供应商拒收率偏高。
+  version: 0.1.0
+spec:
+  studio:
+    licenseNote: >-
+      数据来自微软 AdventureWorks 示例库（MIT 许可），日期整体后移 546 天，业务日期固定为 2026-12-29。
+      公司、人名、邮箱和电话都是微软编的示例，不涉及真实企业；不含信用卡卡号和授权码。
+    questions:
+      - 今年工单逾期率是多少，哪几类产品逾期最多？
+      - 哪些在售产品低于再订货点，其中今年卖得最多的是哪几个？
+      - 今年哪些供应商的拒收率不低于 5%，它们供应什么？
+  database:
+    engine: mariadb
+    name: adventureworks_zh_cn
+    expectedTables: 72
+  data:
+    mode: embedded
+    lockFile: dataset.lock
+  platformVersion: ">=0.3.0 <0.4.0"
+  knowledgeNetwork:
+    id: adventureworks_zh_cn
+    displayName: 自行车制造商经营全景（AdventureWorks）
+  capabilities:
+    required: false
+  components:
+    objects: true
+    relations: true
+    metrics: false
+    functions: false
+    skills: false
+  hooks:
+    dbInit: db/init.sh
+    dbVerify: db/verify.sh
+    platformInstall: platform/install.sh
+    platformVerify: platform/verify.sh

@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: document_parent_node
+name: 技术文档的上级文档
+tags: []
+---
+
+## RelationType: 技术文档的上级文档
+
+从技术文档找到对应的技术文档；反过来，一个技术文档可以对应多条技术文档。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| document | document | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| parent_node | document_node |
+

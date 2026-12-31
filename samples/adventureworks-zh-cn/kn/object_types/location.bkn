@@ -1,0 +1,35 @@
+---
+type: object_type
+id: location
+name: 库位与工作中心
+tags: []
+---
+
+## ObjectType: 库位与工作中心
+
+存放库存或加工产品的地点。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_location | location |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| location_id | 地点编号 | integer |  | location_id |
+| name | 名称 | string |  | name |
+| cost_rate | 每小时成本 | decimal | 美元 | cost_rate |
+| availability | 工时容量 | decimal | 小时 | availability |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: location_id
+Display Key: name
+Incremental Key: 
+

@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: purchase_order_vendor
+name: 采购订单的供应商
+tags: []
+---
+
+## RelationType: 采购订单的供应商
+
+从采购订单找到对应的供应商；反过来，一个供应商可以对应多条采购订单。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| purchase_order | vendor | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| vendor_id | business_entity_id |
+

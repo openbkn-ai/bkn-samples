@@ -1,0 +1,39 @@
+---
+type: object_type
+id: bill_of_materials
+name: 物料清单
+tags: []
+---
+
+## ObjectType: 物料清单
+
+一个组件由哪些零件组成、各用多少。end_date 为空的是现行版本。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_bill_of_materials | bill_of_materials |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| bill_of_materials_id | 物料清单编号 | integer |  | bill_of_materials_id |
+| product_assembly_id | 上级组件编号 | integer | 为空表示这是最终产品 | product_assembly_id |
+| component_id | 零件编号 | integer |  | component_id |
+| start_date | 开始日期 | date |  | start_date |
+| end_date | 结束日期 | date | 为空表示现在仍有效 | end_date |
+| unit_measure_code | 计量单位代码 | string |  | unit_measure_code |
+| bom_level | 层级 | integer | 从最终产品往下数，0 是最上层 | bom_level |
+| per_assembly_qty | 单套用量 | decimal |  | per_assembly_qty |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: bill_of_materials_id
+Display Key: bill_of_materials_id
+Incremental Key: 
+

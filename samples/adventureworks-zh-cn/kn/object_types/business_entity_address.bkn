@@ -1,0 +1,34 @@
+---
+type: object_type
+id: business_entity_address
+name: 主体地址关系
+tags: []
+---
+
+## ObjectType: 主体地址关系
+
+记录某个主体的某类地址是哪一个。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_business_entity_address | business_entity_address |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| business_entity_id | 主体编号 | integer | 人员、员工、销售员、门店、供应商共用一套编号 | business_entity_id |
+| address_id | 地址编号 | integer |  | address_id |
+| address_type_id | 地址类型编号 | integer |  | address_type_id |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: business_entity_id, address_id, address_type_id
+Display Key: business_entity_id
+Incremental Key: 
+

@@ -1,0 +1,35 @@
+---
+type: object_type
+id: product_model
+name: 产品型号
+tags: []
+---
+
+## ObjectType: 产品型号
+
+同一型号下有不同颜色和尺寸的产品。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_product_model | product_model |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| product_model_id | 产品型号编号 | integer |  | product_model_id |
+| name | 名称 | string |  | name |
+| catalog_description | 产品目录文字 | string | 只有 6 个型号有值 | catalog_description |
+| instructions | 制造说明 | string | 按工作中心分步骤，只有 9 个型号有值 | instructions |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: product_model_id
+Display Key: name
+Incremental Key: 
+

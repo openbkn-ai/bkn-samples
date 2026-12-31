@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: shopping_cart_item_product
+name: 购物车明细的产品
+tags: []
+---
+
+## RelationType: 购物车明细的产品
+
+从购物车明细找到对应的产品；反过来，一个产品可以对应多条购物车明细。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| shopping_cart_item | product | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| product_id | product_id |
+

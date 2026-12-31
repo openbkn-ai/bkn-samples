@@ -1,0 +1,41 @@
+---
+type: object_type
+id: purchase_order_detail
+name: 采购订单行
+tags: []
+---
+
+## ObjectType: 采购订单行
+
+采购订单里的一行产品，含收货、拒收和入库数量。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_purchase_order_detail | purchase_order_detail |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| purchase_order_id | 采购订单编号 | integer |  | purchase_order_id |
+| purchase_order_detail_id | 采购订单行编号 | integer |  | purchase_order_detail_id |
+| due_date | 要求到货日期 | date |  | due_date |
+| order_qty | 订购数量 | integer |  | order_qty |
+| product_id | 产品编号 | integer |  | product_id |
+| unit_price | 单价 | decimal | 美元 | unit_price |
+| line_total | 行金额 | decimal | 美元，不含税和运费 | line_total |
+| received_qty | 收货数量 | decimal |  | received_qty |
+| rejected_qty | 拒收数量 | decimal |  | rejected_qty |
+| stocked_qty | 入库数量 | decimal |  | stocked_qty |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: purchase_order_detail_id
+Display Key: purchase_order_detail_id
+Incremental Key: 
+

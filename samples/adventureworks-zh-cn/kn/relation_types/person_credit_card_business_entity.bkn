@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: person_credit_card_business_entity
+name: 人员信用卡关系的人员
+tags: []
+---
+
+## RelationType: 人员信用卡关系的人员
+
+从人员信用卡关系找到对应的人员；反过来，一个人员可以对应多条人员信用卡关系。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| person_credit_card | person | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| business_entity_id | business_entity_id |
+

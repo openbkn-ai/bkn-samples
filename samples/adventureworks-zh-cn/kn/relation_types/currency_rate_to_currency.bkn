@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: currency_rate_to_currency
+name: 汇率的目标货币
+tags: []
+---
+
+## RelationType: 汇率的目标货币
+
+从汇率找到对应的货币；反过来，一个货币可以对应多条汇率。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| currency_rate | currency | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| to_currency_code | currency_code |
+

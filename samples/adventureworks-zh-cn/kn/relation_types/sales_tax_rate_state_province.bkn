@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: sales_tax_rate_state_province
+name: 销售税率的州省
+tags: []
+---
+
+## RelationType: 销售税率的州省
+
+从销售税率找到对应的州省；反过来，一个州省可以对应多条销售税率。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| sales_tax_rate | state_province | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| state_province_id | state_province_id |
+

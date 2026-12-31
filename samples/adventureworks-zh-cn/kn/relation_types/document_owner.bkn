@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: document_owner
+name: 技术文档的负责人
+tags: []
+---
+
+## RelationType: 技术文档的负责人
+
+从技术文档找到对应的员工；反过来，一个员工可以对应多条技术文档。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| document | employee | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| owner | business_entity_id |
+

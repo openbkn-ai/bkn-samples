@@ -1,0 +1,41 @@
+---
+type: object_type
+id: product_vendor
+name: 供应商供货条件
+tags: []
+---
+
+## ObjectType: 供应商供货条件
+
+某供应商供应某产品的价格、提前期和订购量限制。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_product_vendor | product_vendor |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| product_id | 产品编号 | integer |  | product_id |
+| business_entity_id | 供应商编号 | integer |  | business_entity_id |
+| average_lead_time | 平均提前期 | integer | 天 | average_lead_time |
+| standard_price | 常规进价 | decimal | 美元 | standard_price |
+| last_receipt_cost | 最近进价 | decimal | 美元 | last_receipt_cost |
+| last_receipt_date | 最近收货日期 | date |  | last_receipt_date |
+| min_order_qty | 最小订购量 | integer |  | min_order_qty |
+| max_order_qty | 最大订购量 | integer |  | max_order_qty |
+| on_order_qty | 在途数量 | integer |  | on_order_qty |
+| unit_measure_code | 计量单位代码 | string |  | unit_measure_code |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: product_id, business_entity_id
+Display Key: product_id
+Incremental Key: 
+

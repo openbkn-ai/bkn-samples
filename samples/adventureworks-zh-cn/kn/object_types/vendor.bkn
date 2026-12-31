@@ -1,0 +1,46 @@
+---
+type: object_type
+id: vendor
+name: 供应商
+tags: []
+---
+
+## ObjectType: 供应商
+
+供应零件和产品的公司。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_vendor_quality | vendor_quality |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| business_entity_id | 供应商编号 | integer |  | business_entity_id |
+| account_number | 账号 | string |  | account_number |
+| name | 名称 | string |  | name |
+| credit_rating | 信用评级 | integer | 1 最好，5 最差 | credit_rating |
+| preferred_vendor_status | 是否首选 | string | 取值：是、否 | preferred_vendor_status |
+| active_flag | 是否仍在使用 | string | 取值：是、否 | active_flag |
+| purchasing_web_service_url | 采购接口网址 | string |  | purchasing_web_service_url |
+| purchase_order_count_ytd | 今年采购订单数 | integer | 2026 年下单、不晚于 2026-12-29 | purchase_order_count_ytd |
+| purchase_amount_ytd | 今年采购金额 | decimal | 今年采购订单的行金额之和，不含税和运费，美元 | purchase_amount_ytd |
+| received_qty_ytd | 今年收货数量 | integer | 今年采购订单的收货数量 | received_qty_ytd |
+| rejected_qty_ytd | 今年拒收数量 | integer | 今年采购订单的拒收数量 | rejected_qty_ytd |
+| reject_rate_ytd | 今年拒收率（%） | decimal | 今年拒收数量 ÷ 今年收货数量 × 100，今年没有收货时为空 | reject_rate_ytd |
+| reject_rate_before | 往年拒收率（%） | decimal | 2026 年以前采购订单的拒收数量 ÷ 收货数量 × 100，没有收货时为空 | reject_rate_before |
+| last_order_date | 最近下单日期 | date | 不晚于 2026-12-29 | last_order_date |
+| quality_status | 质量状况 | string | 今年拒收率不低于 5% 为“拒收率偏高”；今年没有收货为“今年无收货”；其余为“正常” | quality_status |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: business_entity_id
+Display Key: name
+Incremental Key: 
+

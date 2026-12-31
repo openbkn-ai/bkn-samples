@@ -1,0 +1,39 @@
+---
+type: object_type
+id: sales_territory
+name: 销售区域
+tags: []
+---
+
+## ObjectType: 销售区域
+
+销售区域，归在北美、欧洲、太平洋三个大区下。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_sales_territory | sales_territory |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| territory_id | 销售区域编号 | integer |  | territory_id |
+| name | 名称 | string |  | name |
+| country_region_code | 国家地区代码 | string |  | country_region_code |
+| territory_group | 大区 | string |  | territory_group |
+| sales_ytd | 今年累计销售额 | decimal | 美元，原库记录的数，不会随订单变化 | sales_ytd |
+| sales_last_year | 去年销售额 | decimal | 美元，原库记录的数 | sales_last_year |
+| cost_ytd | 今年累计成本 | decimal | 美元 | cost_ytd |
+| cost_last_year | 去年成本 | decimal | 美元 | cost_last_year |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: territory_id
+Display Key: name
+Incremental Key: 
+

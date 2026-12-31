@@ -1,0 +1,34 @@
+---
+type: object_type
+id: product_photo
+name: 产品图片
+tags: []
+---
+
+## ObjectType: 产品图片
+
+产品图片的文件名，不含图片本身。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_product_photo | product_photo |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| product_photo_id | 图片编号 | integer |  | product_photo_id |
+| thumbnail_photo_file_name | 缩略图文件名 | string |  | thumbnail_photo_file_name |
+| large_photo_file_name | 大图文件名 | string | no_image_available 表示没有图片 | large_photo_file_name |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: product_photo_id
+Display Key: large_photo_file_name
+Incremental Key: 
+

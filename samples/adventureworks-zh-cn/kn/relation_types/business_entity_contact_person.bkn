@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: business_entity_contact_person
+name: 主体联系人关系的联系人
+tags: []
+---
+
+## RelationType: 主体联系人关系的联系人
+
+从主体联系人关系找到对应的人员；反过来，一个人员可以对应多条主体联系人关系。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| business_entity_contact | person | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| person_id | business_entity_id |
+

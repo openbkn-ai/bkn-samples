@@ -1,0 +1,34 @@
+---
+type: object_type
+id: product_model_description
+name: 型号说明关系
+tags: []
+---
+
+## ObjectType: 型号说明关系
+
+记录某型号的某种语言用哪条说明。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_product_model_product_description_culture | product_model_product_description_culture |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| product_model_id | 产品型号编号 | integer |  | product_model_id |
+| product_description_id | 产品说明编号 | integer |  | product_description_id |
+| culture_id | 语言代码 | string |  | culture_id |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: product_model_id, product_description_id, culture_id
+Display Key: product_model_id
+Incremental Key: 
+

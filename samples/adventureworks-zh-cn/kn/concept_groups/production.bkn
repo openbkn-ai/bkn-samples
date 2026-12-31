@@ -1,0 +1,24 @@
+---
+type: concept_group
+id: production
+name: 生产与库存
+tags: []
+---
+
+## ConceptGroup: 生产与库存
+
+物料清单、工单、工序、库存和产品流水。
+
+### Object Types
+
+| ID | Name | Description |
+|----|------|-------------|
+| bill_of_materials | 物料清单 | 一个组件由哪些零件组成、各用多少。 |
+| location | 库位与工作中心 | 存放库存或加工产品的地点。 |
+| product_inventory | 产品库存 | 产品在各地点的现有数量。 |
+| product_transaction | 产品流水 | 2026-01-27 以来的产品出入记录，来源有工单、销售订单和采购订单。 |
+| product_transaction_archive | 产品流水（归档） | 2026-01-26 及以前的产品出入记录。 |
+| scrap_reason | 报废原因 | 生产报废的原因。 |
+| work_order | 生产工单 | 生产某个产品的工单。 |
+| work_order_routing | 工单工序 | 工单在各工作中心的加工步骤，有计划和实际的时间、成本。 |
+

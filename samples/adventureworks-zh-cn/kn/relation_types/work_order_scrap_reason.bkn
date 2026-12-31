@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: work_order_scrap_reason
+name: 生产工单的报废原因
+tags: []
+---
+
+## RelationType: 生产工单的报废原因
+
+从生产工单找到对应的报废原因；反过来，一个报废原因可以对应多条生产工单。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| work_order | scrap_reason | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| scrap_reason_id | scrap_reason_id |
+

@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: bill_of_materials_unit_measure
+name: 物料清单的计量单位
+tags: []
+---
+
+## RelationType: 物料清单的计量单位
+
+从物料清单找到对应的计量单位；反过来，一个计量单位可以对应多条物料清单。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| bill_of_materials | unit_measure | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| unit_measure_code | unit_measure_code |
+

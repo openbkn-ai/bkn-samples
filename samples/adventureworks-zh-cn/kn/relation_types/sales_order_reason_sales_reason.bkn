@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: sales_order_reason_sales_reason
+name: 订单购买原因关系的购买原因
+tags: []
+---
+
+## RelationType: 订单购买原因关系的购买原因
+
+从订单购买原因关系找到对应的购买原因；反过来，一个购买原因可以对应多条订单购买原因关系。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| sales_order_reason | sales_reason | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| sales_reason_id | sales_reason_id |
+

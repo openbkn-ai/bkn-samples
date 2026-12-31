@@ -1,0 +1,40 @@
+---
+type: object_type
+id: sales_order_detail
+name: 销售订单行
+tags: []
+---
+
+## ObjectType: 销售订单行
+
+销售订单里的一行产品。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_sales_order_detail | sales_order_detail |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| sales_order_id | 销售订单编号 | integer |  | sales_order_id |
+| sales_order_detail_id | 销售订单行编号 | integer |  | sales_order_detail_id |
+| carrier_tracking_number | 物流单号 | string |  | carrier_tracking_number |
+| order_qty | 订购数量 | integer |  | order_qty |
+| product_id | 产品编号 | integer |  | product_id |
+| special_offer_id | 促销编号 | integer |  | special_offer_id |
+| unit_price | 单价 | decimal | 美元 | unit_price |
+| unit_price_discount | 单价折扣 | decimal | 小数，0.1 表示减一成 | unit_price_discount |
+| line_total | 行金额 | decimal | 美元，不含税和运费 | line_total |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: sales_order_detail_id
+Display Key: sales_order_detail_id
+Incremental Key: 
+

@@ -1,0 +1,38 @@
+---
+type: object_type
+id: sales_person
+name: 销售员
+tags: []
+---
+
+## ObjectType: 销售员
+
+负责门店客户的销售员。姓名在“人员”里，编号相同。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_sales_person | sales_person |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| business_entity_id | 销售员编号 | integer | 和员工、人员的编号相同 | business_entity_id |
+| territory_id | 销售区域编号 | integer |  | territory_id |
+| sales_quota | 销售指标 | decimal | 美元 | sales_quota |
+| bonus | 奖金 | decimal | 美元，完成指标后发放 | bonus |
+| commission_pct | 提成比例 | decimal | 小数 | commission_pct |
+| sales_ytd | 今年累计销售额 | decimal | 美元，原库记录的数，不会随订单变化 | sales_ytd |
+| sales_last_year | 去年销售额 | decimal | 美元，原库记录的数 | sales_last_year |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: business_entity_id
+Display Key: business_entity_id
+Incremental Key: 
+

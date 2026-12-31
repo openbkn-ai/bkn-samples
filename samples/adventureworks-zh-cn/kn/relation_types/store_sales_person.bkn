@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: store_sales_person
+name: 门店客户的销售员
+tags: []
+---
+
+## RelationType: 门店客户的销售员
+
+从门店客户找到对应的销售员；反过来，一个销售员可以对应多条门店客户。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| store | sales_person | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| sales_person_id | business_entity_id |
+

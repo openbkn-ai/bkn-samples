@@ -1,0 +1,24 @@
+---
+type: relation_type
+id: monthly_production_subcategory
+name: 月度生产的产品小类
+tags: []
+---
+
+## RelationType: 月度生产的产品小类
+
+从月度生产找到对应的产品小类；反过来，一个产品小类可以对应多条月度生产。没有小类的零件没有这个关系。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| monthly_production | product_subcategory | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| product_subcategory_id | product_subcategory_id |
+
+

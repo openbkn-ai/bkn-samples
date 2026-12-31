@@ -1,0 +1,36 @@
+---
+type: object_type
+id: product_cost_history
+name: 产品成本历史
+tags: []
+---
+
+## ObjectType: 产品成本历史
+
+产品标准成本的变化。end_date 为空的是现行成本。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_product_cost_history | product_cost_history |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| record_key | 记录编号 | string | 由本表主键各列拼成，日期写成 8 位数字，每条记录唯一 | record_key |
+| product_id | 产品编号 | integer |  | product_id |
+| start_date | 开始日期 | date |  | start_date |
+| end_date | 结束日期 | date | 为空表示现在仍有效 | end_date |
+| standard_cost | 标准成本 | decimal | 美元 | standard_cost |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: record_key
+Display Key: product_id
+Incremental Key: 
+

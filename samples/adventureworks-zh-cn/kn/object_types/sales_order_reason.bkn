@@ -1,0 +1,33 @@
+---
+type: object_type
+id: sales_order_reason
+name: 订单购买原因关系
+tags: []
+---
+
+## ObjectType: 订单购买原因关系
+
+记录某张订单的购买原因，一张订单可以有多个。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_sales_order_header_sales_reason | sales_order_header_sales_reason |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| sales_order_id | 销售订单编号 | integer |  | sales_order_id |
+| sales_reason_id | 购买原因编号 | integer |  | sales_reason_id |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: sales_order_id, sales_reason_id
+Display Key: sales_order_id
+Incremental Key: 
+

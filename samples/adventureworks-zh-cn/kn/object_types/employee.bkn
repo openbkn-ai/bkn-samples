@@ -1,0 +1,46 @@
+---
+type: object_type
+id: employee
+name: 员工
+tags: []
+---
+
+## ObjectType: 员工
+
+公司员工。姓名在“人员”里，两边编号相同。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_employee | employee |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| business_entity_id | 员工编号 | integer | 和“人员”的编号相同 | business_entity_id |
+| login_id | 登录名 | string |  | login_id |
+| organization_level | 组织层级 | integer | 1 是最高一级，总经理为空 | organization_level |
+| job_title | 职位 | string |  | job_title |
+| birth_date | 出生日期 | date | 没有平移 | birth_date |
+| marital_status | 婚姻状况 | string | M 已婚，S 未婚 | marital_status |
+| gender | 性别 | string | M 男，F 女 | gender |
+| hire_date | 入职日期 | date |  | hire_date |
+| salaried_flag | 是否月薪制 | string | 是为固定薪资，否为按小时计薪；取值：是、否 | salaried_flag |
+| vacation_hours | 剩余年假小时 | integer |  | vacation_hours |
+| sick_leave_hours | 剩余病假小时 | integer |  | sick_leave_hours |
+| current_flag | 是否在职 | string | 取值：是、否 | current_flag |
+| national_id_number | 身份证件号 | string | 微软编的示例号码 | national_id_number |
+| organization_node | 组织路径 | string | 例如 /1/1/，总经理为 / | organization_node |
+| manager_id | 上级员工编号 | integer | 由组织路径算出；总经理为空 | manager_id |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: business_entity_id
+Display Key: login_id
+Incremental Key: 
+

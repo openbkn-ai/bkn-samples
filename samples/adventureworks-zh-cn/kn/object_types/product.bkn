@@ -1,0 +1,64 @@
+---
+type: object_type
+id: product
+name: 产品
+tags: []
+---
+
+## ObjectType: 产品
+
+自制或外购的产品和零件。“是否可销售”为“是”的才对外销售。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_product_supply | product_supply |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| product_id | 产品编号 | integer |  | product_id |
+| name | 名称 | string |  | name |
+| product_number | 产品料号 | string |  | product_number |
+| make_flag | 是否自制 | string | 是为自制，否为外购；取值：是、否 | make_flag |
+| finished_goods_flag | 是否可销售 | string | 取值：是、否 | finished_goods_flag |
+| color | 颜色 | string |  | color |
+| safety_stock_level | 安全库存 | integer |  | safety_stock_level |
+| reorder_point | 再订货点 | integer |  | reorder_point |
+| standard_cost | 标准成本 | decimal | 美元 | standard_cost |
+| list_price | 标价 | decimal | 美元 | list_price |
+| size | 尺寸 | string |  | size |
+| size_unit_measure_code | 尺寸单位代码 | string |  | size_unit_measure_code |
+| weight_unit_measure_code | 重量单位代码 | string |  | weight_unit_measure_code |
+| weight | 重量 | decimal |  | weight |
+| days_to_manufacture | 生产天数 | integer |  | days_to_manufacture |
+| product_line | 产品线 | string | R 公路，M 山地，T 旅行，S 标准 | product_line |
+| class | 档次 | string | H 高，M 中，L 低 | class |
+| style | 款式 | string | W 女式，M 男式，U 通用 | style |
+| product_subcategory_id | 产品小类编号 | integer |  | product_subcategory_id |
+| product_model_id | 产品型号编号 | integer |  | product_model_id |
+| sell_start_date | 开始销售日期 | date |  | sell_start_date |
+| sell_end_date | 停止销售日期 | date |  | sell_end_date |
+| discontinued_date | 停产日期 | date |  | discontinued_date |
+| category_name | 产品大类名称 | string | 没有小类的零件记为“零件” | category_name |
+| subcategory_name | 产品小类名称 | string | 没有小类的记为“未分小类” | subcategory_name |
+| stock_qty | 总库存 | integer | 各地点库存之和 | stock_qty |
+| supply_status | 供应状况 | string | 已停售、低于再订货点、低于安全库存、正常。停售日期不晚于 2026-12-29 的算已停售 | supply_status |
+| shortage_qty | 安全库存缺口 | integer | 安全库存减总库存，不小于 0；已停售的为 0 | shortage_qty |
+| sales_qty_ytd | 今年销量 | integer | 2026 年下单的数量 | sales_qty_ytd |
+| sales_amount_ytd | 今年销售额 | decimal | 2026 年订单行金额之和，不含税和运费，美元 | sales_amount_ytd |
+| work_order_count_ytd | 今年工单数 | integer | 要求完工日期在 2026 年的工单 | work_order_count_ytd |
+| late_work_order_count_ytd | 今年逾期工单数 | integer | 完工日期晚于要求完工日期的工单 | late_work_order_count_ytd |
+| late_rate_ytd | 今年工单逾期率（%） | decimal | 今年逾期工单数 ÷ 今年工单数 × 100，没有工单时为空 | late_rate_ytd |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: product_id
+Display Key: name
+Incremental Key: 
+

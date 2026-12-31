@@ -1,0 +1,44 @@
+---
+type: object_type
+id: document
+name: 技术文档
+tags: []
+---
+
+## ObjectType: 技术文档
+
+产品的维修、装配和保养文档，按文件夹分层。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_document | document |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| document_node | 文档路径 | string | 例如 /2/1/，上一级是 /2/ | document_node |
+| parent_node | 上级路径 | string | 最顶层为空 | parent_node |
+| document_level | 层级 | integer |  | document_level |
+| title | 标题 | string |  | title |
+| owner | 负责人编号 | integer |  | owner |
+| folder_flag | 是否文件夹 | string | 取值：是、否 | folder_flag |
+| file_name | 文件名 | string |  | file_name |
+| file_extension | 文件扩展名 | string |  | file_extension |
+| revision | 修订号 | string |  | revision |
+| change_number | 变更次数 | integer |  | change_number |
+| status | 状态 | integer | 1 待批准，2 已批准，3 已作废 | status |
+| document_summary | 摘要 | string |  | document_summary |
+| document_text | 正文 | string | 从 Word 文件里取出的文字 | document_text |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: document_node
+Display Key: title
+Incremental Key: 
+

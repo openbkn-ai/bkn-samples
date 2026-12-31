@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: sales_order_territory
+name: 销售订单的销售区域
+tags: []
+---
+
+## RelationType: 销售订单的销售区域
+
+从销售订单找到对应的销售区域；反过来，一个销售区域可以对应多条销售订单。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| sales_order | sales_territory | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| territory_id | territory_id |
+

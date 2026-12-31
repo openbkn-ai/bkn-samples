@@ -1,0 +1,37 @@
+---
+type: object_type
+id: employee_department_history
+name: 员工任职记录
+tags: []
+---
+
+## ObjectType: 员工任职记录
+
+员工在各部门、各班次的任职经历。end_date 为空的是当前任职。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_employee_department_history | employee_department_history |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| record_key | 记录编号 | string | 由本表主键各列拼成，日期写成 8 位数字，每条记录唯一 | record_key |
+| business_entity_id | 员工编号 | integer |  | business_entity_id |
+| department_id | 部门编号 | integer |  | department_id |
+| shift_id | 班次编号 | integer |  | shift_id |
+| start_date | 开始日期 | date |  | start_date |
+| end_date | 结束日期 | date | 为空表示现在仍有效 | end_date |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: record_key
+Display Key: business_entity_id
+Incremental Key: 
+

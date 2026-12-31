@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: state_province_territory
+name: 州省的销售区域
+tags: []
+---
+
+## RelationType: 州省的销售区域
+
+从州省找到对应的销售区域；反过来，一个销售区域可以对应多条州省。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| state_province | sales_territory | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| territory_id | territory_id |
+

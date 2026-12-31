@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: employee_manager
+name: 员工的上级员工
+tags: []
+---
+
+## RelationType: 员工的上级员工
+
+从员工找到对应的员工；反过来，一个员工可以对应多条员工。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| employee | employee | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| manager_id | business_entity_id |
+

@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: employee_pay_history_business_entity
+name: 员工调薪记录的员工
+tags: []
+---
+
+## RelationType: 员工调薪记录的员工
+
+从员工调薪记录找到对应的员工；反过来，一个员工可以对应多条员工调薪记录。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| employee_pay_history | employee | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| business_entity_id | business_entity_id |
+

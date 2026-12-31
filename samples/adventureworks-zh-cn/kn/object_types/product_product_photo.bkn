@@ -1,0 +1,34 @@
+---
+type: object_type
+id: product_product_photo
+name: 产品图片关系
+tags: []
+---
+
+## ObjectType: 产品图片关系
+
+记录某个产品用哪张图片。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_product_product_photo | product_product_photo |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| product_id | 产品编号 | integer |  | product_id |
+| product_photo_id | 图片编号 | integer |  | product_photo_id |
+| is_primary | 是否主图 | string | 取值：是、否 | is_primary |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: product_id, product_photo_id
+Display Key: product_id
+Incremental Key: 
+

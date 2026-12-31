@@ -1,0 +1,46 @@
+---
+type: object_type
+id: annual_summary
+name: 年度经营概况
+tags: []
+---
+
+## ObjectType: 年度经营概况
+
+每年一行的经营结果：销售、工单交付和采购质量。2023 年只有 11、12 月的销售。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_annual_summary | annual_summary |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| year | 年份 | integer |  | year |
+| year_start | 年初日期 | date | 当年 1 月 1 日 | year_start |
+| sales_amount | 销售额 | decimal | 不含税和运费，美元 | sales_amount |
+| store_sales | 门店销售额 | decimal | 美元 | store_sales |
+| online_sales | 网上销售额 | decimal | 美元 | online_sales |
+| comparable_growth | 可比销售增长率（%） | decimal | 当年 1 到 10 月销售额与上年同期相比。门店订单只到 2026 年 10 月，所以只比前 10 个月 | comparable_growth |
+| work_order_count | 工单数 | integer | 按要求完工日期归年 | work_order_count |
+| late_count | 逾期工单数 | integer |  | late_count |
+| late_rate | 工单逾期率（%） | decimal | 逾期工单数 ÷ 工单数 × 100 | late_rate |
+| average_late_days | 平均逾期天数 | decimal | 只算逾期的工单 | average_late_days |
+| scrap_rate | 报废率（%） | decimal | 报废数量 ÷ 计划数量 × 100 | scrap_rate |
+| purchase_amount | 采购金额 | decimal | 只算下单日期不晚于 2026-12-29 的采购订单，美元 | purchase_amount |
+| received_qty | 收货数量 | integer |  | received_qty |
+| rejected_qty | 拒收数量 | integer |  | rejected_qty |
+| reject_rate | 采购拒收率（%） | decimal | 拒收数量 ÷ 收货数量 × 100 | reject_rate |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: year
+Display Key: year
+Incremental Key: 
+

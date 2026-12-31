@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: special_offer_product_product
+name: 促销产品关系的产品
+tags: []
+---
+
+## RelationType: 促销产品关系的产品
+
+从促销产品关系找到对应的产品；反过来，一个产品可以对应多条促销产品关系。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| special_offer_product | product | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| product_id | product_id |
+

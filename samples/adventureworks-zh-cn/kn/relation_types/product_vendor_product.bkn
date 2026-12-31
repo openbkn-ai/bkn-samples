@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: product_vendor_product
+name: 供应商供货条件的产品
+tags: []
+---
+
+## RelationType: 供应商供货条件的产品
+
+从供应商供货条件找到对应的产品；反过来，一个产品可以对应多条供应商供货条件。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| product_vendor | product | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| product_id | product_id |
+

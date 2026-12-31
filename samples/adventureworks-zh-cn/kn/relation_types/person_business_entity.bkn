@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: person_business_entity
+name: 人员的往来主体
+tags: []
+---
+
+## RelationType: 人员的往来主体
+
+从人员找到对应的往来主体；反过来，一个往来主体可以对应多条人员。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| person | business_entity | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| business_entity_id | business_entity_id |
+

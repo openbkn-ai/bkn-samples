@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: purchase_order_employee
+name: 采购订单的制单员工
+tags: []
+---
+
+## RelationType: 采购订单的制单员工
+
+从采购订单找到对应的员工；反过来，一个员工可以对应多条采购订单。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| purchase_order | employee | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| employee_id | business_entity_id |
+

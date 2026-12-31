@@ -1,0 +1,44 @@
+---
+type: object_type
+id: store
+name: 门店客户
+tags: []
+---
+
+## ObjectType: 门店客户
+
+经销本公司产品的零售店。有年销售额、营业面积、开业年份、员工人数等资料。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_store | store |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| business_entity_id | 门店编号 | integer |  | business_entity_id |
+| name | 名称 | string |  | name |
+| sales_person_id | 销售员编号 | integer |  | sales_person_id |
+| annual_sales | 年销售额 | decimal | 美元 | annual_sales |
+| annual_revenue | 年收入 | decimal | 美元 | annual_revenue |
+| bank_name | 开户银行 | string |  | bank_name |
+| business_type | 经营类型 | string | BM 自行车制造，BS 自行车专卖，OS 其他运动用品 | business_type |
+| year_opened | 开业年份 | integer | 没有平移 | year_opened |
+| specialty | 主营方向 | string | Mountain 山地车，Road 公路车，Touring 旅行车 | specialty |
+| square_feet | 营业面积 | integer | 平方英尺 | square_feet |
+| brands | 经营品牌数 | string | 例如 2、4+、AW | brands |
+| internet | 上网方式 | string |  | internet |
+| number_employees | 员工人数 | integer |  | number_employees |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: business_entity_id
+Display Key: name
+Incremental Key: 
+

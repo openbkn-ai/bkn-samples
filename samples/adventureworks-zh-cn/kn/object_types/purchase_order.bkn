@@ -1,0 +1,43 @@
+---
+type: object_type
+id: purchase_order
+name: 采购订单
+tags: []
+---
+
+## ObjectType: 采购订单
+
+向供应商下的采购订单。有 449 张的下单日期晚于业务日期 2026-12-29，这是原始数据的特点，统计到“今天”为止时要按日期排除。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_purchase_order_header | purchase_order_header |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| purchase_order_id | 采购订单编号 | integer |  | purchase_order_id |
+| revision_number | 修订次数 | integer |  | revision_number |
+| status | 状态 | integer | 1 待处理，2 已批准，3 已拒绝，4 已完成 | status |
+| employee_id | 制单员工编号 | integer |  | employee_id |
+| vendor_id | 供应商编号 | integer |  | vendor_id |
+| ship_method_id | 运输方式编号 | integer |  | ship_method_id |
+| order_date | 下单日期 | date |  | order_date |
+| ship_date | 发货日期 | date |  | ship_date |
+| sub_total | 小计 | decimal | 美元，各行金额之和 | sub_total |
+| tax_amt | 税额 | decimal | 美元 | tax_amt |
+| freight | 运费 | decimal | 美元 | freight |
+| total_due | 应付总额 | decimal | 美元，小计 + 税额 + 运费 | total_due |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: purchase_order_id
+Display Key: purchase_order_id
+Incremental Key: 
+

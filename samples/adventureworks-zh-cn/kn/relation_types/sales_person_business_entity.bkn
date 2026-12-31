@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: sales_person_business_entity
+name: 销售员的员工
+tags: []
+---
+
+## RelationType: 销售员的员工
+
+从销售员找到对应的员工；反过来，一个员工可以对应多条销售员。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| sales_person | employee | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| business_entity_id | business_entity_id |
+

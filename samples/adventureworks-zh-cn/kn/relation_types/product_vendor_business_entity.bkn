@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: product_vendor_business_entity
+name: 供应商供货条件的供应商
+tags: []
+---
+
+## RelationType: 供应商供货条件的供应商
+
+从供应商供货条件找到对应的供应商；反过来，一个供应商可以对应多条供应商供货条件。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| product_vendor | vendor | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| business_entity_id | business_entity_id |
+

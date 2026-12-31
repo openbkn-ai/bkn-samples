@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: business_entity_address_address_type
+name: 主体地址关系的地址类型
+tags: []
+---
+
+## RelationType: 主体地址关系的地址类型
+
+从主体地址关系找到对应的地址类型；反过来，一个地址类型可以对应多条主体地址关系。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| business_entity_address | address_type | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| address_type_id | address_type_id |
+

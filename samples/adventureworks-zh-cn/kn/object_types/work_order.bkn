@@ -1,0 +1,42 @@
+---
+type: object_type
+id: work_order
+name: 生产工单
+tags: []
+---
+
+## ObjectType: 生产工单
+
+生产某个产品的工单。全部已经完工；end_date 晚于 due_date 的是逾期完工。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_work_order | work_order |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| work_order_id | 工单编号 | integer |  | work_order_id |
+| product_id | 产品编号 | integer |  | product_id |
+| order_qty | 计划数量 | integer |  | order_qty |
+| stocked_qty | 入库数量 | integer |  | stocked_qty |
+| scrapped_qty | 报废数量 | integer |  | scrapped_qty |
+| start_date | 开工日期 | date |  | start_date |
+| end_date | 完工日期 | date |  | end_date |
+| due_date | 要求完工日期 | date |  | due_date |
+| scrap_reason_id | 报废原因编号 | integer |  | scrap_reason_id |
+| late_days | 逾期天数 | integer | 完工日期晚于要求完工日期的天数，按期为 0 | late_days |
+| delivery_status | 交付状态 | string | 按期完工、逾期完工 | delivery_status |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: work_order_id
+Display Key: work_order_id
+Incremental Key: 
+

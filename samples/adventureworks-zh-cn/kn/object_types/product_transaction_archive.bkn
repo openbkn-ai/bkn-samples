@@ -1,0 +1,39 @@
+---
+type: object_type
+id: product_transaction_archive
+name: 产品流水（归档）
+tags: []
+---
+
+## ObjectType: 产品流水（归档）
+
+2026-01-26 及以前的产品出入记录。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_transaction_history_archive | transaction_history_archive |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| transaction_id | 流水编号 | integer |  | transaction_id |
+| product_id | 产品编号 | integer |  | product_id |
+| reference_order_id | 来源单据编号 | integer | 按流水类型分别是工单、销售订单或采购订单的编号 | reference_order_id |
+| reference_order_line_id | 来源单据行号 | integer |  | reference_order_line_id |
+| transaction_date | 流水日期 | date |  | transaction_date |
+| transaction_type | 流水类型 | string | W 生产工单，S 销售订单，P 采购订单 | transaction_type |
+| quantity | 数量 | integer | 都是正数，进出方向看流水类型 | quantity |
+| actual_cost | 实际成本 | decimal | 美元 | actual_cost |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: transaction_id
+Display Key: transaction_id
+Incremental Key: 
+

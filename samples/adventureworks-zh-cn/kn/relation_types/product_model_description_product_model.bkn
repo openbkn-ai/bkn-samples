@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: product_model_description_product_model
+name: 型号说明关系的产品型号
+tags: []
+---
+
+## RelationType: 型号说明关系的产品型号
+
+从型号说明关系找到对应的产品型号；反过来，一个产品型号可以对应多条型号说明关系。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| product_model_description | product_model | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| product_model_id | product_model_id |
+

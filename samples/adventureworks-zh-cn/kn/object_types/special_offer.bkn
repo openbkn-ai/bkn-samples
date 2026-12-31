@@ -1,0 +1,40 @@
+---
+type: object_type
+id: special_offer
+name: 促销
+tags: []
+---
+
+## ObjectType: 促销
+
+促销和批量折扣。编号 1 是“没有折扣”。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_special_offer | special_offer |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| special_offer_id | 促销编号 | integer |  | special_offer_id |
+| description | 说明 | string |  | description |
+| discount_pct | 折扣 | decimal | 小数，0.1 表示减一成 | discount_pct |
+| type | 促销类型 | string |  | type |
+| category | 适用对象 | string | 经销商、客户或不限 | category |
+| start_date | 开始日期 | date |  | start_date |
+| end_date | 结束日期 | date |  | end_date |
+| min_qty | 最低购买数量 | integer |  | min_qty |
+| max_qty | 最高购买数量 | integer |  | max_qty |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: special_offer_id
+Display Key: description
+Incremental Key: 
+

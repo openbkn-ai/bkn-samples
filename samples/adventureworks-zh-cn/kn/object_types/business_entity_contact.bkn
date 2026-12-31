@@ -1,0 +1,34 @@
+---
+type: object_type
+id: business_entity_contact
+name: 主体联系人关系
+tags: []
+---
+
+## ObjectType: 主体联系人关系
+
+记录门店或供应商的联系人是谁、担任什么角色。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_business_entity_contact | business_entity_contact |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| business_entity_id | 主体编号 | integer | 人员、员工、销售员、门店、供应商共用一套编号 | business_entity_id |
+| person_id | 联系人编号 | integer |  | person_id |
+| contact_type_id | 联系人角色编号 | integer |  | contact_type_id |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: business_entity_id, person_id, contact_type_id
+Display Key: business_entity_id
+Incremental Key: 
+

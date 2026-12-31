@@ -1,0 +1,35 @@
+---
+type: object_type
+id: shift
+name: 班次
+tags: []
+---
+
+## ObjectType: 班次
+
+早、中、晚班的起止时间。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_shift | shift |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| shift_id | 班次编号 | integer |  | shift_id |
+| name | 名称 | string |  | name |
+| start_time | 开始时间 | time |  | start_time |
+| end_time | 结束时间 | time |  | end_time |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: shift_id
+Display Key: name
+Incremental Key: 
+
