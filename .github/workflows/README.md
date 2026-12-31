@@ -20,7 +20,7 @@ review/verify 使用只读 GitHub token；可信 plan 脚本只能发布 pending
 
 plan 确定目标 SHA 后先发布 `sample-ai-review: pending`，防止同一提交复评时沿用旧成功。verdict 使用 `always()` 汇总并发布 success/failure/error：计划失败、取消或结果缺失不能写 success；若计划未能获得目标提交或运行被强制取消，状态保持缺失或 pending，同样不满足门槛。无需审核的普通评论事件不调用模型或改变提交状态。不能把 skipped 的审核 job 视为批准。
 
-第一轮没有写出有效结果，或 `coverage_notes` 非空时，review job 自动补审，最多两轮，读完剩余源码后重写结果。补审后仍有未读源码则照旧不批准。小文件会合并成 `review-data/bundles/` 供一次读取；每轮最多 600 轮次、15 美元。被拒绝的工具调用会列在日志里。
+第一轮没有写出有效结果，或 `coverage_notes` 非空时，review job 自动补审，最多两轮，读完剩余源码后重写结果。补审后仍有未读源码则照旧不批准，且下一轮会重读自上次完整读完以来变化过的所有 PR 文件；从未完整读完则重读全部。小文件会合并成 `review-data/bundles/` 供一次读取；每轮最多 600 轮次、15 美元。被拒绝的工具调用会列在日志里。
 
 ## 结论
 
