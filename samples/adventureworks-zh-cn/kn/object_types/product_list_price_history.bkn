@@ -1,0 +1,36 @@
+---
+type: object_type
+id: product_list_price_history
+name: 产品标价历史
+tags: []
+---
+
+## ObjectType: 产品标价历史
+
+产品标价的变化。end_date 为空的是现行标价。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_product_list_price_history | product_list_price_history |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| record_key | 记录编号 | string | 由本表主键各列拼成，日期写成 8 位数字，每条记录唯一 | record_key |
+| product_id | 产品编号 | integer |  | product_id |
+| start_date | 开始日期 | date |  | start_date |
+| end_date | 结束日期 | date | 为空表示现在仍有效 | end_date |
+| list_price | 标价 | decimal | 美元 | list_price |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: record_key
+Display Key: product_id
+Incremental Key: 
+

@@ -1,0 +1,405 @@
+---
+type: knowledge_network
+id: adventureworks_zh_cn
+name: 自行车制造商经营全景（AdventureWorks）
+tags: []
+branch: main
+---
+
+# 自行车制造商经营全景（AdventureWorks）
+
+一家虚构的自行车制造商的完整业务，70 个对象类，分 9 个概念组。数据来自微软 AdventureWorks 示例库，日期整体后移 546 天，数字没有改。
+
+业务日期是 2026-12-29，“现在、今天、当前”都指这一天。金额单位是美元。
+
+- 客户分两种：门店客户通过 store_id 找到门店，个人零售客户通过 person_id 找到人员。
+- 人员、员工、销售员、门店、供应商共用一套主体编号，地址和联系人都通过“往来主体”查到。
+- 员工的上下级通过 manager_id 逐级查。
+- 销售额按订单行的 line_total 或订单的 sub_total 计算，不含税和运费；total_due 含税和运费。
+- 产品总库存用产品的 stock_qty，它是产品库存里各地点 quantity 之和。供应状况看 supply_status，已停售的产品不算缺货。
+- 销售订单全部已发货，生产工单全部已完工；工单是否逾期看 delivery_status 和 late_days。
+- 年度、月度的销售、工单逾期率和采购拒收率先用“经营汇总”组里的对象类，不必逐条加总。
+- 门店订单到 2026-10-28 为止，网上的整车订单到 2026-11-26 为止；比较两年的销售时只比前 10 个月。
+- 采购比销售多记了几个月：有采购订单和产品流水的日期晚于业务日期，统计到“今天”为止时要按日期排除。
+
+
+## Network Overview
+
+### Object Types
+
+| ID | Name | File Path | Description |
+|----|------|-----------|-------------|
+| address | 地址 | `object_types/address.bkn` | ### Logic Properties |
+| address_type | 地址类型 | `object_types/address_type.bkn` | ### Logic Properties |
+| annual_summary | 年度经营概况 | `object_types/annual_summary.bkn` | ### Logic Properties |
+| bill_of_materials | 物料清单 | `object_types/bill_of_materials.bkn` | ### Logic Properties |
+| business_entity | 往来主体 | `object_types/business_entity.bkn` | ### Logic Properties |
+| business_entity_address | 主体地址关系 | `object_types/business_entity_address.bkn` | ### Logic Properties |
+| business_entity_contact | 主体联系人关系 | `object_types/business_entity_contact.bkn` | ### Logic Properties |
+| contact_type | 联系人角色 | `object_types/contact_type.bkn` | ### Logic Properties |
+| country_region | 国家地区 | `object_types/country_region.bkn` | ### Logic Properties |
+| country_region_currency | 国家货币关系 | `object_types/country_region_currency.bkn` | ### Logic Properties |
+| credit_card | 信用卡 | `object_types/credit_card.bkn` | ### Logic Properties |
+| culture | 语言 | `object_types/culture.bkn` | ### Logic Properties |
+| currency | 货币 | `object_types/currency.bkn` | ### Logic Properties |
+| currency_rate | 汇率 | `object_types/currency_rate.bkn` | ### Logic Properties |
+| customer | 客户 | `object_types/customer.bkn` | ### Logic Properties |
+| department | 部门 | `object_types/department.bkn` | ### Logic Properties |
+| document | 技术文档 | `object_types/document.bkn` | ### Logic Properties |
+| email_address | 邮箱 | `object_types/email_address.bkn` | ### Logic Properties |
+| employee | 员工 | `object_types/employee.bkn` | ### Logic Properties |
+| employee_department_history | 员工任职记录 | `object_types/employee_department_history.bkn` | ### Logic Properties |
+| employee_pay_history | 员工调薪记录 | `object_types/employee_pay_history.bkn` | ### Logic Properties |
+| illustration | 装配图 | `object_types/illustration.bkn` | ### Logic Properties |
+| job_candidate | 应聘者 | `object_types/job_candidate.bkn` | ### Logic Properties |
+| location | 库位与工作中心 | `object_types/location.bkn` | ### Logic Properties |
+| monthly_production | 月度生产 | `object_types/monthly_production.bkn` | ### Logic Properties |
+| monthly_sales | 月度销售 | `object_types/monthly_sales.bkn` | ### Logic Properties |
+| person | 人员 | `object_types/person.bkn` | ### Logic Properties |
+| person_credit_card | 人员信用卡关系 | `object_types/person_credit_card.bkn` | ### Logic Properties |
+| person_phone | 人员电话 | `object_types/person_phone.bkn` | ### Logic Properties |
+| phone_number_type | 电话类型 | `object_types/phone_number_type.bkn` | ### Logic Properties |
+| product | 产品 | `object_types/product.bkn` | ### Logic Properties |
+| product_category | 产品大类 | `object_types/product_category.bkn` | ### Logic Properties |
+| product_cost_history | 产品成本历史 | `object_types/product_cost_history.bkn` | ### Logic Properties |
+| product_description | 产品说明 | `object_types/product_description.bkn` | ### Logic Properties |
+| product_document | 产品文档关系 | `object_types/product_document.bkn` | ### Logic Properties |
+| product_inventory | 产品库存 | `object_types/product_inventory.bkn` | ### Logic Properties |
+| product_list_price_history | 产品标价历史 | `object_types/product_list_price_history.bkn` | ### Logic Properties |
+| product_model | 产品型号 | `object_types/product_model.bkn` | ### Logic Properties |
+| product_model_description | 型号说明关系 | `object_types/product_model_description.bkn` | ### Logic Properties |
+| product_model_illustration | 型号装配图关系 | `object_types/product_model_illustration.bkn` | ### Logic Properties |
+| product_photo | 产品图片 | `object_types/product_photo.bkn` | ### Logic Properties |
+| product_product_photo | 产品图片关系 | `object_types/product_product_photo.bkn` | ### Logic Properties |
+| product_review | 产品评价 | `object_types/product_review.bkn` | ### Logic Properties |
+| product_subcategory | 产品小类 | `object_types/product_subcategory.bkn` | ### Logic Properties |
+| product_transaction | 产品流水 | `object_types/product_transaction.bkn` | ### Logic Properties |
+| product_transaction_archive | 产品流水（归档） | `object_types/product_transaction_archive.bkn` | ### Logic Properties |
+| product_vendor | 供应商供货条件 | `object_types/product_vendor.bkn` | ### Logic Properties |
+| purchase_order | 采购订单 | `object_types/purchase_order.bkn` | ### Logic Properties |
+| purchase_order_detail | 采购订单行 | `object_types/purchase_order_detail.bkn` | ### Logic Properties |
+| sales_order | 销售订单 | `object_types/sales_order.bkn` | ### Logic Properties |
+| sales_order_detail | 销售订单行 | `object_types/sales_order_detail.bkn` | ### Logic Properties |
+| sales_order_reason | 订单购买原因关系 | `object_types/sales_order_reason.bkn` | ### Logic Properties |
+| sales_person | 销售员 | `object_types/sales_person.bkn` | ### Logic Properties |
+| sales_person_quota_history | 销售指标记录 | `object_types/sales_person_quota_history.bkn` | ### Logic Properties |
+| sales_reason | 购买原因 | `object_types/sales_reason.bkn` | ### Logic Properties |
+| sales_tax_rate | 销售税率 | `object_types/sales_tax_rate.bkn` | ### Logic Properties |
+| sales_territory | 销售区域 | `object_types/sales_territory.bkn` | ### Logic Properties |
+| sales_territory_history | 销售员区域记录 | `object_types/sales_territory_history.bkn` | ### Logic Properties |
+| scrap_reason | 报废原因 | `object_types/scrap_reason.bkn` | ### Logic Properties |
+| shift | 班次 | `object_types/shift.bkn` | ### Logic Properties |
+| ship_method | 运输方式 | `object_types/ship_method.bkn` | ### Logic Properties |
+| shopping_cart_item | 购物车明细 | `object_types/shopping_cart_item.bkn` | ### Logic Properties |
+| special_offer | 促销 | `object_types/special_offer.bkn` | ### Logic Properties |
+| special_offer_product | 促销产品关系 | `object_types/special_offer_product.bkn` | ### Logic Properties |
+| state_province | 州省 | `object_types/state_province.bkn` | ### Logic Properties |
+| store | 门店客户 | `object_types/store.bkn` | ### Logic Properties |
+| unit_measure | 计量单位 | `object_types/unit_measure.bkn` | ### Logic Properties |
+| vendor | 供应商 | `object_types/vendor.bkn` | ### Logic Properties |
+| work_order | 生产工单 | `object_types/work_order.bkn` | ### Logic Properties |
+| work_order_routing | 工单工序 | `object_types/work_order_routing.bkn` | ### Logic Properties |
+
+### Relation Types
+
+| ID | Name | File Path | Description |
+|----|------|-----------|-------------|
+| address_state_province | 地址的州省 | `relation_types/address_state_province.bkn` | | Source | Target | Type ||--------|--------|------|| address | state_province | direct | |
+| bill_of_materials_component | 物料清单的零件 | `relation_types/bill_of_materials_component.bkn` | | Source | Target | Type ||--------|--------|------|| bill_of_materials | product | direct | |
+| bill_of_materials_product_assembly | 物料清单的上级组件 | `relation_types/bill_of_materials_product_assembly.bkn` | | Source | Target | Type ||--------|--------|------|| bill_of_materials | product | direct | |
+| bill_of_materials_unit_measure | 物料清单的计量单位 | `relation_types/bill_of_materials_unit_measure.bkn` | | Source | Target | Type ||--------|--------|------|| bill_of_materials | unit_measure | direct | |
+| business_entity_address_address | 主体地址关系的地址 | `relation_types/business_entity_address_address.bkn` | | Source | Target | Type ||--------|--------|------|| business_entity_address | address | direct | |
+| business_entity_address_address_type | 主体地址关系的地址类型 | `relation_types/business_entity_address_address_type.bkn` | | Source | Target | Type ||--------|--------|------|| business_entity_address | address_type | direct | |
+| business_entity_address_business_entity | 主体地址关系的往来主体 | `relation_types/business_entity_address_business_entity.bkn` | | Source | Target | Type ||--------|--------|------|| business_entity_address | business_entity | direct | |
+| business_entity_contact_business_entity | 主体联系人关系的往来主体 | `relation_types/business_entity_contact_business_entity.bkn` | | Source | Target | Type ||--------|--------|------|| business_entity_contact | business_entity | direct | |
+| business_entity_contact_contact_type | 主体联系人关系的联系人角色 | `relation_types/business_entity_contact_contact_type.bkn` | | Source | Target | Type ||--------|--------|------|| business_entity_contact | contact_type | direct | |
+| business_entity_contact_person | 主体联系人关系的联系人 | `relation_types/business_entity_contact_person.bkn` | | Source | Target | Type ||--------|--------|------|| business_entity_contact | person | direct | |
+| country_region_currency_country_region | 国家货币关系的国家地区 | `relation_types/country_region_currency_country_region.bkn` | | Source | Target | Type ||--------|--------|------|| country_region_currency | country_region | direct | |
+| country_region_currency_currency | 国家货币关系的货币 | `relation_types/country_region_currency_currency.bkn` | | Source | Target | Type ||--------|--------|------|| country_region_currency | currency | direct | |
+| currency_rate_from_currency | 汇率的原货币 | `relation_types/currency_rate_from_currency.bkn` | | Source | Target | Type ||--------|--------|------|| currency_rate | currency | direct | |
+| currency_rate_to_currency | 汇率的目标货币 | `relation_types/currency_rate_to_currency.bkn` | | Source | Target | Type ||--------|--------|------|| currency_rate | currency | direct | |
+| customer_person | 客户的个人 | `relation_types/customer_person.bkn` | | Source | Target | Type ||--------|--------|------|| customer | person | direct | |
+| customer_store | 客户的门店 | `relation_types/customer_store.bkn` | | Source | Target | Type ||--------|--------|------|| customer | store | direct | |
+| customer_territory | 客户的销售区域 | `relation_types/customer_territory.bkn` | | Source | Target | Type ||--------|--------|------|| customer | sales_territory | direct | |
+| document_owner | 技术文档的负责人 | `relation_types/document_owner.bkn` | | Source | Target | Type ||--------|--------|------|| document | employee | direct | |
+| document_parent_node | 技术文档的上级文档 | `relation_types/document_parent_node.bkn` | | Source | Target | Type ||--------|--------|------|| document | document | direct | |
+| email_address_business_entity | 邮箱的人员 | `relation_types/email_address_business_entity.bkn` | | Source | Target | Type ||--------|--------|------|| email_address | person | direct | |
+| employee_business_entity | 员工的人员 | `relation_types/employee_business_entity.bkn` | | Source | Target | Type ||--------|--------|------|| employee | person | direct | |
+| employee_department_history_business_entity | 员工任职记录的员工 | `relation_types/employee_department_history_business_entity.bkn` | | Source | Target | Type ||--------|--------|------|| employee_department_history | employee | direct | |
+| employee_department_history_department | 员工任职记录的部门 | `relation_types/employee_department_history_department.bkn` | | Source | Target | Type ||--------|--------|------|| employee_department_history | department | direct | |
+| employee_department_history_shift | 员工任职记录的班次 | `relation_types/employee_department_history_shift.bkn` | | Source | Target | Type ||--------|--------|------|| employee_department_history | shift | direct | |
+| employee_manager | 员工的上级员工 | `relation_types/employee_manager.bkn` | | Source | Target | Type ||--------|--------|------|| employee | employee | direct | |
+| employee_pay_history_business_entity | 员工调薪记录的员工 | `relation_types/employee_pay_history_business_entity.bkn` | | Source | Target | Type ||--------|--------|------|| employee_pay_history | employee | direct | |
+| job_candidate_employee | 应聘者的员工 | `relation_types/job_candidate_employee.bkn` | | Source | Target | Type ||--------|--------|------|| job_candidate | employee | direct | |
+| monthly_production_subcategory | 月度生产的产品小类 | `relation_types/monthly_production_subcategory.bkn` | | Source | Target | Type ||--------|--------|------|| monthly_production | product_subcategory | direct | |
+| monthly_sales_category | 月度销售的产品大类 | `relation_types/monthly_sales_category.bkn` | | Source | Target | Type ||--------|--------|------|| monthly_sales | product_category | direct | |
+| monthly_sales_territory | 月度销售的销售区域 | `relation_types/monthly_sales_territory.bkn` | | Source | Target | Type ||--------|--------|------|| monthly_sales | sales_territory | direct | |
+| person_business_entity | 人员的往来主体 | `relation_types/person_business_entity.bkn` | | Source | Target | Type ||--------|--------|------|| person | business_entity | direct | |
+| person_credit_card_business_entity | 人员信用卡关系的人员 | `relation_types/person_credit_card_business_entity.bkn` | | Source | Target | Type ||--------|--------|------|| person_credit_card | person | direct | |
+| person_credit_card_credit_card | 人员信用卡关系的信用卡 | `relation_types/person_credit_card_credit_card.bkn` | | Source | Target | Type ||--------|--------|------|| person_credit_card | credit_card | direct | |
+| person_phone_business_entity | 人员电话的人员 | `relation_types/person_phone_business_entity.bkn` | | Source | Target | Type ||--------|--------|------|| person_phone | person | direct | |
+| person_phone_phone_number_type | 人员电话的电话类型 | `relation_types/person_phone_phone_number_type.bkn` | | Source | Target | Type ||--------|--------|------|| person_phone | phone_number_type | direct | |
+| product_cost_history_product | 产品成本历史的产品 | `relation_types/product_cost_history_product.bkn` | | Source | Target | Type ||--------|--------|------|| product_cost_history | product | direct | |
+| product_document_document_node | 产品文档关系的技术文档 | `relation_types/product_document_document_node.bkn` | | Source | Target | Type ||--------|--------|------|| product_document | document | direct | |
+| product_document_product | 产品文档关系的产品 | `relation_types/product_document_product.bkn` | | Source | Target | Type ||--------|--------|------|| product_document | product | direct | |
+| product_inventory_location | 产品库存的地点 | `relation_types/product_inventory_location.bkn` | | Source | Target | Type ||--------|--------|------|| product_inventory | location | direct | |
+| product_inventory_product | 产品库存的产品 | `relation_types/product_inventory_product.bkn` | | Source | Target | Type ||--------|--------|------|| product_inventory | product | direct | |
+| product_list_price_history_product | 产品标价历史的产品 | `relation_types/product_list_price_history_product.bkn` | | Source | Target | Type ||--------|--------|------|| product_list_price_history | product | direct | |
+| product_model_description_culture | 型号说明关系的语言 | `relation_types/product_model_description_culture.bkn` | | Source | Target | Type ||--------|--------|------|| product_model_description | culture | direct | |
+| product_model_description_product_description | 型号说明关系的产品说明 | `relation_types/product_model_description_product_description.bkn` | | Source | Target | Type ||--------|--------|------|| product_model_description | product_description | direct | |
+| product_model_description_product_model | 型号说明关系的产品型号 | `relation_types/product_model_description_product_model.bkn` | | Source | Target | Type ||--------|--------|------|| product_model_description | product_model | direct | |
+| product_model_illustration_illustration | 型号装配图关系的装配图 | `relation_types/product_model_illustration_illustration.bkn` | | Source | Target | Type ||--------|--------|------|| product_model_illustration | illustration | direct | |
+| product_model_illustration_product_model | 型号装配图关系的产品型号 | `relation_types/product_model_illustration_product_model.bkn` | | Source | Target | Type ||--------|--------|------|| product_model_illustration | product_model | direct | |
+| product_product_model | 产品的产品型号 | `relation_types/product_product_model.bkn` | | Source | Target | Type ||--------|--------|------|| product | product_model | direct | |
+| product_product_photo_product | 产品图片关系的产品 | `relation_types/product_product_photo_product.bkn` | | Source | Target | Type ||--------|--------|------|| product_product_photo | product | direct | |
+| product_product_photo_product_photo | 产品图片关系的图片 | `relation_types/product_product_photo_product_photo.bkn` | | Source | Target | Type ||--------|--------|------|| product_product_photo | product_photo | direct | |
+| product_product_subcategory | 产品的产品小类 | `relation_types/product_product_subcategory.bkn` | | Source | Target | Type ||--------|--------|------|| product | product_subcategory | direct | |
+| product_review_product | 产品评价的产品 | `relation_types/product_review_product.bkn` | | Source | Target | Type ||--------|--------|------|| product_review | product | direct | |
+| product_size_unit_measure | 产品的尺寸单位 | `relation_types/product_size_unit_measure.bkn` | | Source | Target | Type ||--------|--------|------|| product | unit_measure | direct | |
+| product_subcategory_product_category | 产品小类的产品大类 | `relation_types/product_subcategory_product_category.bkn` | | Source | Target | Type ||--------|--------|------|| product_subcategory | product_category | direct | |
+| product_transaction_archive_product | 产品流水（归档）的产品 | `relation_types/product_transaction_archive_product.bkn` | | Source | Target | Type ||--------|--------|------|| product_transaction_archive | product | direct | |
+| product_transaction_product | 产品流水的产品 | `relation_types/product_transaction_product.bkn` | | Source | Target | Type ||--------|--------|------|| product_transaction | product | direct | |
+| product_vendor_business_entity | 供应商供货条件的供应商 | `relation_types/product_vendor_business_entity.bkn` | | Source | Target | Type ||--------|--------|------|| product_vendor | vendor | direct | |
+| product_vendor_product | 供应商供货条件的产品 | `relation_types/product_vendor_product.bkn` | | Source | Target | Type ||--------|--------|------|| product_vendor | product | direct | |
+| product_vendor_unit_measure | 供应商供货条件的计量单位 | `relation_types/product_vendor_unit_measure.bkn` | | Source | Target | Type ||--------|--------|------|| product_vendor | unit_measure | direct | |
+| product_weight_unit_measure | 产品的重量单位 | `relation_types/product_weight_unit_measure.bkn` | | Source | Target | Type ||--------|--------|------|| product | unit_measure | direct | |
+| purchase_order_detail_product | 采购订单行的产品 | `relation_types/purchase_order_detail_product.bkn` | | Source | Target | Type ||--------|--------|------|| purchase_order_detail | product | direct | |
+| purchase_order_detail_purchase_order | 采购订单行的采购订单 | `relation_types/purchase_order_detail_purchase_order.bkn` | | Source | Target | Type ||--------|--------|------|| purchase_order_detail | purchase_order | direct | |
+| purchase_order_employee | 采购订单的制单员工 | `relation_types/purchase_order_employee.bkn` | | Source | Target | Type ||--------|--------|------|| purchase_order | employee | direct | |
+| purchase_order_ship_method | 采购订单的运输方式 | `relation_types/purchase_order_ship_method.bkn` | | Source | Target | Type ||--------|--------|------|| purchase_order | ship_method | direct | |
+| purchase_order_vendor | 采购订单的供应商 | `relation_types/purchase_order_vendor.bkn` | | Source | Target | Type ||--------|--------|------|| purchase_order | vendor | direct | |
+| sales_order_bill_to_address | 销售订单的账单地址 | `relation_types/sales_order_bill_to_address.bkn` | | Source | Target | Type ||--------|--------|------|| sales_order | address | direct | |
+| sales_order_credit_card | 销售订单的信用卡 | `relation_types/sales_order_credit_card.bkn` | | Source | Target | Type ||--------|--------|------|| sales_order | credit_card | direct | |
+| sales_order_currency_rate | 销售订单的汇率 | `relation_types/sales_order_currency_rate.bkn` | | Source | Target | Type ||--------|--------|------|| sales_order | currency_rate | direct | |
+| sales_order_customer | 销售订单的客户 | `relation_types/sales_order_customer.bkn` | | Source | Target | Type ||--------|--------|------|| sales_order | customer | direct | |
+| sales_order_detail_product | 销售订单行的产品 | `relation_types/sales_order_detail_product.bkn` | | Source | Target | Type ||--------|--------|------|| sales_order_detail | product | direct | |
+| sales_order_detail_sales_order | 销售订单行的销售订单 | `relation_types/sales_order_detail_sales_order.bkn` | | Source | Target | Type ||--------|--------|------|| sales_order_detail | sales_order | direct | |
+| sales_order_detail_special_offer | 销售订单行的促销 | `relation_types/sales_order_detail_special_offer.bkn` | | Source | Target | Type ||--------|--------|------|| sales_order_detail | special_offer | direct | |
+| sales_order_detail_special_offer_product | 销售订单行的促销产品关系 | `relation_types/sales_order_detail_special_offer_product.bkn` | | Source | Target | Type ||--------|--------|------|| sales_order_detail | special_offer_product | direct | |
+| sales_order_reason_sales_order | 订单购买原因关系的销售订单 | `relation_types/sales_order_reason_sales_order.bkn` | | Source | Target | Type ||--------|--------|------|| sales_order_reason | sales_order | direct | |
+| sales_order_reason_sales_reason | 订单购买原因关系的购买原因 | `relation_types/sales_order_reason_sales_reason.bkn` | | Source | Target | Type ||--------|--------|------|| sales_order_reason | sales_reason | direct | |
+| sales_order_sales_person | 销售订单的销售员 | `relation_types/sales_order_sales_person.bkn` | | Source | Target | Type ||--------|--------|------|| sales_order | sales_person | direct | |
+| sales_order_ship_method | 销售订单的运输方式 | `relation_types/sales_order_ship_method.bkn` | | Source | Target | Type ||--------|--------|------|| sales_order | ship_method | direct | |
+| sales_order_ship_to_address | 销售订单的送货地址 | `relation_types/sales_order_ship_to_address.bkn` | | Source | Target | Type ||--------|--------|------|| sales_order | address | direct | |
+| sales_order_territory | 销售订单的销售区域 | `relation_types/sales_order_territory.bkn` | | Source | Target | Type ||--------|--------|------|| sales_order | sales_territory | direct | |
+| sales_person_business_entity | 销售员的员工 | `relation_types/sales_person_business_entity.bkn` | | Source | Target | Type ||--------|--------|------|| sales_person | employee | direct | |
+| sales_person_quota_history_business_entity | 销售指标记录的销售员 | `relation_types/sales_person_quota_history_business_entity.bkn` | | Source | Target | Type ||--------|--------|------|| sales_person_quota_history | sales_person | direct | |
+| sales_person_territory | 销售员的销售区域 | `relation_types/sales_person_territory.bkn` | | Source | Target | Type ||--------|--------|------|| sales_person | sales_territory | direct | |
+| sales_tax_rate_state_province | 销售税率的州省 | `relation_types/sales_tax_rate_state_province.bkn` | | Source | Target | Type ||--------|--------|------|| sales_tax_rate | state_province | direct | |
+| sales_territory_country_region | 销售区域的国家地区 | `relation_types/sales_territory_country_region.bkn` | | Source | Target | Type ||--------|--------|------|| sales_territory | country_region | direct | |
+| sales_territory_history_business_entity | 销售员区域记录的销售员 | `relation_types/sales_territory_history_business_entity.bkn` | | Source | Target | Type ||--------|--------|------|| sales_territory_history | sales_person | direct | |
+| sales_territory_history_territory | 销售员区域记录的销售区域 | `relation_types/sales_territory_history_territory.bkn` | | Source | Target | Type ||--------|--------|------|| sales_territory_history | sales_territory | direct | |
+| shopping_cart_item_product | 购物车明细的产品 | `relation_types/shopping_cart_item_product.bkn` | | Source | Target | Type ||--------|--------|------|| shopping_cart_item | product | direct | |
+| special_offer_product_product | 促销产品关系的产品 | `relation_types/special_offer_product_product.bkn` | | Source | Target | Type ||--------|--------|------|| special_offer_product | product | direct | |
+| special_offer_product_special_offer | 促销产品关系的促销 | `relation_types/special_offer_product_special_offer.bkn` | | Source | Target | Type ||--------|--------|------|| special_offer_product | special_offer | direct | |
+| state_province_country_region | 州省的国家地区 | `relation_types/state_province_country_region.bkn` | | Source | Target | Type ||--------|--------|------|| state_province | country_region | direct | |
+| state_province_territory | 州省的销售区域 | `relation_types/state_province_territory.bkn` | | Source | Target | Type ||--------|--------|------|| state_province | sales_territory | direct | |
+| store_business_entity | 门店客户的往来主体 | `relation_types/store_business_entity.bkn` | | Source | Target | Type ||--------|--------|------|| store | business_entity | direct | |
+| store_sales_person | 门店客户的销售员 | `relation_types/store_sales_person.bkn` | | Source | Target | Type ||--------|--------|------|| store | sales_person | direct | |
+| vendor_business_entity | 供应商的往来主体 | `relation_types/vendor_business_entity.bkn` | | Source | Target | Type ||--------|--------|------|| vendor | business_entity | direct | |
+| work_order_product | 生产工单的产品 | `relation_types/work_order_product.bkn` | | Source | Target | Type ||--------|--------|------|| work_order | product | direct | |
+| work_order_routing_location | 工单工序的地点 | `relation_types/work_order_routing_location.bkn` | | Source | Target | Type ||--------|--------|------|| work_order_routing | location | direct | |
+| work_order_routing_product | 工单工序的产品 | `relation_types/work_order_routing_product.bkn` | | Source | Target | Type ||--------|--------|------|| work_order_routing | product | direct | |
+| work_order_routing_work_order | 工单工序的工单 | `relation_types/work_order_routing_work_order.bkn` | | Source | Target | Type ||--------|--------|------|| work_order_routing | work_order | direct | |
+| work_order_scrap_reason | 生产工单的报废原因 | `relation_types/work_order_scrap_reason.bkn` | | Source | Target | Type ||--------|--------|------|| work_order | scrap_reason | direct | |
+
+### Concept Groups
+
+| ID | Name | File Path | Description |
+|----|------|-----------|-------------|
+| finance | 税率与货币 | `concept_groups/finance.bkn` | 销售税率、货币和汇率。 |
+| human_resources | 人力资源 | `concept_groups/human_resources.bkn` | 部门、员工、班次、任职、调薪和应聘。 |
+| person | 人员与地址 | `concept_groups/person.bkn` | 人员、联系方式、地址和地区。 |
+| product | 产品资料 | `concept_groups/product.bkn` | 产品分类、型号、说明、图片、文档、标价和成本。 |
+| production | 生产与库存 | `concept_groups/production.bkn` | 物料清单、工单、工序、库存和产品流水。 |
+| purchasing | 采购与供应商 | `concept_groups/purchasing.bkn` | 供应商、供货条件和采购订单。 |
+| sales | 销售与客户 | `concept_groups/sales.bkn` | 客户、销售订单、促销、购物车和付款用的信用卡。 |
+| sales_team | 销售团队与区域 | `concept_groups/sales_team.bkn` | 销售员、销售指标和销售区域。 |
+| summary | 经营汇总 | `concept_groups/summary.bkn` | 按年、按月汇总好的销售、生产和采购质量，看板和问数先用这里。 |
+
+## Directory Structure
+
+```
+.
+├── network.bkn
+├── object_types/
+│   ├── address.bkn
+│   ├── address_type.bkn
+│   ├── annual_summary.bkn
+│   ├── bill_of_materials.bkn
+│   ├── business_entity.bkn
+│   ├── business_entity_address.bkn
+│   ├── business_entity_contact.bkn
+│   ├── contact_type.bkn
+│   ├── country_region.bkn
+│   ├── country_region_currency.bkn
+│   ├── credit_card.bkn
+│   ├── culture.bkn
+│   ├── currency.bkn
+│   ├── currency_rate.bkn
+│   ├── customer.bkn
+│   ├── department.bkn
+│   ├── document.bkn
+│   ├── email_address.bkn
+│   ├── employee.bkn
+│   ├── employee_department_history.bkn
+│   ├── employee_pay_history.bkn
+│   ├── illustration.bkn
+│   ├── job_candidate.bkn
+│   ├── location.bkn
+│   ├── monthly_production.bkn
+│   ├── monthly_sales.bkn
+│   ├── person.bkn
+│   ├── person_credit_card.bkn
+│   ├── person_phone.bkn
+│   ├── phone_number_type.bkn
+│   ├── product.bkn
+│   ├── product_category.bkn
+│   ├── product_cost_history.bkn
+│   ├── product_description.bkn
+│   ├── product_document.bkn
+│   ├── product_inventory.bkn
+│   ├── product_list_price_history.bkn
+│   ├── product_model.bkn
+│   ├── product_model_description.bkn
+│   ├── product_model_illustration.bkn
+│   ├── product_photo.bkn
+│   ├── product_product_photo.bkn
+│   ├── product_review.bkn
+│   ├── product_subcategory.bkn
+│   ├── product_transaction.bkn
+│   ├── product_transaction_archive.bkn
+│   ├── product_vendor.bkn
+│   ├── purchase_order.bkn
+│   ├── purchase_order_detail.bkn
+│   ├── sales_order.bkn
+│   ├── sales_order_detail.bkn
+│   ├── sales_order_reason.bkn
+│   ├── sales_person.bkn
+│   ├── sales_person_quota_history.bkn
+│   ├── sales_reason.bkn
+│   ├── sales_tax_rate.bkn
+│   ├── sales_territory.bkn
+│   ├── sales_territory_history.bkn
+│   ├── scrap_reason.bkn
+│   ├── shift.bkn
+│   ├── ship_method.bkn
+│   ├── shopping_cart_item.bkn
+│   ├── special_offer.bkn
+│   ├── special_offer_product.bkn
+│   ├── state_province.bkn
+│   ├── store.bkn
+│   ├── unit_measure.bkn
+│   ├── vendor.bkn
+│   ├── work_order.bkn
+│   └── work_order_routing.bkn
+├── relation_types/
+│   ├── address_state_province.bkn
+│   ├── bill_of_materials_component.bkn
+│   ├── bill_of_materials_product_assembly.bkn
+│   ├── bill_of_materials_unit_measure.bkn
+│   ├── business_entity_address_address.bkn
+│   ├── business_entity_address_address_type.bkn
+│   ├── business_entity_address_business_entity.bkn
+│   ├── business_entity_contact_business_entity.bkn
+│   ├── business_entity_contact_contact_type.bkn
+│   ├── business_entity_contact_person.bkn
+│   ├── country_region_currency_country_region.bkn
+│   ├── country_region_currency_currency.bkn
+│   ├── currency_rate_from_currency.bkn
+│   ├── currency_rate_to_currency.bkn
+│   ├── customer_person.bkn
+│   ├── customer_store.bkn
+│   ├── customer_territory.bkn
+│   ├── document_owner.bkn
+│   ├── document_parent_node.bkn
+│   ├── email_address_business_entity.bkn
+│   ├── employee_business_entity.bkn
+│   ├── employee_department_history_business_entity.bkn
+│   ├── employee_department_history_department.bkn
+│   ├── employee_department_history_shift.bkn
+│   ├── employee_manager.bkn
+│   ├── employee_pay_history_business_entity.bkn
+│   ├── job_candidate_employee.bkn
+│   ├── monthly_production_subcategory.bkn
+│   ├── monthly_sales_category.bkn
+│   ├── monthly_sales_territory.bkn
+│   ├── person_business_entity.bkn
+│   ├── person_credit_card_business_entity.bkn
+│   ├── person_credit_card_credit_card.bkn
+│   ├── person_phone_business_entity.bkn
+│   ├── person_phone_phone_number_type.bkn
+│   ├── product_cost_history_product.bkn
+│   ├── product_document_document_node.bkn
+│   ├── product_document_product.bkn
+│   ├── product_inventory_location.bkn
+│   ├── product_inventory_product.bkn
+│   ├── product_list_price_history_product.bkn
+│   ├── product_model_description_culture.bkn
+│   ├── product_model_description_product_description.bkn
+│   ├── product_model_description_product_model.bkn
+│   ├── product_model_illustration_illustration.bkn
+│   ├── product_model_illustration_product_model.bkn
+│   ├── product_product_model.bkn
+│   ├── product_product_photo_product.bkn
+│   ├── product_product_photo_product_photo.bkn
+│   ├── product_product_subcategory.bkn
+│   ├── product_review_product.bkn
+│   ├── product_size_unit_measure.bkn
+│   ├── product_subcategory_product_category.bkn
+│   ├── product_transaction_archive_product.bkn
+│   ├── product_transaction_product.bkn
+│   ├── product_vendor_business_entity.bkn
+│   ├── product_vendor_product.bkn
+│   ├── product_vendor_unit_measure.bkn
+│   ├── product_weight_unit_measure.bkn
+│   ├── purchase_order_detail_product.bkn
+│   ├── purchase_order_detail_purchase_order.bkn
+│   ├── purchase_order_employee.bkn
+│   ├── purchase_order_ship_method.bkn
+│   ├── purchase_order_vendor.bkn
+│   ├── sales_order_bill_to_address.bkn
+│   ├── sales_order_credit_card.bkn
+│   ├── sales_order_currency_rate.bkn
+│   ├── sales_order_customer.bkn
+│   ├── sales_order_detail_product.bkn
+│   ├── sales_order_detail_sales_order.bkn
+│   ├── sales_order_detail_special_offer.bkn
+│   ├── sales_order_detail_special_offer_product.bkn
+│   ├── sales_order_reason_sales_order.bkn
+│   ├── sales_order_reason_sales_reason.bkn
+│   ├── sales_order_sales_person.bkn
+│   ├── sales_order_ship_method.bkn
+│   ├── sales_order_ship_to_address.bkn
+│   ├── sales_order_territory.bkn
+│   ├── sales_person_business_entity.bkn
+│   ├── sales_person_quota_history_business_entity.bkn
+│   ├── sales_person_territory.bkn
+│   ├── sales_tax_rate_state_province.bkn
+│   ├── sales_territory_country_region.bkn
+│   ├── sales_territory_history_business_entity.bkn
+│   ├── sales_territory_history_territory.bkn
+│   ├── shopping_cart_item_product.bkn
+│   ├── special_offer_product_product.bkn
+│   ├── special_offer_product_special_offer.bkn
+│   ├── state_province_country_region.bkn
+│   ├── state_province_territory.bkn
+│   ├── store_business_entity.bkn
+│   ├── store_sales_person.bkn
+│   ├── vendor_business_entity.bkn
+│   ├── work_order_product.bkn
+│   ├── work_order_routing_location.bkn
+│   ├── work_order_routing_product.bkn
+│   ├── work_order_routing_work_order.bkn
+│   └── work_order_scrap_reason.bkn
+└── concept_groups/
+    ├── finance.bkn
+    ├── human_resources.bkn
+    ├── person.bkn
+    ├── product.bkn
+    ├── production.bkn
+    ├── purchasing.bkn
+    ├── sales.bkn
+    ├── sales_team.bkn
+    └── summary.bkn
+```

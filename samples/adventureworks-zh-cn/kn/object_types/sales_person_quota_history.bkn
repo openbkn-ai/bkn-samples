@@ -1,0 +1,35 @@
+---
+type: object_type
+id: sales_person_quota_history
+name: 销售指标记录
+tags: []
+---
+
+## ObjectType: 销售指标记录
+
+销售员各期的销售指标。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_sales_person_quota_history | sales_person_quota_history |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| record_key | 记录编号 | string | 由本表主键各列拼成，日期写成 8 位数字，每条记录唯一 | record_key |
+| business_entity_id | 销售员编号 | integer |  | business_entity_id |
+| quota_date | 指标日期 | date |  | quota_date |
+| sales_quota | 销售指标 | decimal | 美元 | sales_quota |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: record_key
+Display Key: business_entity_id
+Incremental Key: 
+

@@ -1,0 +1,470 @@
+apiVersion: workshop.openbkn.ai/v1
+app:
+  name: AdventureWorks 经营看板
+  description: 看今年的销售和交付，找出要先查的逾期工单、要先补的产品和要约谈的供应商。业务日期固定为 2026-12-29。
+dependencies:
+  knowledgeNetwork:
+    id: adventureworks_zh_cn
+    name: 自行车制造商经营全景（AdventureWorks）
+sources:
+  - id: years
+    label: 年度经营概况
+    objectType: annual_summary
+    key: year
+    computed:
+      - { name: salesWan, label: 销售额, kind: formula, expr: sales_amount / 10000 }
+      - { name: storeWan, label: 门店销售额, kind: formula, expr: store_sales / 10000 }
+      - { name: onlineWan, label: 网上销售额, kind: formula, expr: online_sales / 10000 }
+    formats:
+      salesWan: { unit: 万美元, decimals: 0 }
+      storeWan: { unit: 万美元, decimals: 0 }
+      onlineWan: { unit: 万美元, decimals: 0 }
+      comparable_growth: { unit: "%", decimals: 1 }
+      late_rate: { unit: "%", decimals: 1 }
+      reject_rate: { unit: "%", decimals: 1 }
+      average_late_days: { unit: 天, decimals: 1 }
+      late_count: { unit: 张, decimals: 0 }
+      year: { decimals: 0 }
+  - id: thisYear
+    label: 今年
+    objectType: annual_summary
+    key: year
+    from: { source: years, where: [{ field: year, op: eq, value: 2026 }] }
+  - id: lastYear
+    label: 去年
+    objectType: annual_summary
+    key: year
+    from: { source: years, where: [{ field: year, op: eq, value: 2025 }] }
+  - id: sales
+    label: 月度销售
+    objectType: monthly_sales
+    key: sales_key
+    computed:
+      - { name: salesWan, label: 销售额, kind: formula, expr: sales_amount / 10000 }
+    formats:
+      salesWan: { unit: 万美元, decimals: 1 }
+  - id: salesThisYear
+    label: 今年的月度销售
+    objectType: monthly_sales
+    key: sales_key
+    from: { source: sales, where: [{ field: month_start, op: onOrAfter, value: "2026-01-01" }] }
+  - id: production
+    label: 月度生产
+    objectType: monthly_production
+    key: production_key
+  - id: productionThisYear
+    label: 今年的月度生产
+    objectType: monthly_production
+    key: production_key
+    from: { source: production, where: [{ field: month_start, op: onOrAfter, value: "2026-01-01" }] }
+  - id: products
+    label: 产品
+    objectType: product
+    key: product_id
+    computed:
+      - { name: salesWan, label: 今年销售额, kind: formula, expr: sales_amount_ytd / 10000 }
+      - name: supplyWay
+        label: 补货方式
+        kind: classify
+        cases:
+          - { when: [{ field: make_flag, op: eq, value: 是 }], value: 排生产 }
+        otherwise: { value: 下采购单 }
+    formats:
+      salesWan: { unit: 万美元, decimals: 1 }
+      late_rate_ytd: { unit: "%", decimals: 1 }
+  - id: restock
+    label: 要先补的产品
+    objectType: product
+    key: product_id
+    from:
+      source: products
+      where:
+        - { field: supply_status, op: eq, value: 低于再订货点 }
+        - { field: sales_qty_ytd, op: gt, value: 0 }
+  - id: madeThisYear
+    label: 今年生产过的产品
+    objectType: product
+    key: product_id
+    from: { source: products, where: [{ field: work_order_count_ytd, op: gt, value: 0 }] }
+  - id: vendors
+    label: 供应商
+    objectType: vendor
+    key: business_entity_id
+    computed:
+      - { name: purchaseWan, label: 今年采购金额, kind: formula, expr: purchase_amount_ytd / 10000 }
+    formats:
+      purchaseWan: { unit: 万美元, decimals: 1 }
+      reject_rate_ytd: { unit: "%", decimals: 1 }
+      reject_rate_before: { unit: "%", decimals: 1 }
+  - id: activeVendors
+    label: 今年有收货的供应商
+    objectType: vendor
+    key: business_entity_id
+    from: { source: vendors, where: [{ field: received_qty_ytd, op: gt, value: 0 }] }
+  - id: badVendors
+    label: 拒收率偏高的供应商
+    objectType: vendor
+    key: business_entity_id
+    from: { source: vendors, where: [{ field: quality_status, op: eq, value: 拒收率偏高 }] }
+variables:
+  - { name: asOf, label: 基准日期, kind: asOf, default: "2026-12-29" }
+pages:
+  - id: overview
+    title: 今年经营
+    icon: dashboard
+    layout: { type: free, columns: 2, sidePosition: left, sideWidth: 300, asideWidth: 0, gap: normal, grid: fine }
+    linking: auto
+    regions:
+      cells:
+        - id: lead
+          type: text
+          follow: false
+          frame: { x: 0, y: 0, w: 24, h: 3 }
+          config:
+            content: |-
+              ## 销售在涨，交付没跟上：今年 {lateRate}% 的工单逾期完工，去年是 {lateRateBefore}%
+
+              先办三件事：补 **{restock}** 个缺货但今年还在卖的产品；查整车和车轮的工单，它们占全部逾期的一半以上；约谈 **{badVendors}** 家拒收率偏高的供应商。
+            values:
+              - { name: lateRate, source: thisYear, aggregate: max, valueField: late_rate }
+              - { name: lateRateBefore, source: lastYear, aggregate: max, valueField: late_rate }
+              - { name: restock, source: restock, aggregate: count }
+              - { name: badVendors, source: badVendors, aggregate: count }
+        - id: figures
+          type: metricCards
+          follow: false
+          click: none
+          frame: { x: 0, y: 3, w: 24, h: 4 }
+          config:
+            source: thisYear
+            items:
+              - { label: 工单逾期率（%）, description: 完工晚于要求日期的工单占比, aggregate: max, valueField: late_rate, tone: danger }
+              - { label: 今年销售额（万美元）, description: 门店与网上合计，不含税和运费, aggregate: max, valueField: salesWan, tone: neutral }
+              - { label: 可比销售增长（%）, description: 今年 1–10 月与去年同期相比, aggregate: max, valueField: comparable_growth, tone: neutral }
+              - { label: 采购拒收率（%）, description: 拒收数量占收货数量的比例, aggregate: max, valueField: reject_rate, tone: neutral }
+        - id: restockTop
+          type: objectTable
+          click: select
+          frame: { x: 0, y: 7, w: 13, h: 16 }
+          config:
+            title: 先补这些产品
+            description: 库存低于再订货点、今年还有销售的产品，按今年销售额从高到低。
+            source: restock
+            columns:
+              - { field: name, label: 产品, format: text }
+              - { field: stock_qty, label: 总库存, format: number }
+              - { field: reorder_point, label: 再订货点, format: number }
+              - { field: salesWan, label: 今年销售额, format: number }
+              - { field: supplyWay, label: 补货方式, format: tag }
+            sortField: salesWan
+            sortOrder: desc
+            pageSize: 6
+        - id: lateByYear
+          type: trendChart
+          follow: false
+          click: none
+          frame: { x: 13, y: 7, w: 11, h: 16 }
+          config:
+            title: 工单逾期率（%）
+            description: 按要求完工日期归年；2023 年只有 12 月的工单。
+            source: years
+            axis: category
+            category: year
+            sort: category
+            series:
+              - { label: 工单逾期率（%）, aggregate: max, valueField: late_rate, chart: bar }
+  - id: sales
+    title: 销售从哪来
+    icon: chart
+    layout: { type: free, columns: 2, sidePosition: left, sideWidth: 300, asideWidth: 0, gap: normal, grid: fine }
+    linking: auto
+    regions:
+      cells:
+        - id: lead
+          type: text
+          follow: false
+          frame: { x: 0, y: 0, w: 24, h: 3 }
+          config:
+            content: |-
+              ## 今年销售 {total} 万美元，网上从去年的 {onlineBefore} 万美元涨到 {online} 万美元
+
+              门店今年 {store} 万美元，去年 {storeBefore} 万美元。门店订单只记录到 10 月 28 日，网上的整车订单只记录到 11 月 26 日，所以最后两个月偏低，不是销售下滑。
+            values:
+              - { name: total, source: thisYear, aggregate: max, valueField: salesWan }
+              - { name: online, source: thisYear, aggregate: max, valueField: onlineWan }
+              - { name: onlineBefore, source: lastYear, aggregate: max, valueField: onlineWan }
+              - { name: store, source: thisYear, aggregate: max, valueField: storeWan }
+              - { name: storeBefore, source: lastYear, aggregate: max, valueField: storeWan }
+        - id: byMonth
+          type: trendChart
+          frame: { x: 0, y: 3, w: 24, h: 12 }
+          config:
+            title: 每月销售额（万美元）
+            description: 近 24 个月，按渠道堆叠。点某个月，下面只看那个月。
+            source: sales
+            axis: time
+            grain: month
+            months: 24
+            segmentBy: channel
+            series:
+              - { label: 销售额, dateField: month_start, aggregate: sum, valueField: salesWan, chart: bar }
+        - id: byTerritory
+          type: pivotTable
+          frame: { x: 0, y: 15, w: 14, h: 20 }
+          config:
+            title: 今年各区域的销售额（万美元）
+            description: 点一行，整页只看这个区域。
+            source: salesThisYear
+            dimension: territory_name
+            measures:
+              - { label: 合计, aggregate: sum, valueField: salesWan }
+              - { label: 门店, aggregate: sum, valueField: salesWan, when: [{ field: channel, op: eq, value: 门店 }] }
+              - { label: 网上, aggregate: sum, valueField: salesWan, when: [{ field: channel, op: eq, value: 网上 }] }
+            limit: 10
+            bars: true
+        - id: byCategory
+          type: pivotTable
+          frame: { x: 14, y: 15, w: 10, h: 11 }
+          config:
+            title: 今年各产品大类的销售额（万美元）
+            description: 点一行，整页只看这个大类。
+            source: salesThisYear
+            dimension: category_name
+            measures:
+              - { label: 销售额, aggregate: sum, valueField: salesWan }
+              - { label: 销量（件）, aggregate: sum, valueField: order_qty }
+            limit: 5
+            bars: true
+  - id: production
+    title: 查逾期工单
+    icon: calendar
+    layout: { type: free, columns: 2, sidePosition: left, sideWidth: 300, asideWidth: 0, gap: normal, grid: fine }
+    linking: auto
+    regions:
+      cells:
+        - id: lead
+          type: text
+          follow: false
+          frame: { x: 0, y: 0, w: 24, h: 3 }
+          config:
+            content: |-
+              ## 今年 {late} 张工单逾期，其中整车和车轮 {bikes} 张，先查这几类
+
+              逾期的工单平均晚 {days} 天完工。每个月的逾期率都在三成多，不是某个月的意外。
+            values:
+              - { name: late, source: thisYear, aggregate: max, valueField: late_count }
+              - { name: days, source: thisYear, aggregate: max, valueField: average_late_days }
+              - name: bikes
+                source: productionThisYear
+                aggregate: sum
+                valueField: late_count
+                when: [{ field: subcategory_name, op: in, values: [Mountain Bikes, Road Bikes, Touring Bikes, Wheels] }]
+        - id: byMonth
+          type: trendChart
+          frame: { x: 0, y: 3, w: 12, h: 17 }
+          config:
+            title: 每月工单数与逾期数
+            description: 按要求完工日期归月；工单数据到 12 月上旬为止。
+            source: production
+            axis: time
+            grain: month
+            months: 12
+            series:
+              - { label: 工单, dateField: month_start, aggregate: sum, valueField: work_order_count, chart: bar }
+              - { label: 逾期, dateField: month_start, aggregate: sum, valueField: late_count, chart: bar }
+        - id: bySubcategory
+          type: pivotTable
+          frame: { x: 12, y: 3, w: 12, h: 17 }
+          config:
+            title: 今年逾期最多的 8 个产品小类
+            description: 点一行，下面只看这一类的产品。
+            source: productionThisYear
+            dimension: subcategory_name
+            measures:
+              - { label: 逾期（张）, aggregate: sum, valueField: late_count }
+              - { label: 工单（张）, aggregate: sum, valueField: work_order_count }
+              - { label: 报废（件）, aggregate: sum, valueField: scrapped_qty }
+            limit: 8
+            bars: true
+        - id: byProduct
+          type: objectTable
+          click: select
+          frame: { x: 0, y: 20, w: 24, h: 17 }
+          config:
+            title: 逾期最多的产品
+            description: 今年生产过的产品，按逾期工单数从多到少。
+            source: madeThisYear
+            columns:
+              - { field: name, label: 产品, format: text }
+              - { field: subcategory_name, label: 产品小类, format: text }
+              - { field: late_work_order_count_ytd, label: 逾期工单, format: number }
+              - { field: work_order_count_ytd, label: 工单, format: number }
+              - { field: late_rate_ytd, label: 逾期率, format: number }
+              - { field: days_to_manufacture, label: 生产天数, format: number }
+            sortField: late_work_order_count_ytd
+            sortOrder: desc
+            pageSize: 8
+  - id: restock
+    title: 补货
+    icon: task
+    layout: { type: free, columns: 2, sidePosition: left, sideWidth: 300, asideWidth: 0, gap: normal, grid: fine }
+    linking: auto
+    regions:
+      cells:
+        - id: lead
+          type: text
+          follow: false
+          frame: { x: 0, y: 0, w: 24, h: 3 }
+          config:
+            content: |-
+              ## 先补 {all} 个缺货但今年还在卖的产品：{made} 个排生产，{buy} 个下采购单
+
+              它们今年卖了 {sales} 万美元，其中 {zero} 个库存已经是 0。另有 {quiet} 个产品也低于再订货点，但今年没有销售，可以晚一步。
+            values:
+              - { name: all, source: restock, aggregate: count }
+              - { name: made, source: restock, aggregate: count, when: [{ field: make_flag, op: eq, value: 是 }] }
+              - { name: buy, source: restock, aggregate: count, when: [{ field: make_flag, op: eq, value: 否 }] }
+              - { name: sales, source: restock, aggregate: sum, valueField: salesWan }
+              - { name: zero, source: restock, aggregate: count, when: [{ field: stock_qty, op: eq, value: 0 }] }
+              - name: quiet
+                source: products
+                aggregate: count
+                when: [{ field: supply_status, op: eq, value: 低于再订货点 }, { field: sales_qty_ytd, op: eq, value: 0 }]
+        - id: list
+          type: objectTable
+          click: select
+          frame: { x: 0, y: 3, w: 16, h: 20 }
+          config:
+            title: 先补的产品
+            description: 按今年销售额从高到低。点一行，看供应商和用到它的产品。
+            source: restock
+            columns:
+              - { field: name, label: 产品, format: text }
+              - { field: supplyWay, label: 补货方式, format: tag }
+              - { field: stock_qty, label: 总库存, format: number }
+              - { field: reorder_point, label: 再订货点, format: number }
+              - { field: sales_qty_ytd, label: 今年销量, format: number }
+              - { field: salesWan, label: 今年销售额, format: number }
+            sortField: salesWan
+            sortOrder: desc
+            pageSize: 8
+        - id: bySubcategory
+          type: pivotTable
+          frame: { x: 16, y: 3, w: 8, h: 16 }
+          config:
+            title: 缺在哪几类
+            description: 缺口是补到安全库存还差的件数。点一行，左边只看这一类。
+            source: restock
+            dimension: subcategory_name
+            measures:
+              - { label: 缺口（件）, aggregate: sum, valueField: shortage_qty }
+              - { label: 产品（个）, aggregate: count }
+            limit: 8
+            bars: true
+    detail:
+      id: detail
+      type: objectDetail
+      config:
+        title: 产品
+        source: products
+        fields: [product_number, category_name, subcategory_name, supply_status, stock_qty, reorder_point, safety_stock_level, shortage_qty, sales_qty_ytd, work_order_count_ytd, late_rate_ytd, days_to_manufacture, standard_cost, list_price]
+        related:
+          - { label: 能供应它的供应商, objectType: vendor, path: [product_vendor_product, product_vendor_business_entity], fields: [name, reject_rate_ytd, preferred_vendor_status, last_order_date], limit: 10 }
+          - { label: 用到它的产品, objectType: product, path: [bill_of_materials_component, bill_of_materials_product_assembly], fields: [name, supply_status, sales_qty_ytd], limit: 10 }
+  - id: vendors
+    title: 约谈供应商
+    icon: team
+    layout: { type: free, columns: 2, sidePosition: left, sideWidth: 300, asideWidth: 0, gap: normal, grid: fine }
+    linking: auto
+    regions:
+      cells:
+        - id: lead
+          type: text
+          follow: false
+          frame: { x: 0, y: 0, w: 24, h: 3 }
+          config:
+            content: |-
+              ## {bad} 家供应商今年的拒收率不低于 5%，先约谈收货量大的 {big} 家
+
+              全部供应商的拒收率今年是 {rate}%，去年是 {rateBefore}%：总体在好转，收货量大的这 {big} 家却在变差。
+            values:
+              - { name: bad, source: badVendors, aggregate: count }
+              - { name: big, source: badVendors, aggregate: count, when: [{ field: received_qty_ytd, op: gte, value: 1000 }] }
+              - { name: rate, source: thisYear, aggregate: max, valueField: reject_rate }
+              - { name: rateBefore, source: lastYear, aggregate: max, valueField: reject_rate }
+        - id: list
+          type: objectTable
+          click: select
+          frame: { x: 0, y: 3, w: 24, h: 11 }
+          config:
+            title: 要约谈的供应商
+            description: 按今年拒收数量从多到少。点一行，看它供应哪些产品。
+            source: badVendors
+            columns:
+              - { field: name, label: 供应商, format: text }
+              - { field: rejected_qty_ytd, label: 今年拒收（件）, format: number }
+              - { field: received_qty_ytd, label: 今年收货（件）, format: number }
+              - { field: reject_rate_ytd, label: 今年拒收率, format: number }
+              - { field: reject_rate_before, label: 往年拒收率, format: number }
+              - { field: purchaseWan, label: 今年采购金额, format: number }
+              - { field: preferred_vendor_status, label: 首选供应商, format: tag }
+            sortField: rejected_qty_ytd
+            sortOrder: desc
+            pageSize: 5
+        - id: all
+          type: objectTable
+          click: select
+          frame: { x: 0, y: 14, w: 24, h: 17 }
+          config:
+            title: 今年有收货的全部供应商
+            description: 按今年采购金额从高到低。
+            source: activeVendors
+            columns:
+              - { field: name, label: 供应商, format: text }
+              - { field: purchaseWan, label: 今年采购金额, format: number }
+              - { field: purchase_order_count_ytd, label: 今年采购订单, format: number }
+              - { field: received_qty_ytd, label: 今年收货（件）, format: number }
+              - { field: reject_rate_ytd, label: 今年拒收率, format: number }
+              - { field: quality_status, label: 质量状况, format: tag }
+              - { field: last_order_date, label: 最近下单, format: date }
+            sortField: purchaseWan
+            sortOrder: desc
+            pageSize: 8
+    detail:
+      id: detail
+      type: objectDetail
+      config:
+        title: 供应商
+        source: vendors
+        fields: [account_number, credit_rating, preferred_vendor_status, active_flag, purchase_order_count_ytd, purchase_amount_ytd, received_qty_ytd, rejected_qty_ytd, reject_rate_ytd, reject_rate_before, last_order_date]
+        related:
+          - { label: 供应的产品, objectType: product, path: [product_vendor_business_entity, product_vendor_product], fields: [name, supply_status, stock_qty, reorder_point], limit: 20 }
+theme:
+  name: default
+  mode: light
+  colorPrimary: "#255db0"
+  colorAccent: "#6d4fc2"
+  colorBg: "#f3f5f8"
+  colorSurface: "#ffffff"
+  colorSurfaceAlt: "#f8fafc"
+  colorBorder: "#dfe5ec"
+  colorText: "#203043"
+  colorTextMuted: "#607086"
+  colorSuccess: "#267257"
+  colorWarning: "#9b4e12"
+  colorDanger: "#b42318"
+  colorInfo: "#1f6f9f"
+  chartPalette:
+    - "#255db0"
+    - "#e0883a"
+    - "#2f9e77"
+    - "#d0453a"
+    - "#6d4fc2"
+    - "#3a9fc0"
+    - "#8a97a8"
+  fontFamily: '"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
+  fontSize: 13
+  radius: 8
+  shadow: subtle
+  density: comfortable
+  surface: plain

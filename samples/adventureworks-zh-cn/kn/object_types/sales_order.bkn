@@ -1,0 +1,54 @@
+---
+type: object_type
+id: sales_order
+name: 销售订单
+tags: []
+---
+
+## ObjectType: 销售订单
+
+客户下的订单。全部已经发货（status 为 5）。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_sales_order_header | sales_order_header |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| sales_order_id | 销售订单编号 | integer |  | sales_order_id |
+| revision_number | 修订次数 | integer |  | revision_number |
+| order_date | 下单日期 | date |  | order_date |
+| due_date | 承诺交期 | date |  | due_date |
+| ship_date | 发货日期 | date |  | ship_date |
+| status | 状态 | integer | 1 处理中，2 已批准，3 缺货待补，4 已拒绝，5 已发货，6 已取消。本数据全部为 5 | status |
+| online_order_flag | 是否网上下单 | string | 是为客户自己在网上下单，否为销售员下单；取值：是、否 | online_order_flag |
+| sales_order_number | 销售订单号 | string |  | sales_order_number |
+| purchase_order_number | 客户采购单号 | string |  | purchase_order_number |
+| account_number | 账号 | string |  | account_number |
+| customer_id | 客户编号 | integer |  | customer_id |
+| sales_person_id | 销售员编号 | integer |  | sales_person_id |
+| territory_id | 销售区域编号 | integer |  | territory_id |
+| bill_to_address_id | 账单地址编号 | integer |  | bill_to_address_id |
+| ship_to_address_id | 送货地址编号 | integer |  | ship_to_address_id |
+| ship_method_id | 运输方式编号 | integer |  | ship_method_id |
+| currency_rate_id | 汇率编号 | integer | 有值表示这张订单用到外币汇率 | currency_rate_id |
+| sub_total | 小计 | decimal | 美元，各行金额之和 | sub_total |
+| tax_amt | 税额 | decimal | 美元 | tax_amt |
+| freight | 运费 | decimal | 美元 | freight |
+| total_due | 应收总额 | decimal | 美元，小计 + 税额 + 运费 | total_due |
+| comment | 备注 | string |  | comment |
+| credit_card_id | 信用卡编号 | integer | 为空表示没有用信用卡 | credit_card_id |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: sales_order_id
+Display Key: sales_order_number
+Incremental Key: 
+

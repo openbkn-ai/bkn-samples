@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: product_inventory_location
+name: 产品库存的地点
+tags: []
+---
+
+## RelationType: 产品库存的地点
+
+从产品库存找到对应的库位与工作中心；反过来，一个库位与工作中心可以对应多条产品库存。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| product_inventory | location | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| location_id | location_id |
+

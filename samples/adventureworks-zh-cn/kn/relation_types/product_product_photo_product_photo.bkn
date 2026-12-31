@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: product_product_photo_product_photo
+name: 产品图片关系的图片
+tags: []
+---
+
+## RelationType: 产品图片关系的图片
+
+从产品图片关系找到对应的产品图片；反过来，一个产品图片可以对应多条产品图片关系。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| product_product_photo | product_photo | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| product_photo_id | product_photo_id |
+

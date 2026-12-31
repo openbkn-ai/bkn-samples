@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: product_review_product
+name: 产品评价的产品
+tags: []
+---
+
+## RelationType: 产品评价的产品
+
+从产品评价找到对应的产品；反过来，一个产品可以对应多条产品评价。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| product_review | product | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| product_id | product_id |
+

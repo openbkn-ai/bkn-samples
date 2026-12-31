@@ -1,0 +1,36 @@
+---
+type: object_type
+id: customer
+name: 客户
+tags: []
+---
+
+## ObjectType: 客户
+
+下单的客户。store_id 有值是门店客户，只有 person_id 有值是个人零售客户。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_customer | customer |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| customer_id | 客户编号 | integer |  | customer_id |
+| person_id | 个人编号 | integer | 零售客户本人，或门店客户的联系人 | person_id |
+| store_id | 门店编号 | integer |  | store_id |
+| territory_id | 销售区域编号 | integer |  | territory_id |
+| account_number | 账号 | string |  | account_number |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: customer_id
+Display Key: account_number
+Incremental Key: 
+

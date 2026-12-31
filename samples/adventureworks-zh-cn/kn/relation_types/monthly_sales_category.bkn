@@ -1,0 +1,24 @@
+---
+type: relation_type
+id: monthly_sales_category
+name: 月度销售的产品大类
+tags: []
+---
+
+## RelationType: 月度销售的产品大类
+
+从月度销售找到对应的产品大类；反过来，一个产品大类可以对应多条月度销售。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| monthly_sales | product_category | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| product_category_id | product_category_id |
+
+

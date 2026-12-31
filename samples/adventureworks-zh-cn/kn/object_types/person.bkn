@@ -1,0 +1,54 @@
+---
+type: object_type
+id: person
+name: 人员
+tags: []
+---
+
+## ObjectType: 人员
+
+所有人员：员工、零售客户、门店和供应商的联系人。person_type 区分身份。个人零售客户还有年收入、职业、学历、子女数等资料。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_person | person |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| business_entity_id | 人员编号 | integer |  | business_entity_id |
+| person_type | 人员身份 | string | SC 门店联系人，IN 个人零售客户，SP 销售员，EM 其他员工，VC 供应商联系人，GC 一般联系人 | person_type |
+| name_style | 姓名顺序 | string | 否为名在前，是为姓在前；取值：是、否 | name_style |
+| title | 称谓 | string |  | title |
+| first_name | 名 | string |  | first_name |
+| middle_name | 中间名 | string |  | middle_name |
+| last_name | 姓 | string |  | last_name |
+| suffix | 后缀 | string |  | suffix |
+| email_promotion | 促销邮件意愿 | integer | 0 不接收，1 接收本公司的，2 也接收合作伙伴的 | email_promotion |
+| total_purchase_ytd | 今年累计购买额 | decimal | 美元，原库记录的数，不会随订单变化 | total_purchase_ytd |
+| date_first_purchase | 首次购买日期 | date | 只有个人零售客户有值，等于第一张订单的下单日期 | date_first_purchase |
+| birth_date | 出生日期 | date | 只有个人零售客户有值，没有平移 | birth_date |
+| gender | 性别 | string | M 男，F 女 | gender |
+| marital_status | 婚姻状况 | string | M 已婚，S 单身 | marital_status |
+| yearly_income | 年收入区间 | string | 美元，例如 50001-75000 | yearly_income |
+| education | 学历 | string |  | education |
+| occupation | 职业 | string |  | occupation |
+| total_children | 子女数 | integer |  | total_children |
+| number_children_at_home | 在家子女数 | integer |  | number_children_at_home |
+| home_owner_flag | 是否有房 | string | 取值：是、否 | home_owner_flag |
+| number_cars_owned | 汽车数 | integer |  | number_cars_owned |
+| commute_distance | 通勤距离 | string | 例如 1-2 Miles | commute_distance |
+| additional_contact_info | 补充联系信息 | string | 只有 10 人有值 | additional_contact_info |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: business_entity_id
+Display Key: last_name
+Incremental Key: 
+

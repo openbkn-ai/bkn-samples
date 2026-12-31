@@ -1,0 +1,35 @@
+---
+type: object_type
+id: credit_card
+name: 信用卡
+tags: []
+---
+
+## ObjectType: 信用卡
+
+客户付款用的信用卡。只有卡种和到期时间，不含卡号。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_credit_card | credit_card |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| credit_card_id | 信用卡编号 | integer |  | credit_card_id |
+| card_type | 卡种 | string |  | card_type |
+| exp_month | 到期月份 | integer |  | exp_month |
+| exp_year | 到期年份 | integer | 后移 22 年 | exp_year |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: credit_card_id
+Display Key: card_type
+Incremental Key: 
+

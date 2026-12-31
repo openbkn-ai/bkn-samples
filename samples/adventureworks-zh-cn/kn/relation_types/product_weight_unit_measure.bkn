@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: product_weight_unit_measure
+name: 产品的重量单位
+tags: []
+---
+
+## RelationType: 产品的重量单位
+
+从产品找到对应的计量单位；反过来，一个计量单位可以对应多条产品。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| product | unit_measure | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| weight_unit_measure_code | unit_measure_code |
+

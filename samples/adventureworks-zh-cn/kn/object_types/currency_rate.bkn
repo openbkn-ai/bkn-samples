@@ -1,0 +1,37 @@
+---
+type: object_type
+id: currency_rate
+name: 汇率
+tags: []
+---
+
+## ObjectType: 汇率
+
+每天的汇率。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_currency_rate | currency_rate |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| currency_rate_id | 汇率编号 | integer |  | currency_rate_id |
+| currency_rate_date | 汇率日期 | date |  | currency_rate_date |
+| from_currency_code | 原货币代码 | string |  | from_currency_code |
+| to_currency_code | 目标货币代码 | string |  | to_currency_code |
+| average_rate | 当日平均汇率 | decimal |  | average_rate |
+| end_of_day_rate | 当日收盘汇率 | decimal |  | end_of_day_rate |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: currency_rate_id
+Display Key: currency_rate_id
+Incremental Key: 
+

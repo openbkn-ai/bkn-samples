@@ -1,0 +1,41 @@
+---
+type: object_type
+id: job_candidate
+name: 应聘者
+tags: []
+---
+
+## ObjectType: 应聘者
+
+投递简历的人。employee_id 有值表示已经录用。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_job_candidate | job_candidate |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| job_candidate_id | 应聘者编号 | integer |  | job_candidate_id |
+| employee_id | 员工编号 | integer | 已录用时有值 | employee_id |
+| candidate_name | 姓名 | string |  | candidate_name |
+| email | 邮箱 | string |  | email |
+| country_region | 所在国家 | string |  | country_region |
+| city | 所在城市 | string |  | city |
+| latest_job_title | 最近职位 | string |  | latest_job_title |
+| latest_employer | 最近雇主 | string |  | latest_employer |
+| degrees | 学历 | string |  | degrees |
+| resume | 简历全文 | string | 里面的日期没有平移 | resume |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: job_candidate_id
+Display Key: candidate_name
+Incremental Key: 
+

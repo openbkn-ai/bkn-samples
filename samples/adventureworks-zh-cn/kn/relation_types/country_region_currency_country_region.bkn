@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: country_region_currency_country_region
+name: 国家货币关系的国家地区
+tags: []
+---
+
+## RelationType: 国家货币关系的国家地区
+
+从国家货币关系找到对应的国家地区；反过来，一个国家地区可以对应多条国家货币关系。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| country_region_currency | country_region | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| country_region_code | country_region_code |
+

@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: bill_of_materials_product_assembly
+name: 物料清单的上级组件
+tags: []
+---
+
+## RelationType: 物料清单的上级组件
+
+从物料清单找到对应的产品；反过来，一个产品可以对应多条物料清单。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| bill_of_materials | product | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| product_assembly_id | product_id |
+

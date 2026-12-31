@@ -1,0 +1,38 @@
+---
+type: object_type
+id: product_review
+name: 产品评价
+tags: []
+---
+
+## ObjectType: 产品评价
+
+客户对产品的评分和评论。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_product_review | product_review |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| product_review_id | 评价编号 | integer |  | product_review_id |
+| product_id | 产品编号 | integer |  | product_id |
+| reviewer_name | 评价人 | string |  | reviewer_name |
+| review_date | 评价日期 | date |  | review_date |
+| email_address | 邮箱 | string |  | email_address |
+| rating | 评分 | integer | 1 到 5 分，5 分最高 | rating |
+| comments | 评论 | string |  | comments |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: product_review_id
+Display Key: reviewer_name
+Incremental Key: 
+

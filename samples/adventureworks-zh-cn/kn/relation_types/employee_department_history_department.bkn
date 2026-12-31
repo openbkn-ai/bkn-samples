@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: employee_department_history_department
+name: 员工任职记录的部门
+tags: []
+---
+
+## RelationType: 员工任职记录的部门
+
+从员工任职记录找到对应的部门；反过来，一个部门可以对应多条员工任职记录。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| employee_department_history | department | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| department_id | department_id |
+

@@ -1,0 +1,36 @@
+---
+type: object_type
+id: sales_tax_rate
+name: 销售税率
+tags: []
+---
+
+## ObjectType: 销售税率
+
+各州省的税率。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_sales_tax_rate | sales_tax_rate |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| sales_tax_rate_id | 税率编号 | integer |  | sales_tax_rate_id |
+| state_province_id | 州省编号 | integer |  | state_province_id |
+| tax_type | 适用范围 | integer | 1 零售，2 批发，3 全部 | tax_type |
+| tax_rate | 税率 | decimal | 百分数 | tax_rate |
+| name | 名称 | string |  | name |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: sales_tax_rate_id
+Display Key: name
+Incremental Key: 
+

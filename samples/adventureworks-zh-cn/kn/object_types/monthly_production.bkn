@@ -1,0 +1,40 @@
+---
+type: object_type
+id: monthly_production
+name: 月度生产
+tags: []
+---
+
+## ObjectType: 月度生产
+
+每月、每个产品小类的工单汇总，按要求完工日期归月。算工单逾期率时用逾期工单数之和除以工单数之和。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_monthly_production | monthly_production |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| production_key | 汇总编号 | string | 年月-小类编号，没有小类的为 0 | production_key |
+| month_start | 月份 | date | 当月第一天 | month_start |
+| product_subcategory_id | 产品小类编号 | integer | 没有小类的零件为空 | product_subcategory_id |
+| subcategory_name | 产品小类名称 | string | 没有小类的记为“未分小类” | subcategory_name |
+| work_order_count | 工单数 | integer |  | work_order_count |
+| late_count | 逾期工单数 | integer | 完工日期晚于要求完工日期的工单 | late_count |
+| late_days_total | 逾期天数合计 | integer |  | late_days_total |
+| order_qty | 计划数量 | integer |  | order_qty |
+| scrapped_qty | 报废数量 | integer |  | scrapped_qty |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: production_key
+Display Key: production_key
+Incremental Key: 
+

@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: product_model_illustration_illustration
+name: 型号装配图关系的装配图
+tags: []
+---
+
+## RelationType: 型号装配图关系的装配图
+
+从型号装配图关系找到对应的装配图；反过来，一个装配图可以对应多条型号装配图关系。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| product_model_illustration | illustration | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| illustration_id | illustration_id |
+

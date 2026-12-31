@@ -1,0 +1,35 @@
+---
+type: object_type
+id: ship_method
+name: 运输方式
+tags: []
+---
+
+## ObjectType: 运输方式
+
+承运方式和基本运费。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_ship_method | ship_method |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| ship_method_id | 运输方式编号 | integer |  | ship_method_id |
+| name | 名称 | string |  | name |
+| ship_base | 最低运费 | decimal | 美元 | ship_base |
+| ship_rate | 每磅运费 | decimal | 美元 | ship_rate |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: ship_method_id
+Display Key: name
+Incremental Key: 
+

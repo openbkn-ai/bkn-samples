@@ -1,0 +1,36 @@
+---
+type: object_type
+id: employee_pay_history
+name: 员工调薪记录
+tags: []
+---
+
+## ObjectType: 员工调薪记录
+
+员工每次调薪后的时薪。日期最近的一条是当前时薪。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_employee_pay_history | employee_pay_history |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| record_key | 记录编号 | string | 由本表主键各列拼成，日期写成 8 位数字，每条记录唯一 | record_key |
+| business_entity_id | 员工编号 | integer |  | business_entity_id |
+| rate_change_date | 调薪日期 | date |  | rate_change_date |
+| rate | 时薪 | decimal | 美元 | rate |
+| pay_frequency | 发薪频率 | integer | 1 每月，2 每两周 | pay_frequency |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: record_key
+Display Key: business_entity_id
+Incremental Key: 
+

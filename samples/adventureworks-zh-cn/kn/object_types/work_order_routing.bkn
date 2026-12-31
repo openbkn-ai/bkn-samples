@@ -1,0 +1,42 @@
+---
+type: object_type
+id: work_order_routing
+name: 工单工序
+tags: []
+---
+
+## ObjectType: 工单工序
+
+工单在各工作中心的加工步骤，有计划和实际的时间、成本。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_work_order_routing | work_order_routing |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| work_order_id | 工单编号 | integer |  | work_order_id |
+| product_id | 产品编号 | integer |  | product_id |
+| operation_sequence | 工序号 | integer |  | operation_sequence |
+| location_id | 地点编号 | integer |  | location_id |
+| scheduled_start_date | 计划开始日期 | date |  | scheduled_start_date |
+| scheduled_end_date | 计划结束日期 | date |  | scheduled_end_date |
+| actual_start_date | 实际开始日期 | date |  | actual_start_date |
+| actual_end_date | 实际结束日期 | date |  | actual_end_date |
+| actual_resource_hrs | 实际工时 | decimal | 小时 | actual_resource_hrs |
+| planned_cost | 计划成本 | decimal | 美元 | planned_cost |
+| actual_cost | 实际成本 | decimal | 美元 | actual_cost |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: work_order_id, product_id, operation_sequence
+Display Key: work_order_id
+Incremental Key: 
+

@@ -1,0 +1,36 @@
+---
+type: object_type
+id: product_inventory
+name: 产品库存
+tags: []
+---
+
+## ObjectType: 产品库存
+
+产品在各地点的现有数量。某产品的总库存要把各地点加起来。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_product_inventory | product_inventory |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| product_id | 产品编号 | integer |  | product_id |
+| location_id | 地点编号 | integer |  | location_id |
+| shelf | 货架 | string |  | shelf |
+| bin | 货位 | integer |  | bin |
+| quantity | 数量 | integer |  | quantity |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: product_id, location_id
+Display Key: product_id
+Incremental Key: 
+

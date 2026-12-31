@@ -1,0 +1,38 @@
+---
+type: object_type
+id: address
+name: 地址
+tags: []
+---
+
+## ObjectType: 地址
+
+街道地址，客户、门店、供应商和员工共用。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_address | address |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| address_id | 地址编号 | integer |  | address_id |
+| address_line1 | 地址一 | string |  | address_line1 |
+| address_line2 | 地址二 | string |  | address_line2 |
+| city | 城市 | string |  | city |
+| state_province_id | 州省编号 | integer |  | state_province_id |
+| postal_code | 邮编 | string |  | postal_code |
+| spatial_location | 坐标 | string | WKT 格式：POINT (经度 纬度) | spatial_location |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: address_id
+Display Key: address_line1
+Incremental Key: 
+

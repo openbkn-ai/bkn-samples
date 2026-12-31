@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: sales_order_credit_card
+name: 销售订单的信用卡
+tags: []
+---
+
+## RelationType: 销售订单的信用卡
+
+从销售订单找到对应的信用卡；反过来，一个信用卡可以对应多条销售订单。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| sales_order | credit_card | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| credit_card_id | credit_card_id |
+

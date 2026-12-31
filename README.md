@@ -60,6 +60,8 @@ An independent external agent answers the questions through MCP. Reference answe
 
 ## Develop and publish
 
+Development candidate: [Bicycle manufacturer on AdventureWorks (Chinese)](samples/adventureworks-zh-cn/), with Microsoft's AdventureWorks sales, production, purchasing, inventory, and people data, and the AdventureWorks 经营看板 Workshop app. It has not been installed through the sample service yet.
+
 Development candidate: [Ecommerce operations (Chinese)](samples/ecommerce-ops-zh-cn/), with a business data snapshot, metrics, functions, Skills, and event rules. It will enter the online catalog after fixed-package acceptance and publication.
 
 Start with the [Sample Development Guide](docs/SAMPLE_DEVELOPMENT_GUIDE.md). For local development, use an [openbkn CLI](https://github.com/openbkn-ai/bkn-sdk) compatible with your platform and Python 3.11+ with the dependencies required by the sample's scripts.

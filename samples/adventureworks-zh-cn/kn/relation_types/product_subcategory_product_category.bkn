@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: product_subcategory_product_category
+name: 产品小类的产品大类
+tags: []
+---
+
+## RelationType: 产品小类的产品大类
+
+从产品小类找到对应的产品大类；反过来，一个产品大类可以对应多条产品小类。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| product_subcategory | product_category | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| product_category_id | product_category_id |
+

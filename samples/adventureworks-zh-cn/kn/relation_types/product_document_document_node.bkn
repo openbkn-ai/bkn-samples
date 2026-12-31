@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: product_document_document_node
+name: 产品文档关系的技术文档
+tags: []
+---
+
+## RelationType: 产品文档关系的技术文档
+
+从产品文档关系找到对应的技术文档；反过来，一个技术文档可以对应多条产品文档关系。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| product_document | document | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| document_node | document_node |
+

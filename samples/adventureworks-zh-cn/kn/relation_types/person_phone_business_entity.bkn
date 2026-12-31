@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: person_phone_business_entity
+name: 人员电话的人员
+tags: []
+---
+
+## RelationType: 人员电话的人员
+
+从人员电话找到对应的人员；反过来，一个人员可以对应多条人员电话。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| person_phone | person | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| business_entity_id | business_entity_id |
+

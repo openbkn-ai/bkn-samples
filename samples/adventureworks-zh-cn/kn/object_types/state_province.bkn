@@ -1,0 +1,37 @@
+---
+type: object_type
+id: state_province
+name: 州省
+tags: []
+---
+
+## ObjectType: 州省
+
+州或省，归属某个国家和销售区域。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_state_province | state_province |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| state_province_id | 州省编号 | integer |  | state_province_id |
+| state_province_code | 州省代码 | string |  | state_province_code |
+| country_region_code | 国家地区代码 | string |  | country_region_code |
+| is_only_state_province_flag | 是否无州省代码 | string | 是表示没有州省代码，用国家代码代替；取值：是、否 | is_only_state_province_flag |
+| name | 名称 | string |  | name |
+| territory_id | 销售区域编号 | integer |  | territory_id |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: state_province_id
+Display Key: name
+Incremental Key: 
+

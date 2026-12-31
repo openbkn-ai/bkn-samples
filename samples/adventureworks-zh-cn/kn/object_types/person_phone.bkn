@@ -1,0 +1,34 @@
+---
+type: object_type
+id: person_phone
+name: 人员电话
+tags: []
+---
+
+## ObjectType: 人员电话
+
+人员的电话，一个人可以有多个。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_person_phone | person_phone |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| business_entity_id | 人员编号 | integer |  | business_entity_id |
+| phone_number | 电话号码 | string |  | phone_number |
+| phone_number_type_id | 电话类型编号 | integer |  | phone_number_type_id |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: business_entity_id, phone_number, phone_number_type_id
+Display Key: phone_number
+Incremental Key: 
+

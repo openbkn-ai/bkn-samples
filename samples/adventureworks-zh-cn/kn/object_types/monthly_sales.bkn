@@ -1,0 +1,41 @@
+---
+type: object_type
+id: monthly_sales
+name: 月度销售
+tags: []
+---
+
+## ObjectType: 月度销售
+
+每月、每个渠道、销售区域和产品大类的销售汇总。算月度、年度、渠道、区域或大类的销售额时直接加总这里，比逐条加订单行快。门店订单到 2026-10-28 为止，网上的整车订单到 2026-11-26 为止，所以 2026 年 11、12 月的销售额偏低。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | aw_resource_monthly_sales | monthly_sales |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| sales_key | 汇总编号 | string | 年月-渠道-区域编号-大类编号 | sales_key |
+| month_start | 月份 | date | 当月第一天 | month_start |
+| channel | 渠道 | string | 门店、网上 | channel |
+| territory_id | 销售区域编号 | integer |  | territory_id |
+| territory_name | 销售区域名称 | string |  | territory_name |
+| product_category_id | 产品大类编号 | integer |  | product_category_id |
+| category_name | 产品大类名称 | string |  | category_name |
+| order_line_count | 订单行数 | integer |  | order_line_count |
+| order_qty | 销量 | integer |  | order_qty |
+| sales_amount | 销售额 | decimal | 订单行金额之和，不含税和运费，美元 | sales_amount |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: sales_key
+Display Key: sales_key
+Incremental Key: 
+

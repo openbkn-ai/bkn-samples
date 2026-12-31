@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: product_vendor_unit_measure
+name: 供应商供货条件的计量单位
+tags: []
+---
+
+## RelationType: 供应商供货条件的计量单位
+
+从供应商供货条件找到对应的计量单位；反过来，一个计量单位可以对应多条供应商供货条件。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| product_vendor | unit_measure | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| unit_measure_code | unit_measure_code |
+

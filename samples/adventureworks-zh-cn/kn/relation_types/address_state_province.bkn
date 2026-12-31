@@ -1,0 +1,23 @@
+---
+type: relation_type
+id: address_state_province
+name: 地址的州省
+tags: []
+---
+
+## RelationType: 地址的州省
+
+从地址找到对应的州省；反过来，一个州省可以对应多条地址。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| address | state_province | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| state_province_id | state_province_id |
+
