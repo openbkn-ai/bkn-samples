@@ -1,0 +1,41 @@
+---
+type: object_type
+id: sales_order_line
+name: 销售订单行
+tags: []
+---
+
+## ObjectType: 销售订单行
+
+销售订单里的一行商品。picking_completed_when 为空表示这一行还没有拣完。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_order_lines | order_lines |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| order_line_id | 订单行编号 | integer |  | order_line_id |
+| order_id | 订单编号 | integer |  | order_id |
+| stock_item_id | 商品编号 | integer |  | stock_item_id |
+| description | 行描述 | string | 通常就是商品名称 | description |
+| package_type_id | 包装类型编号 | integer |  | package_type_id |
+| quantity | 数量 | integer | 单位见包装类型 | quantity |
+| unit_price | 单价 | decimal | 元，不含税 | unit_price |
+| tax_rate | 税率 | decimal | 百分数 | tax_rate |
+| picked_quantity | 已拣数量 | integer |  | picked_quantity |
+| picking_completed_when | 拣货完成时间 | datetime | 为空表示还没有拣完 | picking_completed_when |
+| line_status | 订单行状态 | string | 未拣完、已拣完 | line_status |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: order_line_id
+Display Key: order_line_id
+Incremental Key:

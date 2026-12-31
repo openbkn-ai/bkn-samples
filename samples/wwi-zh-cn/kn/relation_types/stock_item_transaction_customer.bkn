@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: stock_item_transaction_customer
+name: 库存流水的客户
+tags: []
+---
+
+## RelationType: 库存流水的客户
+
+从库存流水找到对应的客户；反过来，一个客户可以对应多条库存流水。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| stock_item_transaction | customer | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| customer_id | customer_id |

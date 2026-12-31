@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: stock_item_transaction_invoice
+name: 库存流水的发票
+tags: []
+---
+
+## RelationType: 库存流水的发票
+
+从库存流水找到对应的销售发票；反过来，一个销售发票可以对应多条库存流水。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| stock_item_transaction | invoice | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| invoice_id | invoice_id |

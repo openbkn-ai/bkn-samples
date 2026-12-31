@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: customer_delivery_method
+name: 客户的送货方式
+tags: []
+---
+
+## RelationType: 客户的送货方式
+
+从客户找到对应的送货方式；反过来，一个送货方式可以对应多条客户。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| customer | delivery_method | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| delivery_method_id | delivery_method_id |

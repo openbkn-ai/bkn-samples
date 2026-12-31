@@ -1,0 +1,53 @@
+---
+type: object_type
+id: invoice
+name: 销售发票
+tags: []
+---
+
+## ObjectType: 销售发票
+
+发货时开出的发票，也记录送货结果。confirmed_delivery_time 为空表示还没有送达。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_invoices | invoices |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| invoice_id | 发票编号 | integer |  | invoice_id |
+| customer_id | 客户编号 | integer |  | customer_id |
+| bill_to_customer_id | 付款客户编号 | integer | 由谁付款，分店通常由总店付 | bill_to_customer_id |
+| order_id | 订单编号 | integer |  | order_id |
+| delivery_method_id | 送货方式编号 | integer |  | delivery_method_id |
+| contact_person_id | 联系人编号 | integer |  | contact_person_id |
+| accounts_person_id | 客户财务联系人编号 | integer |  | accounts_person_id |
+| salesperson_person_id | 销售员编号 | integer |  | salesperson_person_id |
+| packed_by_person_id | 打包人编号 | integer |  | packed_by_person_id |
+| invoice_date | 开票日期 | date |  | invoice_date |
+| customer_purchase_order_number | 客户采购单号 | string |  | customer_purchase_order_number |
+| is_credit_note | 是否贷项凭证 | string | “是”表示冲减，不是正常发票 | is_credit_note |
+| credit_note_reason | 冲减原因 | string |  | credit_note_reason |
+| comments | 备注 | string |  | comments |
+| delivery_instructions | 送货说明 | string |  | delivery_instructions |
+| internal_comments | 内部备注 | string |  | internal_comments |
+| total_dry_items | 常温件数 | integer |  | total_dry_items |
+| total_chiller_items | 冷藏件数 | integer |  | total_chiller_items |
+| delivery_run | 送货线路 | string |  | delivery_run |
+| run_position | 线路中的顺序 | string |  | run_position |
+| returned_delivery_data | 送货记录 | string | JSON，含每次送货的时间、司机和结果 | returned_delivery_data |
+| confirmed_delivery_time | 确认送达时间 | datetime | 为空表示还没有送达 | confirmed_delivery_time |
+| confirmed_received_by | 签收人 | string |  | confirmed_received_by |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: invoice_id
+Display Key: invoice_id
+Incremental Key:

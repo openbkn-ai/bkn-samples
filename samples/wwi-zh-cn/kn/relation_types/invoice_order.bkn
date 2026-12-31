@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: invoice_order
+name: 销售发票的订单
+tags: []
+---
+
+## RelationType: 销售发票的订单
+
+从销售发票找到对应的销售订单；反过来，一个销售订单可以对应多条销售发票。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| invoice | sales_order | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| order_id | order_id |

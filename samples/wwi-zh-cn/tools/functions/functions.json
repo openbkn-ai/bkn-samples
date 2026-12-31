@@ -1,0 +1,366 @@
+{
+  "name": "WWI_采购办理_样例",
+  "description": "WWI 采购样例的函数：采购单和积压确认单的新建、修改、办理和删除，以及采购方案试算。",
+  "functions": [
+    {
+      "id": "po_create",
+      "name": "新建采购单",
+      "description": "新建一张草稿采购单，带一行明细。供应商按商品自动确定，单价按最近成本价乘每箱件数计算。",
+      "inputs": [
+        {
+          "name": "stock_item_id",
+          "type": "number",
+          "description": "商品编号",
+          "required": true
+        },
+        {
+          "name": "ordered_outers",
+          "type": "number",
+          "description": "订购箱数，大于 0 的整数",
+          "required": true
+        },
+        {
+          "name": "expected_delivery_date",
+          "type": "string",
+          "description": "预计到货日期，YYYY-MM-DD，不早于 2026-12-29",
+          "required": true
+        },
+        {
+          "name": "remark",
+          "type": "string",
+          "description": "备注",
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "message",
+          "type": "string",
+          "description": "结果说明",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "po_update",
+      "name": "修改采购单",
+      "description": "修改预计到货日期或备注，不填的项保持原值。已完成、已取消的采购单不能改。",
+      "inputs": [
+        {
+          "name": "po_no",
+          "type": "string",
+          "description": "采购单号",
+          "required": true
+        },
+        {
+          "name": "expected_delivery_date",
+          "type": "string",
+          "description": "预计到货日期，YYYY-MM-DD，不早于 2026-12-29",
+          "required": false
+        },
+        {
+          "name": "remark",
+          "type": "string",
+          "description": "备注",
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "message",
+          "type": "string",
+          "description": "结果说明",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "po_submit",
+      "name": "确认下单",
+      "description": "把草稿采购单转为待到货。",
+      "inputs": [
+        {
+          "name": "po_no",
+          "type": "string",
+          "description": "采购单号",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "message",
+          "type": "string",
+          "description": "结果说明",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "po_delete",
+      "name": "删除采购单",
+      "description": "删除草稿采购单和它的全部明细。已下单的不能删除。",
+      "inputs": [
+        {
+          "name": "po_no",
+          "type": "string",
+          "description": "采购单号",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "message",
+          "type": "string",
+          "description": "结果说明",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "line_add",
+      "name": "新增采购明细",
+      "description": "给草稿采购单加一行商品。商品必须由这张单的供应商供货。",
+      "inputs": [
+        {
+          "name": "po_no",
+          "type": "string",
+          "description": "采购单号",
+          "required": true
+        },
+        {
+          "name": "stock_item_id",
+          "type": "number",
+          "description": "商品编号",
+          "required": true
+        },
+        {
+          "name": "ordered_outers",
+          "type": "number",
+          "description": "订购箱数，大于 0 的整数",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "message",
+          "type": "string",
+          "description": "结果说明",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "line_update",
+      "name": "修改订购箱数",
+      "description": "修改一行采购明细的订购箱数，并记录原因。不能少于已收箱数。",
+      "inputs": [
+        {
+          "name": "line_no",
+          "type": "string",
+          "description": "采购明细号",
+          "required": true
+        },
+        {
+          "name": "ordered_outers",
+          "type": "number",
+          "description": "订购箱数，大于 0 的整数",
+          "required": true
+        },
+        {
+          "name": "change_reason",
+          "type": "string",
+          "description": "修改原因",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "message",
+          "type": "string",
+          "description": "结果说明",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "line_delete",
+      "name": "删除采购明细",
+      "description": "删除草稿采购单里的一行明细。",
+      "inputs": [
+        {
+          "name": "line_no",
+          "type": "string",
+          "description": "采购明细号",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "message",
+          "type": "string",
+          "description": "结果说明",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "bc_create",
+      "name": "新建积压确认单",
+      "description": "就一位客户的一种商品，请客户确认历史积压订单是否仍需要。积压行数和数量按未拣完订单自动统计。",
+      "inputs": [
+        {
+          "name": "stock_item_id",
+          "type": "number",
+          "description": "商品编号",
+          "required": true
+        },
+        {
+          "name": "customer_id",
+          "type": "number",
+          "description": "客户编号",
+          "required": true
+        },
+        {
+          "name": "due_date",
+          "type": "string",
+          "description": "答复期限，YYYY-MM-DD，不早于 2026-12-29",
+          "required": true
+        },
+        {
+          "name": "remark",
+          "type": "string",
+          "description": "备注",
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "message",
+          "type": "string",
+          "description": "结果说明",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "bc_update",
+      "name": "修改积压确认单",
+      "description": "修改答复期限或备注，不填的项保持原值。",
+      "inputs": [
+        {
+          "name": "confirm_no",
+          "type": "string",
+          "description": "确认单号",
+          "required": true
+        },
+        {
+          "name": "due_date",
+          "type": "string",
+          "description": "答复期限，YYYY-MM-DD，不早于 2026-12-29",
+          "required": false
+        },
+        {
+          "name": "remark",
+          "type": "string",
+          "description": "备注",
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "message",
+          "type": "string",
+          "description": "结果说明",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "bc_reply",
+      "name": "登记客户答复",
+      "description": "登记客户仍需要的数量，确认单转为已答复。填 0 表示不再需要；可以重新登记，以最后一次为准。",
+      "inputs": [
+        {
+          "name": "confirm_no",
+          "type": "string",
+          "description": "确认单号",
+          "required": true
+        },
+        {
+          "name": "confirmed_qty",
+          "type": "number",
+          "description": "客户仍需要的数量，单位：件，0 表示不再需要",
+          "required": true
+        },
+        {
+          "name": "remark",
+          "type": "string",
+          "description": "备注",
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "message",
+          "type": "string",
+          "description": "结果说明",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "bc_delete",
+      "name": "删除积压确认单",
+      "description": "删除待答复的确认单。已答复的要留作依据，不能删除。",
+      "inputs": [
+        {
+          "name": "confirm_no",
+          "type": "string",
+          "description": "确认单号",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "message",
+          "type": "string",
+          "description": "结果说明",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "plan_trial",
+      "name": "采购方案试算",
+      "description": "推演用，只计算、不写数据。按“历史积压仍需要的比例”和“是否计入客户答复”，逐行算出在途采购明细应订多少箱、可核减多少金额。",
+      "inputs": [
+        {
+          "name": "asOf",
+          "type": "string",
+          "description": "基准日期",
+          "required": false
+        },
+        {
+          "name": "params",
+          "type": "object",
+          "description": "keep_rate：积压仍需要的比例（%）；use_reply：计入 或 不计入",
+          "required": false
+        },
+        {
+          "name": "inputs",
+          "type": "object",
+          "description": "items 商品、lines 在途采购明细、replies 积压确认单",
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rows",
+          "type": "array",
+          "description": "每行采购明细的试算结果",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

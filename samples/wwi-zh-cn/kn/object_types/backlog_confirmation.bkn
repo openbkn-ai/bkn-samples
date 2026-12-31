@@ -1,0 +1,43 @@
+---
+type: object_type
+id: backlog_confirmation
+name: 积压确认单
+tags: [可写, 本体新增]
+---
+
+## ObjectType: 积压确认单
+
+就一位客户的一种商品，向客户核实历史积压订单是否仍需要的单据。状态：待答复、已答复。登记答复后，客户仍需数量可作为补充采购的依据；待答复的可以删除，已答复的要留作依据，不能删除。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_dataset_backlog_confirmation | backlog_confirmation |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| confirm_no | 确认单号 | string |  | confirm_no |
+| stock_item_id | 商品编号 | integer |  | stock_item_id |
+| customer_id | 客户编号 | integer |  | customer_id |
+| backlog_lines | 积压订单行数 | integer | 建单时统计：下单日期早于 2026-10-01、尚未拣完的订单行数 | backlog_lines |
+| backlog_qty | 积压数量 | integer | 单位：件。上述订单行的数量之和 | backlog_qty |
+| confirm_status | 确认状态 | string | 待答复、已答复 | confirm_status |
+| customer_reply | 客户答复 | string | 尚未答复、全部仍需要、部分需要、不再需要 | customer_reply |
+| confirmed_qty | 客户仍需数量 | integer | 单位：件。未答复时为 0 | confirmed_qty |
+| created_date | 建单日期 | date |  | created_date |
+| due_date | 答复期限 | date |  | due_date |
+| reply_date | 答复日期 | date |  | reply_date |
+| remark | 备注 | string |  | remark |
+| updated_at | 最后修改时间 | string |  | updated_at |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: confirm_no
+Display Key: confirm_no
+Incremental Key:

@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: purchase_order_line_stock_item
+name: 采购明细的商品
+tags: []
+---
+
+## RelationType: 采购明细的商品
+
+从采购明细找到对应的商品；反过来，一个商品可以对应多条采购明细。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| purchase_order_line | stock_item | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| stock_item_id | stock_item_id |

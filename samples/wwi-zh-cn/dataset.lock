@@ -1,0 +1,493 @@
+{
+  "source": "Microsoft Wide World Importers (MIT License)",
+  "businessDate": "2026-12-29",
+  "dateShiftDays": 3864,
+  "tables": {
+    "buying_groups": {
+      "file": "buying_groups.jsonl.gz",
+      "rows": 2,
+      "sha256": "78654ba8aa8e7e40f91e573f19f3410f8b3704b2ebfb6a075569087ebf3aaa1c",
+      "columns": [
+        "buying_group_id",
+        "buying_group_name"
+      ]
+    },
+    "cities": {
+      "file": "cities.jsonl.gz",
+      "rows": 37940,
+      "sha256": "586b3809cf9bcf8e660398d55f39f43b07909ce9b327404d523190048ef64577",
+      "columns": [
+        "city_id",
+        "city_name",
+        "state_province_id",
+        "location",
+        "latest_recorded_population"
+      ]
+    },
+    "cold_room_temperatures": {
+      "file": "cold_room_temperatures.jsonl.gz",
+      "rows": 4,
+      "sha256": "1fabf5e2ec741e6e4f8df3b5d212e2eb067c9321568c3e00db911d073aaa6a2a",
+      "columns": [
+        "cold_room_temperature_id",
+        "cold_room_sensor_number",
+        "recorded_when",
+        "temperature"
+      ]
+    },
+    "colors": {
+      "file": "colors.jsonl.gz",
+      "rows": 36,
+      "sha256": "f19b15325c75ea95f6311b139ac3de09aa9ac80734f3e29e96b6c6867983c01e",
+      "columns": [
+        "color_id",
+        "color_name"
+      ]
+    },
+    "countries": {
+      "file": "countries.jsonl.gz",
+      "rows": 190,
+      "sha256": "6c727a1e706d30c8180b739e0d6b7e4b2e473b7c13c2082c7a3e550594b92d3c",
+      "columns": [
+        "country_id",
+        "country_name",
+        "formal_name",
+        "iso_alpha3_code",
+        "iso_numeric_code",
+        "country_type",
+        "latest_recorded_population",
+        "continent",
+        "region",
+        "subregion"
+      ]
+    },
+    "customer_categories": {
+      "file": "customer_categories.jsonl.gz",
+      "rows": 8,
+      "sha256": "1461df55a0215a268aa9a2a052a087b2934f7993545be201b41219ca73790648",
+      "columns": [
+        "customer_category_id",
+        "customer_category_name"
+      ]
+    },
+    "customer_transactions": {
+      "file": "customer_transactions.jsonl.gz",
+      "rows": 97147,
+      "sha256": "122960c971225c00e803ce8cd5abc59787a8a4449a40133053d92e1f09407a89",
+      "columns": [
+        "customer_transaction_id",
+        "customer_id",
+        "transaction_type_id",
+        "invoice_id",
+        "payment_method_id",
+        "transaction_date",
+        "amount_excluding_tax",
+        "tax_amount",
+        "transaction_amount",
+        "outstanding_balance",
+        "finalization_date",
+        "is_finalized"
+      ]
+    },
+    "customers": {
+      "file": "customers.jsonl.gz",
+      "rows": 663,
+      "sha256": "cd36f822a9a1fd990b25e35d3f88f35fd13a3d1249aba77c8c06f9d0bfcb7556",
+      "columns": [
+        "customer_id",
+        "customer_name",
+        "bill_to_customer_id",
+        "customer_category_id",
+        "buying_group_id",
+        "primary_contact_person_id",
+        "alternate_contact_person_id",
+        "delivery_method_id",
+        "delivery_city_id",
+        "postal_city_id",
+        "credit_limit",
+        "account_opened_date",
+        "standard_discount_percentage",
+        "is_statement_sent",
+        "is_on_credit_hold",
+        "payment_days",
+        "phone_number",
+        "fax_number",
+        "delivery_run",
+        "run_position",
+        "website_url",
+        "delivery_address_line1",
+        "delivery_address_line2",
+        "delivery_postal_code",
+        "delivery_location",
+        "postal_address_line1",
+        "postal_address_line2",
+        "postal_postal_code"
+      ]
+    },
+    "delivery_methods": {
+      "file": "delivery_methods.jsonl.gz",
+      "rows": 10,
+      "sha256": "6ed8a542f071970eafea90bb580d47b16d12a96bbb9a19b53cf96e3f1ebe3ab3",
+      "columns": [
+        "delivery_method_id",
+        "delivery_method_name"
+      ]
+    },
+    "invoice_lines": {
+      "file": "invoice_lines.jsonl.gz",
+      "rows": 228265,
+      "sha256": "50f550021dafb97d5d2e5fcad7867d379510f821f22c7be709ee5da7783663e3",
+      "columns": [
+        "invoice_line_id",
+        "invoice_id",
+        "stock_item_id",
+        "description",
+        "package_type_id",
+        "quantity",
+        "unit_price",
+        "tax_rate",
+        "tax_amount",
+        "line_profit",
+        "extended_price"
+      ]
+    },
+    "invoices": {
+      "file": "invoices.jsonl.gz",
+      "rows": 70510,
+      "sha256": "5b25dff3f3047c3463abf427f0b943a2774f7823db87c9a3c5774f3bdf6e9353",
+      "columns": [
+        "invoice_id",
+        "customer_id",
+        "bill_to_customer_id",
+        "order_id",
+        "delivery_method_id",
+        "contact_person_id",
+        "accounts_person_id",
+        "salesperson_person_id",
+        "packed_by_person_id",
+        "invoice_date",
+        "customer_purchase_order_number",
+        "is_credit_note",
+        "credit_note_reason",
+        "comments",
+        "delivery_instructions",
+        "internal_comments",
+        "total_dry_items",
+        "total_chiller_items",
+        "delivery_run",
+        "run_position",
+        "returned_delivery_data",
+        "confirmed_delivery_time",
+        "confirmed_received_by"
+      ]
+    },
+    "order_lines": {
+      "file": "order_lines.jsonl.gz",
+      "rows": 231412,
+      "sha256": "1ba2dce40638fcbe88f10ee95a41d6958b1e58a11e18bc99c39a2d2c91cc486f",
+      "columns": [
+        "order_line_id",
+        "order_id",
+        "stock_item_id",
+        "description",
+        "package_type_id",
+        "quantity",
+        "unit_price",
+        "tax_rate",
+        "picked_quantity",
+        "picking_completed_when"
+      ]
+    },
+    "orders": {
+      "file": "orders.jsonl.gz",
+      "rows": 73595,
+      "sha256": "7a7f6784502611b34daf2f93ad467715a9f36ce0c08590ae53b0e7075942b299",
+      "columns": [
+        "order_id",
+        "customer_id",
+        "salesperson_person_id",
+        "picked_by_person_id",
+        "contact_person_id",
+        "backorder_order_id",
+        "order_date",
+        "expected_delivery_date",
+        "customer_purchase_order_number",
+        "is_undersupply_backordered",
+        "comments",
+        "delivery_instructions",
+        "internal_comments",
+        "picking_completed_when"
+      ]
+    },
+    "package_types": {
+      "file": "package_types.jsonl.gz",
+      "rows": 14,
+      "sha256": "3f052895b365b31631990a0444a4ba8d283069a52cc22dd597aa7ec68b3abe79",
+      "columns": [
+        "package_type_id",
+        "package_type_name"
+      ]
+    },
+    "payment_methods": {
+      "file": "payment_methods.jsonl.gz",
+      "rows": 4,
+      "sha256": "d383928a43496fa321a7dd5809b67bdbb30ed252103b05358d6e7af5850ca245",
+      "columns": [
+        "payment_method_id",
+        "payment_method_name"
+      ]
+    },
+    "people": {
+      "file": "people.jsonl.gz",
+      "rows": 1111,
+      "sha256": "e2d0f21b613808d41d39e09b1a247ebde793b1b574676a9f84e5b212bde3d94e",
+      "columns": [
+        "person_id",
+        "full_name",
+        "preferred_name",
+        "search_name",
+        "is_permitted_to_logon",
+        "logon_name",
+        "is_external_logon_provider",
+        "is_system_user",
+        "is_employee",
+        "is_salesperson",
+        "user_preferences",
+        "phone_number",
+        "fax_number",
+        "email_address",
+        "custom_fields",
+        "other_languages"
+      ]
+    },
+    "special_deals": {
+      "file": "special_deals.jsonl.gz",
+      "rows": 2,
+      "sha256": "229d3297cd4d2f5a535ae1b39e95488b339bc469d251612b89e61a132dbe2edf",
+      "columns": [
+        "special_deal_id",
+        "stock_item_id",
+        "customer_id",
+        "buying_group_id",
+        "customer_category_id",
+        "stock_group_id",
+        "deal_description",
+        "start_date",
+        "end_date",
+        "discount_amount",
+        "discount_percentage",
+        "unit_price"
+      ]
+    },
+    "state_provinces": {
+      "file": "state_provinces.jsonl.gz",
+      "rows": 53,
+      "sha256": "b1d8be03f4ace32e8bea3762999ec5a5b0e39536ca7ae740e090a82e4af3a2d5",
+      "columns": [
+        "state_province_id",
+        "state_province_code",
+        "state_province_name",
+        "country_id",
+        "sales_territory",
+        "latest_recorded_population"
+      ]
+    },
+    "stock_groups": {
+      "file": "stock_groups.jsonl.gz",
+      "rows": 10,
+      "sha256": "a3c9f3a98262dcf2ca3600ab5739d88a98282940595aaea47b4b8fca1324e579",
+      "columns": [
+        "stock_group_id",
+        "stock_group_name"
+      ]
+    },
+    "stock_item_holdings": {
+      "file": "stock_item_holdings.jsonl.gz",
+      "rows": 227,
+      "sha256": "fce63ff9189265d4e04df81f2fb248005abb6a33505b55dc8a4f99509a403dfa",
+      "columns": [
+        "stock_item_id",
+        "quantity_on_hand",
+        "bin_location",
+        "last_stocktake_quantity",
+        "last_cost_price",
+        "reorder_level",
+        "target_stock_level"
+      ]
+    },
+    "stock_item_stock_groups": {
+      "file": "stock_item_stock_groups.jsonl.gz",
+      "rows": 442,
+      "sha256": "d9d4210ca52bd787a0b8d8790d26ff0b052bc579d3247cc432465722d7c9d282",
+      "columns": [
+        "stock_item_stock_group_id",
+        "stock_item_id",
+        "stock_group_id"
+      ]
+    },
+    "stock_item_transactions": {
+      "file": "stock_item_transactions.jsonl.gz",
+      "rows": 236667,
+      "sha256": "983fcb58e809acd24975e4d4dea9c2d6870cb7a033a8dd0aa7f85f81b3e5cb90",
+      "columns": [
+        "stock_item_transaction_id",
+        "stock_item_id",
+        "transaction_type_id",
+        "customer_id",
+        "invoice_id",
+        "supplier_id",
+        "purchase_order_id",
+        "transaction_occurred_when",
+        "quantity"
+      ]
+    },
+    "stock_items": {
+      "file": "stock_items.jsonl.gz",
+      "rows": 227,
+      "sha256": "21afa62495fcace5ec0eabee3bab7f8edd1f75fdac2cc1723b1f2e3eb9a0d0d8",
+      "columns": [
+        "stock_item_id",
+        "stock_item_name",
+        "supplier_id",
+        "color_id",
+        "unit_package_id",
+        "outer_package_id",
+        "brand",
+        "size",
+        "lead_time_days",
+        "quantity_per_outer",
+        "is_chiller_stock",
+        "barcode",
+        "tax_rate",
+        "unit_price",
+        "recommended_retail_price",
+        "typical_weight_per_unit",
+        "marketing_comments",
+        "internal_comments",
+        "custom_fields",
+        "tags",
+        "search_details"
+      ]
+    },
+    "supplier_categories": {
+      "file": "supplier_categories.jsonl.gz",
+      "rows": 9,
+      "sha256": "8dd7f4c476c11cda8cc6997476a7d97441e2710a7578add98f0368e0f0ea48e9",
+      "columns": [
+        "supplier_category_id",
+        "supplier_category_name"
+      ]
+    },
+    "supplier_transactions": {
+      "file": "supplier_transactions.jsonl.gz",
+      "rows": 2438,
+      "sha256": "c433316a96aa0ed930d72800a3ff17451fac2a28313121459c4e01bcd1513b5b",
+      "columns": [
+        "supplier_transaction_id",
+        "supplier_id",
+        "transaction_type_id",
+        "purchase_order_id",
+        "payment_method_id",
+        "supplier_invoice_number",
+        "transaction_date",
+        "amount_excluding_tax",
+        "tax_amount",
+        "transaction_amount",
+        "outstanding_balance",
+        "finalization_date",
+        "is_finalized"
+      ]
+    },
+    "suppliers": {
+      "file": "suppliers.jsonl.gz",
+      "rows": 13,
+      "sha256": "4fd3969d3cdd29ce6cb2ac90ac6e05b481f8812616c96bba4768b63903c68583",
+      "columns": [
+        "supplier_id",
+        "supplier_name",
+        "supplier_category_id",
+        "primary_contact_person_id",
+        "alternate_contact_person_id",
+        "delivery_method_id",
+        "delivery_city_id",
+        "postal_city_id",
+        "supplier_reference",
+        "bank_account_name",
+        "bank_account_branch",
+        "bank_account_code",
+        "bank_account_number",
+        "bank_international_code",
+        "payment_days",
+        "internal_comments",
+        "phone_number",
+        "fax_number",
+        "website_url",
+        "delivery_address_line1",
+        "delivery_address_line2",
+        "delivery_postal_code",
+        "delivery_location",
+        "postal_address_line1",
+        "postal_address_line2",
+        "postal_postal_code"
+      ]
+    },
+    "system_parameters": {
+      "file": "system_parameters.jsonl.gz",
+      "rows": 1,
+      "sha256": "224b95b47ec879d361fb76125cd6d3b150478064e6e42655748c115d003276a5",
+      "columns": [
+        "system_parameter_id",
+        "delivery_address_line1",
+        "delivery_address_line2",
+        "delivery_city_id",
+        "delivery_postal_code",
+        "delivery_location",
+        "postal_address_line1",
+        "postal_address_line2",
+        "postal_city_id",
+        "postal_postal_code",
+        "application_settings"
+      ]
+    },
+    "transaction_types": {
+      "file": "transaction_types.jsonl.gz",
+      "rows": 13,
+      "sha256": "db43d9cd22afc6304fed7cc60b56b7ca9d64ac06b4d8afce47ff3deacb2e7a4d",
+      "columns": [
+        "transaction_type_id",
+        "transaction_type_name"
+      ]
+    },
+    "vehicle_temperatures": {
+      "file": "vehicle_temperatures.jsonl.gz",
+      "rows": 65998,
+      "sha256": "45eb293de10b17ec0989c9e2cb3133f8c5db6a8d616c672ea6e6776de029f4ba",
+      "columns": [
+        "vehicle_temperature_id",
+        "vehicle_registration",
+        "chiller_sensor_number",
+        "recorded_when",
+        "temperature",
+        "full_sensor_data",
+        "is_compressed"
+      ]
+    }
+  },
+  "datasets": {
+    "purchase_order": {
+      "file": "datasets/purchase_order.jsonl.gz",
+      "rows": 916,
+      "sha256": "eea46c421bcbbfb8b9bcf42046700d01852ad2dc83fb1cc96c7fd94da3337b9d"
+    },
+    "purchase_order_line": {
+      "file": "datasets/purchase_order_line.jsonl.gz",
+      "rows": 3813,
+      "sha256": "72c73071298de21893c2ead59594280483613c243589c35864a8dde5f35d3ed3"
+    },
+    "backlog_confirmation": {
+      "file": "datasets/backlog_confirmation.jsonl.gz",
+      "rows": 14,
+      "sha256": "32774f33aec77ec9c7f6a33337bf4d3e9f028a3fad911b236d5b59bbd1a06017"
+    }
+  }
+}

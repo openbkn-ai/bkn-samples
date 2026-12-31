@@ -1,0 +1,54 @@
+---
+type: action_type
+id: po_create
+name: 新建采购单
+tags: []
+action_type: add
+action_intent: add
+---
+
+## ActionType: 新建采购单
+
+新建一张草稿采购单，带一行明细。供应商按商品自动确定，单价按最近成本价乘每箱件数计算。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: object
+```
+
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| purchase_order |
+
+### Affect Object
+
+| Affect Object | Affect Description |
+|---------------|--------------------|
+
+### Trigger Condition
+
+
+### Action Source
+
+| Type | BoxID | ToolID | McpID | ToolName |
+|------|-------|--------|-------|----------|
+| tool | wwi_box_purchasing | wwi_tool_po_create |  |  |
+
+### Parameter Binding
+
+| Name | Type | Source | Operation | ValueFrom | Value | Description |
+|------|------|--------|-----------|-----------|-------|-------------|
+| stock_item_id | number |  |  | input |  | 商品编号 |
+| ordered_outers | number |  |  | input |  | 订购箱数 |
+| expected_delivery_date | string |  |  | input |  | 预计到货日期，YYYY-MM-DD |
+| remark | string |  |  | input |  | 备注 |
+
+### Schedule
+
+| Type | Expression |
+|------|------------|

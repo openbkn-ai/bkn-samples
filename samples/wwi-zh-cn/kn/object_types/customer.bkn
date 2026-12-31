@@ -1,0 +1,58 @@
+---
+type: object_type
+id: customer
+name: 客户
+tags: []
+---
+
+## ObjectType: 客户
+
+购买商品的企业客户。分店的付款客户通常是总店。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_customers | customers |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| customer_id | 客户编号 | integer |  | customer_id |
+| customer_name | 客户名称 | string |  | customer_name |
+| bill_to_customer_id | 付款客户编号 | integer | 由谁付款，分店通常由总店付 | bill_to_customer_id |
+| customer_category_id | 客户类别编号 | integer |  | customer_category_id |
+| buying_group_id | 采购集团编号 | integer |  | buying_group_id |
+| primary_contact_person_id | 主要联系人编号 | integer |  | primary_contact_person_id |
+| alternate_contact_person_id | 备用联系人编号 | integer |  | alternate_contact_person_id |
+| delivery_method_id | 送货方式编号 | integer |  | delivery_method_id |
+| delivery_city_id | 送货城市编号 | integer |  | delivery_city_id |
+| postal_city_id | 邮寄城市编号 | integer |  | postal_city_id |
+| credit_limit | 信用额度 | decimal | 元，为空表示不限额 | credit_limit |
+| account_opened_date | 开户日期 | date |  | account_opened_date |
+| standard_discount_percentage | 标准折扣 | decimal | 百分数 | standard_discount_percentage |
+| is_statement_sent | 是否寄对账单 | string | 是、否 | is_statement_sent |
+| is_on_credit_hold | 是否冻结信用 | string | “是”表示暂停给这个客户送货 | is_on_credit_hold |
+| payment_days | 账期天数 | integer | 收到发票后多少天内付款 | payment_days |
+| phone_number | 电话 | string |  | phone_number |
+| fax_number | 传真 | string |  | fax_number |
+| delivery_run | 送货线路 | string |  | delivery_run |
+| run_position | 线路中的顺序 | string |  | run_position |
+| website_url | 网址 | string |  | website_url |
+| delivery_address_line1 | 送货地址一 | string |  | delivery_address_line1 |
+| delivery_address_line2 | 送货地址二 | string |  | delivery_address_line2 |
+| delivery_postal_code | 送货邮编 | string |  | delivery_postal_code |
+| delivery_location | 送货坐标 | string | WKT 格式：POINT (经度 纬度) | delivery_location |
+| postal_address_line1 | 邮寄地址一 | string |  | postal_address_line1 |
+| postal_address_line2 | 邮寄地址二 | string |  | postal_address_line2 |
+| postal_postal_code | 邮寄邮编 | string |  | postal_postal_code |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: customer_id
+Display Key: customer_name
+Incremental Key:

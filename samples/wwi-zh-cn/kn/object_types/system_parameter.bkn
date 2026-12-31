@@ -1,0 +1,41 @@
+---
+type: object_type
+id: system_parameter
+name: 公司参数
+tags: []
+---
+
+## ObjectType: 公司参数
+
+本公司自己的地址和系统设置，只有一行。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_system_parameters | system_parameters |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| system_parameter_id | 参数编号 | integer |  | system_parameter_id |
+| delivery_address_line1 | 送货地址一 | string |  | delivery_address_line1 |
+| delivery_address_line2 | 送货地址二 | string |  | delivery_address_line2 |
+| delivery_city_id | 送货城市编号 | integer |  | delivery_city_id |
+| delivery_postal_code | 送货邮编 | string |  | delivery_postal_code |
+| delivery_location | 送货坐标 | string | WKT 格式：POINT (经度 纬度) | delivery_location |
+| postal_address_line1 | 邮寄地址一 | string |  | postal_address_line1 |
+| postal_address_line2 | 邮寄地址二 | string |  | postal_address_line2 |
+| postal_city_id | 邮寄城市编号 | integer |  | postal_city_id |
+| postal_postal_code | 邮寄邮编 | string |  | postal_postal_code |
+| application_settings | 应用设置 | string | JSON | application_settings |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: system_parameter_id
+Display Key: system_parameter_id
+Incremental Key:

@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: invoice_line_invoice
+name: 销售发票行的发票
+tags: []
+---
+
+## RelationType: 销售发票行的发票
+
+从销售发票行找到对应的销售发票；反过来，一个销售发票可以对应多条销售发票行。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| invoice_line | invoice | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| invoice_id | invoice_id |

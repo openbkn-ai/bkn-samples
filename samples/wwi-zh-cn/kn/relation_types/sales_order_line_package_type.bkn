@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: sales_order_line_package_type
+name: 销售订单行的包装类型
+tags: []
+---
+
+## RelationType: 销售订单行的包装类型
+
+从销售订单行找到对应的包装类型；反过来，一个包装类型可以对应多条销售订单行。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| sales_order_line | package_type | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| package_type_id | package_type_id |

@@ -1,0 +1,41 @@
+---
+type: object_type
+id: invoice_line
+name: 销售发票行
+tags: []
+---
+
+## ObjectType: 销售发票行
+
+发票里的一行商品，含税额、含税金额和毛利。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_invoice_lines | invoice_lines |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| invoice_line_id | 发票行编号 | integer |  | invoice_line_id |
+| invoice_id | 发票编号 | integer |  | invoice_id |
+| stock_item_id | 商品编号 | integer |  | stock_item_id |
+| description | 行描述 | string | 通常就是商品名称 | description |
+| package_type_id | 包装类型编号 | integer |  | package_type_id |
+| quantity | 数量 | integer | 单位见包装类型 | quantity |
+| unit_price | 单价 | decimal | 元，不含税 | unit_price |
+| tax_rate | 税率 | decimal | 百分数 | tax_rate |
+| tax_amount | 税额 | decimal | 元 | tax_amount |
+| line_profit | 毛利 | decimal | 元，按当时成本价计算 | line_profit |
+| extended_price | 含税金额 | decimal | 元，数量 × 单价 + 税额 | extended_price |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: invoice_line_id
+Display Key: invoice_line_id
+Incremental Key:

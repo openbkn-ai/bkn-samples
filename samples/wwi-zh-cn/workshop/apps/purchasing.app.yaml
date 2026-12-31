@@ -1,0 +1,3064 @@
+apiVersion: workshop.openbkn.ai/v1
+app:
+  name: 采购工作台
+  description: 以有效需求核对在途采购，核实客户的历史积压，推演核减方案并写回采购单。业务日期固定为 2026-12-29。
+dependencies:
+  knowledgeNetwork:
+    id: wwi_zh_cn
+    name: 批发商经营决策（WWI）
+sources:
+- id: purchaseOrder
+  label: 采购单
+  objectType: purchase_order
+  key: po_no
+- id: purchaseOrderLine
+  label: 采购明细
+  objectType: purchase_order_line
+  key: line_no
+  computed:
+  - name: item_name
+    label: 商品名称
+    kind: related
+    path:
+    - purchase_order_line_stock_item
+    aggregate: one
+    field: stock_item_name
+    type: text
+  - name: suggested
+    label: 建议采购箱数
+    kind: related
+    path:
+    - purchase_order_line_stock_item
+    aggregate: one
+    field: suggested_outers
+    type: number
+  - name: over
+    label: 多订箱数
+    kind: formula
+    expr: ordered_outers - suggested
+  - name: over_amount
+    label: 可核减金额
+    kind: formula
+    expr: over * unit_price_per_outer
+  - name: amount_now
+    label: 在途金额
+    kind: formula
+    expr: ordered_outers * unit_price_per_outer
+  formats:
+    over:
+      unit: 箱
+      colors:
+      - when:
+        - field: over
+          op: gt
+          value: 0
+        tone: danger
+- id: customer
+  label: 客户
+  objectType: customer
+  key: customer_id
+- id: person
+  label: 人员
+  objectType: person
+  key: person_id
+- id: stockItem
+  label: 商品
+  objectType: stock_item
+  key: stock_item_id
+- id: invoice
+  label: 销售发票
+  objectType: invoice
+  key: invoice_id
+- id: supplier
+  label: 供应商
+  objectType: supplier
+  key: supplier_id
+- id: packageType
+  label: 包装类型
+  objectType: package_type
+  key: package_type_id
+- id: salesOrder
+  label: 销售订单
+  objectType: sales_order
+  key: order_id
+- id: specialDeal
+  label: 促销
+  objectType: special_deal
+  key: special_deal_id
+- id: openLine
+  label: 在途采购明细
+  objectType: purchase_order_line
+  key: line_no
+  from:
+    source: simLine
+    where:
+    - field: line_status
+      op: eq
+      value: 待到货
+- id: shortItem
+  label: 缺货商品
+  objectType: stock_item
+  key: stock_item_id
+  from:
+    source: stockItem
+    where:
+    - field: supply_status
+      op: eq
+      value: 缺货
+- id: simLine
+  label: 采购明细（推演）
+  objectType: purchase_order_line
+  key: line_no
+  computed:
+  - name: item_name
+    label: 商品名称
+    kind: related
+    path:
+    - purchase_order_line_stock_item
+    aggregate: one
+    field: stock_item_name
+    type: text
+  - name: suggested
+    label: 建议采购箱数
+    kind: related
+    path:
+    - purchase_order_line_stock_item
+    aggregate: one
+    field: suggested_outers
+    type: number
+  - name: over
+    label: 多订箱数
+    kind: formula
+    expr: ordered_outers - suggested
+  - name: over_amount
+    label: 可核减金额
+    kind: formula
+    expr: over * unit_price_per_outer
+  - name: amount_now
+    label: 在途金额
+    kind: formula
+    expr: ordered_outers * unit_price_per_outer
+  formats:
+    over:
+      unit: 箱
+      colors:
+      - when:
+        - field: over
+          op: gt
+          value: 0
+        tone: danger
+  operations:
+  - id: setOuters
+    label: 调整订购箱数
+    when:
+    - field: line_status
+      op: eq
+      value: 待到货
+    params:
+    - name: outers
+      label: 新的订购箱数
+      type: number
+      min: 1
+      max: 10000
+    effects:
+    - field: ordered_outers
+      kind: set
+      param: outers
+    action:
+      id: line_update
+      params:
+        ordered_outers:
+          from: field
+          name: ordered_outers
+        change_reason:
+          from: context
+          name: scenario
+- id: confirm
+  label: 积压确认单
+  objectType: backlog_confirmation
+  key: confirm_no
+  computed:
+  - name: item_name
+    label: 商品名称
+    kind: related
+    path:
+    - backlog_confirmation_stock_item
+    aggregate: one
+    field: stock_item_name
+    type: text
+  - name: customer_name
+    label: 客户名称
+    kind: related
+    path:
+    - backlog_confirmation_customer
+    aggregate: one
+    field: customer_name
+    type: text
+  formats:
+    backlog_qty:
+      unit: 件
+    confirmed_qty:
+      unit: 件
+- id: backlog
+  label: 客户积压
+  objectType: customer_backlog
+  key: backlog_key
+  computed:
+  - name: confirm_no
+    label: 已发确认单
+    kind: related
+    path:
+    - customer_backlog_confirmation
+    aggregate: one
+    field: confirm_no
+    type: text
+  - name: confirm_status
+    label: 确认状态
+    kind: related
+    path:
+    - customer_backlog_confirmation
+    aggregate: one
+    field: confirm_status
+    type: text
+  formats:
+    backlog_qty:
+      unit: 件
+- id: planLine
+  label: 采购方案试算
+  objectType: model:planLine
+  key: line_no
+  model:
+    tool:
+      boxName: WWI_采购办理_样例
+      name: 采购方案试算
+    inputs:
+    - name: items
+      source: shortItem
+      fields:
+      - stock_item_id
+      - stock_item_name
+      - quantity_on_hand
+      - quantity_per_outer
+      - effective_demand_qty
+      - stale_demand_qty
+    - name: lines
+      source: openLine
+      fields:
+      - line_no
+      - stock_item_id
+      - ordered_outers
+      - unit_price_per_outer
+    - name: replies
+      source: confirm
+      fields:
+      - stock_item_id
+      - confirm_status
+      - backlog_qty
+      - confirmed_qty
+    params:
+    - name: keep_rate
+      type: number
+      param: keepRate
+    - name: use_reply
+      type: text
+      param: useReply
+    outputs:
+    - name: line_no
+      label: 明细号
+      type: text
+    - name: item_name
+      label: 商品
+      type: text
+    - name: kept_qty
+      label: 计入的积压（件）
+      type: number
+    - name: need_qty
+      label: 计入后的需求（件）
+      type: number
+    - name: ordered
+      label: 在途箱数
+      type: number
+    - name: required
+      label: 应订箱数
+      type: number
+    - name: over
+      label: 可核减箱数
+      type: number
+    - name: required_amount
+      label: 应订金额
+      type: number
+    - name: over_amount
+      label: 可核减金额
+      type: number
+    landing:
+      when:
+      - field: over
+        op: gt
+        value: 0
+      object:
+        type: purchase_order_line
+        field: line_no
+      action:
+        id: line_update
+        target: object
+        params:
+          ordered_outers:
+            from: field
+            name: required
+          change_reason:
+            from: const
+            value: 按推演方案核减多订的箱数
+variables:
+- name: asOf
+  label: 基准日期
+  kind: asOf
+  default: '2026-12-29'
+- name: item
+  label: 选中的缺货商品
+  kind: selection
+  source: shortItem
+- name: center
+  label: 图分析的中心
+  kind: selection
+  source: openLine
+  default: PO02074-3
+pages:
+- id: home
+  title: 工作台
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: entry1
+      type: metricCards
+      frame:
+        x: 0
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: purchaseOrder
+        items:
+        - label: 全部采购单
+          description: 采购单的总数，点击进入列表处理
+          aggregate: count
+          tone: neutral
+        opens: list1
+        filters: []
+    - id: entry2
+      type: metricCards
+      frame:
+        x: 8
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: purchaseOrderLine
+        items:
+        - label: 全部采购明细
+          description: 采购明细的总数，点击进入列表处理
+          aggregate: count
+          tone: neutral
+        opens: list2
+        filters: []
+    - id: entry3
+      type: metricCards
+      frame:
+        x: 16
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: customer
+        items:
+        - label: 全部客户
+          description: 客户的总数，点击进入列表处理
+          aggregate: count
+          tone: neutral
+        opens: list3
+        filters: []
+    - id: entry4
+      type: metricCards
+      frame:
+        x: 0
+        y: 4
+        w: 8
+        h: 4
+      config:
+        source: confirm
+        items:
+        - label: 待答复的积压确认单
+          description: 等客户回音，点击进入列表处理
+          aggregate: count
+          tone: neutral
+          when:
+          - field: confirm_status
+            op: eq
+            value: 待答复
+        opens: list7
+        filters: []
+    - id: entry5
+      type: metricCards
+      frame:
+        x: 8
+        y: 4
+        w: 8
+        h: 4
+      config:
+        source: stockItem
+        items:
+        - label: 全部商品
+          description: 商品的总数，点击进入列表处理
+          aggregate: count
+          tone: neutral
+        opens: list5
+        filters: []
+    - id: entry6
+      type: metricCards
+      frame:
+        x: 16
+        y: 4
+        w: 8
+        h: 4
+      config:
+        source: invoice
+        items:
+        - label: 全部销售发票
+          description: 销售发票的总数，点击进入列表处理
+          aggregate: count
+          tone: neutral
+        opens: list6
+        filters: []
+    - id: latest1
+      type: objectList
+      frame:
+        x: 0
+        y: 8
+        w: 12
+        h: 18
+      config:
+        title: 采购单
+        description: 按下单日期从近到远，点击一项查看详情
+        source: purchaseOrder
+        titleField: po_no
+        subtitleFields:
+        - order_date
+        - expected_delivery_date
+        sortField: order_date
+        sortOrder: desc
+        badgeField: po_status
+        limit: 8
+        opens: detail1
+        filters: []
+    - id: latest2
+      type: objectList
+      frame:
+        x: 12
+        y: 8
+        w: 12
+        h: 18
+      config:
+        title: 待客户答复
+        description: 已发出、还没有回音的积压确认单，点击一项登记答复
+        source: confirm
+        when:
+        - field: confirm_status
+          op: eq
+          value: 待答复
+        titleField: item_name
+        subtitleFields:
+        - confirm_no
+        - customer_name
+        - due_date
+        sortField: due_date
+        sortOrder: asc
+        badgeField: confirm_status
+        limit: 8
+        opens: detail7
+        filters: []
+  linking: auto
+- id: analysis
+  title: 采购分析
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  linking: auto
+  regions:
+    cells:
+    - id: need
+      type: metricCards
+      frame:
+        x: 0
+        y: 0
+        w: 12
+        h: 4
+      config:
+        source: shortItem
+        items:
+        - label: 缺货商品
+          description: 有效需求大于现有库存
+          aggregate: count
+          tone: neutral
+        - label: 有效需求（件）
+          description: 近 90 天未拣完
+          aggregate: sum
+          tone: neutral
+          valueField: effective_demand_qty
+        - label: 历史积压（件）
+          description: 更早的未拣完，待核实
+          aggregate: sum
+          tone: warning
+          valueField: stale_demand_qty
+    - id: money
+      type: metricCards
+      frame:
+        x: 12
+        y: 0
+        w: 12
+        h: 4
+      config:
+        source: openLine
+        items:
+        - label: 在途采购金额
+          description: 待到货的采购明细
+          aggregate: sum
+          tone: neutral
+          valueField: line_amount
+        - label: 可核减金额
+          description: 超出建议箱数的部分
+          aggregate: sum
+          tone: danger
+          valueField: over_amount
+    - id: compare
+      type: trendChart
+      frame:
+        x: 0
+        y: 4
+        w: 24
+        h: 12
+      config:
+        title: 已订箱数和建议箱数
+        description: 按采购明细比较，建议箱数按近 90 天有效需求计算
+        source: openLine
+        axis: category
+        category: line_no
+        limit: 10
+        orientation: horizontal
+        series:
+        - label: 已订箱数
+          aggregate: sum
+          valueField: ordered_outers
+          chart: bar
+        - label: 建议箱数
+          aggregate: sum
+          valueField: suggested
+          chart: bar
+    - id: short
+      type: objectTable
+      frame:
+        x: 0
+        y: 16
+        w: 24
+        h: 17
+      config:
+        title: 缺货商品
+        description: 点行末按钮，直接补货或向客户核实积压
+        source: shortItem
+        columns:
+        - field: stock_item_name
+          label: 商品
+          format: text
+        - field: effective_demand_qty
+          label: 有效需求
+          format: number
+        - field: stale_demand_qty
+          label: 历史积压
+          format: number
+        - field: quantity_on_hand
+          label: 现有库存
+          format: number
+        - field: suggested_outers
+          label: 建议采购箱数
+          format: number
+        sortField: suggested_outers
+        sortOrder: desc
+        pageSize: 10
+        selection: item
+        opens: detail5
+        interactions:
+        - 'on': row
+          label: 新建采购单
+          do:
+          - kind: act
+            action: item_replenish
+            params:
+              ordered_outers:
+                from: input
+              expected_delivery_date:
+                from: input
+              remark:
+                from: input
+        - 'on': row
+          label: 核实积压
+          do:
+          - kind: open
+            page: newBcItem
+    - id: lines
+      type: objectTable
+      frame:
+        x: 0
+        y: 33
+        w: 24
+        h: 17
+      config:
+        title: 在途采购明细
+        description: 点一行看详情，行末可改箱数
+        source: openLine
+        sortField: over_amount
+        sortOrder: desc
+        pageSize: 10
+        opens: detail2
+        columns:
+        - field: line_no
+          label: 明细号
+          format: text
+        - field: item_name
+          label: 商品
+          format: text
+        - field: ordered_outers
+          label: 已订箱数
+          format: number
+        - field: suggested
+          label: 建议箱数
+          format: number
+        - field: over
+          label: 多订箱数
+          format: number
+        - field: over_amount
+          label: 可核减金额
+          format: number
+        - field: change_reason
+          label: 修改原因
+          format: text
+        interactions:
+        - 'on': row
+          label: 修改订购箱数
+          do:
+          - kind: act
+            action: line_update
+            params:
+              ordered_outers:
+                from: input
+              change_reason:
+                from: input
+    - id: chat
+      type: agentChat
+      config:
+        title: 采购助手
+        provider: frontend
+        mode: side
+        height: 640
+        canFilter: true
+        instructions: 业务日期是 2026-12-29。采购数量以有效需求为准，只算近 90 天未拣完的订单；历史积压要先和客户核实。箱数指采购箱数。在途采购明细指明细状态为“待到货”的采购明细，沿 purchase_order_line_stock_item 关联到商品，商品的“建议采购箱数”就是应采购的箱数。多订箱数＝订购箱数－建议采购箱数，可核减金额＝多订箱数×每箱单价。用一次查询取回全部在途明细的明细号、商品名称、订购箱数、建议采购箱数、每箱单价、多订箱数和可核减金额，合计也由查询算出，不要逐行查、不要重复核对。回答先给合计，再列核减金额最大的三行，总共不超过
+          150 字，不写查询过程，没有查到的数字不写。用户只是提问时不要提出行动建议；用户明确要求修改时，才对指定的那一行提出一次「修改订购箱数」，新箱数取商品的建议采购箱数，原因用一句话写明。
+        actions:
+        - line_update
+        - po_submit
+        suggestions:
+        - text: 在途采购单哪些订多了，一共能核减多少钱？
+        - text: 多订最多的一行应该改成多少箱？
+      frame:
+        x: 0
+        y: 50
+        w: 24
+        h: 16
+- id: plan
+  title: 方案推演
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: assume
+      type: scenarioBar
+      frame:
+        x: 0
+        y: 0
+        w: 7
+        h: 14
+      config:
+        title: 假设
+        style: assumptions
+    - id: compare
+      type: scenarioBar
+      frame:
+        x: 7
+        y: 0
+        w: 17
+        h: 14
+      config:
+        title: 方案对比
+        style: table
+        source: planLine
+        measures:
+        - label: 计入的积压（件）
+          aggregate: sum
+          valueField: kept_qty
+        - label: 应订箱数
+          aggregate: sum
+          valueField: required
+        - label: 应订金额（元）
+          aggregate: sum
+          valueField: required_amount
+        - label: 可核减金额（元）
+          aggregate: sum
+          valueField: over_amount
+    - id: result
+      type: objectTable
+      frame:
+        x: 0
+        y: 14
+        w: 24
+        h: 18
+      config:
+        title: 逐行试算结果
+        description: 采用方案时，按这里的应订箱数逐行执行“修改订购箱数”
+        source: planLine
+        sortField: over_amount
+        sortOrder: desc
+        pageSize: 10
+        columns:
+        - field: line_no
+          label: 明细号
+          format: text
+        - field: item_name
+          label: 商品
+          format: text
+        - field: kept_qty
+          label: 计入的积压
+          format: number
+        - field: need_qty
+          label: 计入后的需求
+          format: number
+        - field: ordered
+          label: 在途箱数
+          format: number
+        - field: required
+          label: 应订箱数
+          format: number
+        - field: over
+          label: 可核减箱数
+          format: number
+        - field: over_amount
+          label: 可核减金额
+          format: number
+    - id: lines
+      type: objectTable
+      frame:
+        x: 0
+        y: 32
+        w: 24
+        h: 17
+      config:
+        title: 在途采购明细
+        description: 行末“推演”可单独调整一行的箱数，只改方案，不改数据
+        source: openLine
+        sortField: line_no
+        sortOrder: asc
+        pageSize: 10
+        columns:
+        - field: line_no
+          label: 明细号
+          format: text
+        - field: item_name
+          label: 商品
+          format: text
+        - field: ordered_outers
+          label: 订购箱数
+          format: number
+        - field: suggested
+          label: 建议箱数
+          format: number
+        - field: amount_now
+          label: 在途金额
+          format: number
+        - field: change_reason
+          label: 修改原因
+          format: text
+  linking: auto
+- id: warehouse
+  title: 仓库模拟
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  linking: auto
+  regions:
+    cells:
+    - id: view
+      type: x-wwi.warehouse
+      span: 2
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 31
+      config:
+        title: 在途采购到货模拟
+        source: openLine
+        unit: 箱
+        seconds: 5
+        fieldRoles:
+          label: item_name
+          item: stock_item_id
+          ordered: ordered_outers
+          needed: suggested
+          amount: over_amount
+        bins:
+          objectType: stock_item_holding
+          itemField: stock_item_id
+          binField: bin_location
+        arrival:
+          objectType: purchase_order_line
+          key: line_no
+          link: purchase_order_line_purchase_order
+          target: purchase_order
+          field: expected_delivery_date
+          where: l.`line_status` = "待到货"
+- id: graph
+  title: 图分析
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: items
+      type: objectList
+      frame:
+        x: 0
+        y: 0
+        w: 6
+        h: 34
+      config:
+        title: 在途采购明细
+        description: 点一行，看它牵涉的商品、供应商和客户
+        source: openLine
+        selection: center
+        titleField: item_name
+        subtitleFields:
+        - line_no
+        badgeField: ordered_outers
+        sortField: ordered_outers
+        sortOrder: desc
+        limit: 10
+    - id: graph
+      type: subgraph
+      frame:
+        x: 6
+        y: 0
+        w: 18
+        h: 34
+      config:
+        title: 一行在途采购牵涉的业务对象
+        source: openLine
+        selection: center
+        layout: layered
+        height: 640
+        paths:
+        - label: 商品
+          objectType: stock_item
+          path:
+          - purchase_order_line_stock_item
+          limit: 1
+        - label: 采购单
+          objectType: purchase_order
+          path:
+          - purchase_order_line_purchase_order
+          limit: 1
+        - label: 供应商
+          objectType: supplier
+          path:
+          - purchase_order_line_purchase_order
+          - purchase_order_supplier
+          limit: 1
+        - label: 积压确认单
+          objectType: backlog_confirmation
+          path:
+          - purchase_order_line_stock_item
+          - backlog_confirmation_stock_item
+          limit: 10
+        - label: 客户
+          objectType: customer
+          path:
+          - purchase_order_line_stock_item
+          - backlog_confirmation_stock_item
+          - backlog_confirmation_customer
+          limit: 10
+  linking: auto
+- id: list1
+  title: 采购单
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: count
+      type: metricCards
+      frame:
+        x: 0
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: purchaseOrder
+        items:
+        - label: 全部采购单
+          description: 当前条件下的采购单数量
+          aggregate: count
+          tone: neutral
+        filters: []
+    - id: search
+      type: searchBox
+      frame:
+        x: 8
+        y: 0
+        w: 6
+        h: 4
+      config:
+        source: purchaseOrder
+        fields:
+        - po_no
+        - po_status
+        - supplier_reference
+        placeholder: 搜索
+    - id: filter
+      type: dropdownFilter
+      frame:
+        x: 14
+        y: 0
+        w: 6
+        h: 4
+      config:
+        source: purchaseOrder
+        field: po_status
+        multiple: false
+        showCounts: true
+        filters: []
+    - id: table
+      type: objectTable
+      frame:
+        x: 0
+        y: 4
+        w: 24
+        h: 34
+      config:
+        description: 采购单列表，点击一行查看详情并处理
+        source: purchaseOrder
+        columns:
+        - field: po_no
+          label: 采购单号
+          format: text
+        - field: po_status
+          label: 采购单状态
+          format: tag
+        - field: order_date
+          label: 下单日期
+          format: date
+        - field: expected_delivery_date
+          label: 预计到货日期
+          format: date
+        - field: supplier_reference
+          label: 供应商参考号
+          format: text
+        - field: line_count
+          label: 明细行数
+          format: number
+        sortField: order_date
+        sortOrder: desc
+        pageSize: 20
+        exportCsv: true
+        columnSettings: true
+        opens: detail1
+        interactions:
+        - 'on': row
+          label: 新增采购明细
+          do:
+          - kind: act
+            action: line_add
+            params:
+              stock_item_id:
+                from: input
+              ordered_outers:
+                from: input
+        - 'on': row
+          label: 删除采购单
+          do:
+          - kind: act
+            action: po_delete
+        - 'on': row
+          label: 确认下单
+          do:
+          - kind: act
+            action: po_submit
+        - 'on': row
+          label: 修改采购单
+          do:
+          - kind: act
+            action: po_update
+            params:
+              expected_delivery_date:
+                from: input
+              remark:
+                from: input
+        filters: []
+    - id: add
+      type: actionButton
+      frame:
+        x: 20
+        y: 0
+        w: 4
+        h: 4
+      config:
+        source: purchaseOrder
+        interactions:
+        - 'on': button
+          label: 新建采购单
+          do:
+          - kind: open
+            page: newPo
+  linking: auto
+- id: detail1
+  title: 采购单详情
+  open: drawer
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: head
+      type: recordHeader
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 5
+      config:
+        source: purchaseOrder
+        name: po_no
+        status: po_status
+        fields:
+        - order_date
+        - expected_delivery_date
+        - supplier_reference
+        - line_count
+        interactions:
+        - 'on': button
+          label: 新增采购明细
+          do:
+          - kind: act
+            action: line_add
+            params:
+              stock_item_id:
+                from: input
+              ordered_outers:
+                from: input
+        - 'on': button
+          label: 删除采购单
+          do:
+          - kind: act
+            action: po_delete
+        - 'on': button
+          label: 确认下单
+          do:
+          - kind: act
+            action: po_submit
+        - 'on': button
+          label: 修改采购单
+          do:
+          - kind: act
+            action: po_update
+            params:
+              expected_delivery_date:
+                from: input
+              remark:
+                from: input
+    - id: sections
+      type: container
+      frame:
+        x: 0
+        y: 5
+        w: 24
+        h: 36
+      config:
+        tabs:
+        - label: 基本信息
+        - label: 关联记录
+        - label: 操作记录
+    - id: info
+      type: recordHeader
+      in: sections
+      tab: 0
+      config:
+        source: purchaseOrder
+        fields:
+        - po_no
+        - po_status
+        - order_date
+        - expected_delivery_date
+        - supplier_reference
+        - line_count
+        - total_amount
+        - remark
+        - updated_at
+        - supplier_id
+        - purchase_order_id
+        - delivery_method_id
+        - contact_person_id
+    - id: related1
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 采购明细
+        description: 与这条记录有关联的采购明细
+        source: purchaseOrderLine
+        columns:
+        - field: line_no
+          label: 明细号
+          format: text
+        - field: item_name
+          label: 商品
+          format: text
+        - field: line_status
+          label: 明细状态
+          format: tag
+        - field: ordered_outers
+          label: 订购箱数
+          format: number
+        - field: received_outers
+          label: 已收箱数
+          format: number
+        - field: unit_price_per_outer
+          label: 每箱单价
+          format: number
+        - field: suggested
+          label: 建议箱数
+          format: number
+        sortOrder: desc
+        pageSize: 10
+        opens: detail2
+        filters: []
+    - id: related2
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 人员
+        description: 与这条记录有关联的人员
+        source: person
+        columns:
+        - field: full_name
+          label: 姓名
+          format: text
+        - field: person_id
+          label: 人员编号
+          format: number
+        - field: preferred_name
+          label: 常用名
+          format: text
+        - field: search_name
+          label: 检索用姓名
+          format: text
+        - field: is_permitted_to_logon
+          label: 是否允许登录
+          format: text
+        sortOrder: desc
+        pageSize: 10
+        opens: detail4
+        filters: []
+    - id: related3
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 供应商
+        description: 与这条记录有关联的供应商
+        source: supplier
+        columns:
+        - field: supplier_name
+          label: 供应商名称
+          format: text
+        - field: supplier_id
+          label: 供应商编号
+          format: number
+        - field: supplier_reference
+          label: 供应商参考号
+          format: text
+        - field: bank_account_name
+          label: 银行账户名
+          format: text
+        - field: bank_account_branch
+          label: 开户行
+          format: text
+        sortOrder: desc
+        pageSize: 10
+        filters: []
+    - id: history
+      type: actionLog
+      in: sections
+      tab: 2
+      config:
+        source: purchaseOrder
+        limit: 10
+  linking: auto
+- id: list7
+  title: 积压确认单
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: count
+      type: metricCards
+      frame:
+        x: 0
+        y: 0
+        w: 11
+        h: 4
+      config:
+        source: confirm
+        items:
+        - label: 全部确认单
+          description: 当前条件下
+          aggregate: count
+          tone: neutral
+        - label: 待答复
+          description: 还没有回音
+          aggregate: count
+          tone: warning
+          when:
+          - field: confirm_status
+            op: eq
+            value: 待答复
+        - label: 客户仍需（件）
+          description: 已答复的合计
+          aggregate: sum
+          tone: neutral
+          valueField: confirmed_qty
+          when:
+          - field: confirm_status
+            op: eq
+            value: 已答复
+        filters: []
+    - id: search
+      type: searchBox
+      frame:
+        x: 11
+        y: 0
+        w: 5
+        h: 4
+      config:
+        source: confirm
+        fields:
+        - confirm_no
+        - remark
+        placeholder: 搜索单号或备注
+    - id: filter
+      type: dropdownFilter
+      frame:
+        x: 16
+        y: 0
+        w: 4
+        h: 4
+      config:
+        source: confirm
+        field: confirm_status
+        multiple: false
+        showCounts: true
+        filters: []
+    - id: add
+      type: actionButton
+      frame:
+        x: 20
+        y: 0
+        w: 4
+        h: 4
+      config:
+        source: confirm
+        interactions:
+        - 'on': button
+          label: 新建确认单
+          do:
+          - kind: open
+            page: newBc
+    - id: table
+      type: objectTable
+      frame:
+        x: 0
+        y: 4
+        w: 24
+        h: 34
+      config:
+        description: 点击一行查看详情并处理
+        source: confirm
+        sortField: confirm_no
+        sortOrder: desc
+        pageSize: 20
+        exportCsv: true
+        columnSettings: true
+        opens: detail7
+        filters: []
+        columns:
+        - field: confirm_no
+          label: 确认单号
+          format: text
+        - field: customer_name
+          label: 客户
+          format: text
+        - field: item_name
+          label: 商品
+          format: text
+        - field: backlog_qty
+          label: 积压数量
+          format: number
+        - field: confirm_status
+          label: 确认状态
+          format: tag
+        - field: customer_reply
+          label: 客户答复
+          format: tag
+        - field: confirmed_qty
+          label: 客户仍需数量
+          format: number
+        - field: due_date
+          label: 答复期限
+          format: date
+        interactions:
+        - 'on': row
+          label: 登记客户答复
+          do:
+          - kind: act
+            action: bc_reply
+            params:
+              confirmed_qty:
+                from: input
+              remark:
+                from: input
+        - 'on': row
+          label: 修改确认单
+          do:
+          - kind: act
+            action: bc_update
+            params:
+              due_date:
+                from: input
+              remark:
+                from: input
+        - 'on': row
+          label: 删除确认单
+          do:
+          - kind: act
+            action: bc_delete
+  linking: auto
+- id: detail7
+  title: 积压确认单详情
+  open: drawer
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: head
+      type: recordHeader
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 5
+      config:
+        source: confirm
+        name: confirm_no
+        status: confirm_status
+        fields:
+        - customer_name
+        - backlog_qty
+        - confirmed_qty
+        - due_date
+        interactions:
+        - 'on': button
+          label: 登记客户答复
+          do:
+          - kind: act
+            action: bc_reply
+            params:
+              confirmed_qty:
+                from: input
+              remark:
+                from: input
+        - 'on': button
+          label: 修改确认单
+          do:
+          - kind: act
+            action: bc_update
+            params:
+              due_date:
+                from: input
+              remark:
+                from: input
+        - 'on': button
+          label: 删除确认单
+          do:
+          - kind: act
+            action: bc_delete
+    - id: sections
+      type: container
+      frame:
+        x: 0
+        y: 5
+        w: 24
+        h: 36
+      config:
+        tabs:
+        - label: 基本信息
+        - label: 关联记录
+        - label: 操作记录
+    - id: info
+      type: recordHeader
+      config:
+        source: confirm
+        fields:
+        - confirm_no
+        - confirm_status
+        - customer_reply
+        - customer_name
+        - item_name
+        - backlog_lines
+        - backlog_qty
+        - confirmed_qty
+        - created_date
+        - due_date
+        - reply_date
+        - remark
+        - updated_at
+      in: sections
+      tab: 0
+    - id: related1
+      type: objectTable
+      config:
+        title: 客户
+        description: 要答复的客户
+        source: customer
+        columns:
+        - field: customer_name
+          label: 客户名称
+          format: text
+        - field: phone_number
+          label: 电话
+          format: text
+        - field: customer_id
+          label: 客户编号
+          format: number
+        pageSize: 10
+        opens: detail3
+        filters: []
+      in: sections
+      tab: 1
+    - id: related2
+      type: objectTable
+      config:
+        title: 商品
+        description: 要核实的商品
+        source: stockItem
+        columns:
+        - field: stock_item_name
+          label: 商品名称
+          format: text
+        - field: supply_status
+          label: 供应状态
+          format: tag
+        - field: effective_demand_qty
+          label: 有效需求
+          format: number
+        - field: stale_demand_qty
+          label: 历史积压数量
+          format: number
+        pageSize: 10
+        opens: detail5
+        filters: []
+      in: sections
+      tab: 1
+    - id: history
+      type: actionLog
+      config:
+        source: confirm
+        limit: 10
+      in: sections
+      tab: 2
+  linking: auto
+- id: list2
+  title: 采购明细
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: count
+      type: metricCards
+      frame:
+        x: 0
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: purchaseOrderLine
+        items:
+        - label: 全部采购明细
+          description: 当前条件下的采购明细数量
+          aggregate: count
+          tone: neutral
+        filters: []
+    - id: search
+      type: searchBox
+      frame:
+        x: 8
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: purchaseOrderLine
+        fields:
+        - line_no
+        - line_status
+        - change_reason
+        placeholder: 搜索
+    - id: filter
+      type: dropdownFilter
+      frame:
+        x: 16
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: purchaseOrderLine
+        field: line_status
+        multiple: false
+        showCounts: true
+        filters: []
+    - id: table
+      type: objectTable
+      frame:
+        x: 0
+        y: 4
+        w: 24
+        h: 34
+      config:
+        description: 采购明细列表，点击一行查看详情并处理
+        source: purchaseOrderLine
+        columns:
+        - field: line_no
+          label: 明细号
+          format: text
+        - field: item_name
+          label: 商品
+          format: text
+        - field: line_status
+          label: 明细状态
+          format: tag
+        - field: ordered_outers
+          label: 订购箱数
+          format: number
+        - field: received_outers
+          label: 已收箱数
+          format: number
+        - field: unit_price_per_outer
+          label: 每箱单价
+          format: number
+        - field: line_amount
+          label: 明细金额
+          format: number
+        - field: suggested
+          label: 建议箱数
+          format: number
+        sortOrder: desc
+        pageSize: 20
+        exportCsv: true
+        columnSettings: true
+        opens: detail2
+        interactions:
+        - 'on': row
+          label: 删除采购明细
+          do:
+          - kind: act
+            action: line_delete
+        - 'on': row
+          label: 修改订购箱数
+          do:
+          - kind: act
+            action: line_update
+            params:
+              ordered_outers:
+                from: input
+              change_reason:
+                from: input
+        - 'on': toolbar
+          label: 修改订购箱数
+          do:
+          - kind: act
+            action: line_update
+            params:
+              ordered_outers:
+                from: input
+              change_reason:
+                from: input
+        filters: []
+  linking: auto
+- id: detail2
+  title: 采购明细详情
+  open: drawer
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: head
+      type: recordHeader
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 5
+      config:
+        source: purchaseOrderLine
+        name: line_no
+        status: line_status
+        fields:
+        - item_name
+        - ordered_outers
+        - received_outers
+        - unit_price_per_outer
+        - line_amount
+        - suggested
+        - over
+        interactions:
+        - 'on': button
+          label: 删除采购明细
+          do:
+          - kind: act
+            action: line_delete
+        - 'on': button
+          label: 修改订购箱数
+          do:
+          - kind: act
+            action: line_update
+            params:
+              ordered_outers:
+                from: input
+              change_reason:
+                from: input
+    - id: sections
+      type: container
+      frame:
+        x: 0
+        y: 5
+        w: 24
+        h: 36
+      config:
+        tabs:
+        - label: 基本信息
+        - label: 关联记录
+        - label: 操作记录
+    - id: info
+      type: recordHeader
+      in: sections
+      tab: 0
+      config:
+        source: purchaseOrderLine
+        fields:
+        - item_name
+        - suggested
+        - over
+        - line_no
+        - line_status
+        - ordered_outers
+        - received_outers
+        - unit_price_per_outer
+        - line_amount
+        - change_reason
+        - po_no
+        - stock_item_id
+        - package_type_id
+    - id: related1
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 采购单
+        description: 与这条记录有关联的采购单
+        source: purchaseOrder
+        columns:
+        - field: po_no
+          label: 采购单号
+          format: text
+        - field: po_status
+          label: 采购单状态
+          format: tag
+        - field: order_date
+          label: 下单日期
+          format: date
+        - field: expected_delivery_date
+          label: 预计到货日期
+          format: date
+        - field: supplier_reference
+          label: 供应商参考号
+          format: text
+        sortField: order_date
+        sortOrder: desc
+        pageSize: 10
+        opens: detail1
+        filters: []
+    - id: related2
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 商品
+        description: 与这条记录有关联的商品
+        source: stockItem
+        columns:
+        - field: stock_item_name
+          label: 商品名称
+          format: text
+        - field: stock_item_id
+          label: 商品编号
+          format: number
+        - field: supply_status
+          label: 供应状态
+          format: tag
+        - field: brand
+          label: 品牌
+          format: text
+        - field: size
+          label: 规格
+          format: text
+        sortOrder: desc
+        pageSize: 10
+        opens: detail5
+        filters: []
+    - id: related3
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 包装类型
+        description: 与这条记录有关联的包装类型
+        source: packageType
+        columns:
+        - field: package_type_name
+          label: 包装类型名称
+          format: text
+        - field: package_type_id
+          label: 包装类型编号
+          format: number
+        sortOrder: desc
+        pageSize: 10
+        filters: []
+    - id: history
+      type: actionLog
+      in: sections
+      tab: 2
+      config:
+        source: purchaseOrderLine
+        limit: 10
+  linking: auto
+- id: list3
+  title: 客户
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: count
+      type: metricCards
+      frame:
+        x: 0
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: customer
+        items:
+        - label: 全部客户
+          description: 当前条件下的客户数量
+          aggregate: count
+          tone: neutral
+        filters: []
+    - id: search
+      type: searchBox
+      frame:
+        x: 8
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: customer
+        fields:
+        - customer_name
+        - is_statement_sent
+        - is_on_credit_hold
+        placeholder: 搜索
+    - id: filter
+      type: dropdownFilter
+      frame:
+        x: 16
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: customer
+        field: is_statement_sent
+        multiple: false
+        showCounts: true
+        filters: []
+    - id: table
+      type: objectTable
+      frame:
+        x: 0
+        y: 4
+        w: 24
+        h: 34
+      config:
+        description: 客户列表，点击一行查看详情并处理
+        source: customer
+        columns:
+        - field: customer_name
+          label: 客户名称
+          format: text
+        - field: customer_id
+          label: 客户编号
+          format: number
+        - field: is_statement_sent
+          label: 是否寄对账单
+          format: tag
+        - field: credit_limit
+          label: 信用额度
+          format: number
+        - field: account_opened_date
+          label: 开户日期
+          format: date
+        - field: standard_discount_percentage
+          label: 标准折扣
+          format: number
+        sortField: account_opened_date
+        sortOrder: desc
+        pageSize: 20
+        exportCsv: true
+        columnSettings: true
+        opens: detail3
+        interactions: []
+        filters: []
+  linking: auto
+  hidden: true
+- id: detail3
+  title: 客户详情
+  open: drawer
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: head
+      type: recordHeader
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 5
+      config:
+        source: customer
+        name: customer_name
+        status: is_statement_sent
+        fields:
+        - credit_limit
+        - account_opened_date
+        - standard_discount_percentage
+        - is_on_credit_hold
+    - id: sections
+      type: container
+      frame:
+        x: 0
+        y: 5
+        w: 24
+        h: 36
+      config:
+        tabs:
+        - label: 基本信息
+        - label: 关联记录
+    - id: info
+      type: recordHeader
+      in: sections
+      tab: 0
+      config:
+        source: customer
+        fields:
+        - customer_name
+        - customer_id
+        - is_statement_sent
+        - credit_limit
+        - account_opened_date
+        - standard_discount_percentage
+        - is_on_credit_hold
+        - payment_days
+        - phone_number
+        - fax_number
+        - delivery_run
+        - run_position
+        - website_url
+        - delivery_address_line1
+        - delivery_address_line2
+        - delivery_location
+        - postal_address_line1
+        - postal_address_line2
+        - bill_to_customer_id
+        - customer_category_id
+    - id: related1
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 人员
+        description: 与这条记录有关联的人员
+        source: person
+        columns:
+        - field: full_name
+          label: 姓名
+          format: text
+        - field: person_id
+          label: 人员编号
+          format: number
+        - field: preferred_name
+          label: 常用名
+          format: text
+        - field: search_name
+          label: 检索用姓名
+          format: text
+        - field: is_permitted_to_logon
+          label: 是否允许登录
+          format: text
+        sortOrder: desc
+        pageSize: 10
+        opens: detail4
+        filters: []
+    - id: related2
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 销售发票
+        description: 与这条记录有关联的销售发票
+        source: invoice
+        columns:
+        - field: invoice_id
+          label: 发票编号
+          format: number
+        - field: invoice_date
+          label: 开票日期
+          format: date
+        - field: is_credit_note
+          label: 是否贷项凭证
+          format: text
+        - field: credit_note_reason
+          label: 冲减原因
+          format: text
+        - field: comments
+          label: 备注
+          format: text
+        sortField: invoice_date
+        sortOrder: desc
+        pageSize: 10
+        opens: detail6
+        filters: []
+    - id: related3
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 销售订单
+        description: 与这条记录有关联的销售订单
+        source: salesOrder
+        columns:
+        - field: order_id
+          label: 订单编号
+          format: number
+        - field: order_status
+          label: 订单状态
+          format: tag
+        - field: order_date
+          label: 下单日期
+          format: date
+        - field: expected_delivery_date
+          label: 承诺送货日期
+          format: date
+        - field: is_undersupply_backordered
+          label: 缺货是否补发
+          format: text
+        sortField: order_date
+        sortOrder: desc
+        pageSize: 10
+        filters: []
+  linking: auto
+- id: list4
+  title: 人员
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: count
+      type: metricCards
+      frame:
+        x: 0
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: person
+        items:
+        - label: 全部人员
+          description: 当前条件下的人员数量
+          aggregate: count
+          tone: neutral
+        filters: []
+    - id: search
+      type: searchBox
+      frame:
+        x: 8
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: person
+        fields:
+        - full_name
+        - preferred_name
+        - search_name
+        placeholder: 搜索
+    - id: filter
+      type: dropdownFilter
+      frame:
+        x: 16
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: person
+        field: preferred_name
+        multiple: false
+        showCounts: true
+        filters: []
+    - id: table
+      type: objectTable
+      frame:
+        x: 0
+        y: 4
+        w: 24
+        h: 34
+      config:
+        description: 人员列表，点击一行查看详情并处理
+        source: person
+        columns:
+        - field: full_name
+          label: 姓名
+          format: text
+        - field: person_id
+          label: 人员编号
+          format: number
+        - field: preferred_name
+          label: 常用名
+          format: text
+        - field: search_name
+          label: 检索用姓名
+          format: text
+        - field: is_permitted_to_logon
+          label: 是否允许登录
+          format: text
+        - field: logon_name
+          label: 登录名
+          format: text
+        sortOrder: desc
+        pageSize: 20
+        exportCsv: true
+        columnSettings: true
+        opens: detail4
+        interactions: []
+        filters: []
+  linking: auto
+  hidden: true
+- id: detail4
+  title: 人员详情
+  open: drawer
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: head
+      type: recordHeader
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 5
+      config:
+        source: person
+        name: full_name
+        fields:
+        - preferred_name
+        - search_name
+        - is_permitted_to_logon
+        - logon_name
+    - id: sections
+      type: container
+      frame:
+        x: 0
+        y: 5
+        w: 24
+        h: 36
+      config:
+        tabs:
+        - label: 基本信息
+        - label: 关联记录
+    - id: info
+      type: recordHeader
+      in: sections
+      tab: 0
+      config:
+        source: person
+        fields:
+        - full_name
+        - person_id
+        - preferred_name
+        - search_name
+        - is_permitted_to_logon
+        - logon_name
+        - is_external_logon_provider
+        - is_system_user
+        - is_employee
+        - is_salesperson
+        - user_preferences
+        - phone_number
+        - fax_number
+        - email_address
+        - custom_fields
+        - other_languages
+    - id: related1
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 采购单
+        description: 与这条记录有关联的采购单
+        source: purchaseOrder
+        columns:
+        - field: po_no
+          label: 采购单号
+          format: text
+        - field: po_status
+          label: 采购单状态
+          format: tag
+        - field: order_date
+          label: 下单日期
+          format: date
+        - field: expected_delivery_date
+          label: 预计到货日期
+          format: date
+        - field: supplier_reference
+          label: 供应商参考号
+          format: text
+        sortField: order_date
+        sortOrder: desc
+        pageSize: 10
+        opens: detail1
+        filters: []
+    - id: related2
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 客户
+        description: 与这条记录有关联的客户
+        source: customer
+        columns:
+        - field: customer_name
+          label: 客户名称
+          format: text
+        - field: customer_id
+          label: 客户编号
+          format: number
+        - field: is_statement_sent
+          label: 是否寄对账单
+          format: tag
+        - field: credit_limit
+          label: 信用额度
+          format: number
+        - field: account_opened_date
+          label: 开户日期
+          format: date
+        sortField: account_opened_date
+        sortOrder: desc
+        pageSize: 10
+        opens: detail3
+        filters: []
+    - id: related3
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 销售发票
+        description: 与这条记录有关联的销售发票
+        source: invoice
+        columns:
+        - field: invoice_id
+          label: 发票编号
+          format: number
+        - field: invoice_date
+          label: 开票日期
+          format: date
+        - field: is_credit_note
+          label: 是否贷项凭证
+          format: text
+        - field: credit_note_reason
+          label: 冲减原因
+          format: text
+        - field: comments
+          label: 备注
+          format: text
+        sortField: invoice_date
+        sortOrder: desc
+        pageSize: 10
+        opens: detail6
+        filters: []
+  linking: auto
+- id: list5
+  title: 商品
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: count
+      type: metricCards
+      frame:
+        x: 0
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: stockItem
+        items:
+        - label: 全部商品
+          description: 当前条件下的商品数量
+          aggregate: count
+          tone: neutral
+        filters: []
+    - id: search
+      type: searchBox
+      frame:
+        x: 8
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: stockItem
+        fields:
+        - stock_item_name
+        - brand
+        - size
+        placeholder: 搜索
+    - id: filter
+      type: dropdownFilter
+      frame:
+        x: 16
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: stockItem
+        field: supply_status
+        multiple: false
+        showCounts: true
+        filters: []
+    - id: table
+      type: objectTable
+      frame:
+        x: 0
+        y: 4
+        w: 24
+        h: 34
+      config:
+        description: 商品列表，点击一行查看详情并处理
+        source: stockItem
+        columns:
+        - field: stock_item_name
+          label: 商品名称
+          format: text
+        - field: supply_status
+          label: 供应状态
+          format: tag
+        - field: quantity_on_hand
+          label: 现有库存
+          format: number
+        - field: effective_demand_qty
+          label: 有效需求
+          format: number
+        - field: stale_demand_qty
+          label: 历史积压数量
+          format: number
+        - field: suggested_outers
+          label: 建议采购箱数
+          format: number
+        - field: lead_time_days
+          label: 采购提前期天数
+          format: number
+        sortOrder: desc
+        pageSize: 20
+        exportCsv: true
+        columnSettings: true
+        opens: detail5
+        interactions: []
+        filters: []
+        sortField: suggested_outers
+  linking: auto
+  hidden: true
+- id: detail5
+  title: 商品详情
+  open: drawer
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: head
+      type: recordHeader
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 5
+      config:
+        source: stockItem
+        name: stock_item_name
+        status: supply_status
+        fields:
+        - quantity_on_hand
+        - effective_demand_qty
+        - stale_demand_qty
+        - suggested_outers
+    - id: sections
+      type: container
+      frame:
+        x: 0
+        y: 5
+        w: 24
+        h: 36
+      config:
+        tabs:
+        - label: 基本信息
+        - label: 关联记录
+    - id: info
+      type: recordHeader
+      in: sections
+      tab: 0
+      config:
+        source: stockItem
+        fields:
+        - stock_item_name
+        - stock_item_id
+        - supply_status
+        - quantity_on_hand
+        - effective_demand_qty
+        - effective_order_count
+        - stale_demand_qty
+        - suggested_outers
+        - quantity_per_outer
+        - lead_time_days
+        - reorder_level
+        - target_stock_level
+        - bin_location
+        - last_cost_price
+        - unit_price
+        - brand
+        - size
+        - barcode
+    - id: related1
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 采购明细
+        description: 与这条记录有关联的采购明细
+        source: purchaseOrderLine
+        columns:
+        - field: line_no
+          label: 明细号
+          format: text
+        - field: line_status
+          label: 明细状态
+          format: tag
+        - field: ordered_outers
+          label: 订购箱数
+          format: number
+        - field: received_outers
+          label: 已收箱数
+          format: number
+        - field: unit_price_per_outer
+          label: 每箱单价
+          format: number
+        sortOrder: desc
+        pageSize: 10
+        opens: detail2
+        filters: []
+    - id: related2
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 供应商
+        description: 与这条记录有关联的供应商
+        source: supplier
+        columns:
+        - field: supplier_name
+          label: 供应商名称
+          format: text
+        - field: supplier_id
+          label: 供应商编号
+          format: number
+        - field: supplier_reference
+          label: 供应商参考号
+          format: text
+        - field: bank_account_name
+          label: 银行账户名
+          format: text
+        - field: bank_account_branch
+          label: 开户行
+          format: text
+        sortOrder: desc
+        pageSize: 10
+        filters: []
+    - id: related3
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 促销
+        description: 与这条记录有关联的促销
+        source: specialDeal
+        columns:
+        - field: deal_description
+          label: 促销说明
+          format: text
+        - field: special_deal_id
+          label: 促销编号
+          format: number
+        - field: start_date
+          label: 开始日期
+          format: date
+        - field: end_date
+          label: 结束日期
+          format: date
+        - field: discount_amount
+          label: 每件减价
+          format: number
+        sortField: start_date
+        sortOrder: desc
+        pageSize: 10
+        filters: []
+  linking: auto
+- id: list6
+  title: 销售发票
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: count
+      type: metricCards
+      frame:
+        x: 0
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: invoice
+        items:
+        - label: 全部销售发票
+          description: 当前条件下的销售发票数量
+          aggregate: count
+          tone: neutral
+        filters: []
+    - id: search
+      type: searchBox
+      frame:
+        x: 8
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: invoice
+        fields:
+        - is_credit_note
+        - credit_note_reason
+        - comments
+        placeholder: 搜索
+    - id: filter
+      type: dropdownFilter
+      frame:
+        x: 16
+        y: 0
+        w: 8
+        h: 4
+      config:
+        source: invoice
+        field: is_credit_note
+        multiple: false
+        showCounts: true
+        filters: []
+    - id: table
+      type: objectTable
+      frame:
+        x: 0
+        y: 4
+        w: 24
+        h: 34
+      config:
+        description: 销售发票列表，点击一行查看详情并处理
+        source: invoice
+        columns:
+        - field: invoice_id
+          label: 发票编号
+          format: number
+        - field: invoice_date
+          label: 开票日期
+          format: date
+        - field: is_credit_note
+          label: 是否贷项凭证
+          format: text
+        - field: credit_note_reason
+          label: 冲减原因
+          format: text
+        - field: comments
+          label: 备注
+          format: text
+        - field: delivery_instructions
+          label: 送货说明
+          format: text
+        sortField: invoice_date
+        sortOrder: desc
+        pageSize: 20
+        exportCsv: true
+        columnSettings: true
+        opens: detail6
+        interactions: []
+        filters: []
+  linking: auto
+  hidden: true
+- id: detail6
+  title: 销售发票详情
+  open: drawer
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: head
+      type: recordHeader
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 5
+      config:
+        source: invoice
+        name: invoice_id
+        fields:
+        - invoice_date
+        - is_credit_note
+        - credit_note_reason
+        - comments
+    - id: sections
+      type: container
+      frame:
+        x: 0
+        y: 5
+        w: 24
+        h: 36
+      config:
+        tabs:
+        - label: 基本信息
+        - label: 关联记录
+    - id: info
+      type: recordHeader
+      in: sections
+      tab: 0
+      config:
+        source: invoice
+        fields:
+        - invoice_id
+        - invoice_date
+        - is_credit_note
+        - credit_note_reason
+        - comments
+        - delivery_instructions
+        - internal_comments
+        - total_dry_items
+        - total_chiller_items
+        - delivery_run
+        - run_position
+        - returned_delivery_data
+        - confirmed_delivery_time
+        - confirmed_received_by
+        - customer_id
+        - bill_to_customer_id
+        - order_id
+        - delivery_method_id
+        - contact_person_id
+        - accounts_person_id
+    - id: related1
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 客户
+        description: 与这条记录有关联的客户
+        source: customer
+        columns:
+        - field: customer_name
+          label: 客户名称
+          format: text
+        - field: customer_id
+          label: 客户编号
+          format: number
+        - field: is_statement_sent
+          label: 是否寄对账单
+          format: tag
+        - field: credit_limit
+          label: 信用额度
+          format: number
+        - field: account_opened_date
+          label: 开户日期
+          format: date
+        sortField: account_opened_date
+        sortOrder: desc
+        pageSize: 10
+        opens: detail3
+        filters: []
+    - id: related2
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 人员
+        description: 与这条记录有关联的人员
+        source: person
+        columns:
+        - field: full_name
+          label: 姓名
+          format: text
+        - field: person_id
+          label: 人员编号
+          format: number
+        - field: preferred_name
+          label: 常用名
+          format: text
+        - field: search_name
+          label: 检索用姓名
+          format: text
+        - field: is_permitted_to_logon
+          label: 是否允许登录
+          format: text
+        sortOrder: desc
+        pageSize: 10
+        opens: detail4
+        filters: []
+    - id: related3
+      type: objectTable
+      in: sections
+      tab: 1
+      config:
+        title: 销售订单
+        description: 与这条记录有关联的销售订单
+        source: salesOrder
+        columns:
+        - field: order_id
+          label: 订单编号
+          format: number
+        - field: order_status
+          label: 订单状态
+          format: tag
+        - field: order_date
+          label: 下单日期
+          format: date
+        - field: expected_delivery_date
+          label: 承诺送货日期
+          format: date
+        - field: is_undersupply_backordered
+          label: 缺货是否补发
+          format: text
+        sortField: order_date
+        sortOrder: desc
+        pageSize: 10
+        filters: []
+  linking: auto
+- id: newPo
+  title: 新建采购单
+  open: dialog
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  linking: auto
+  regions:
+    cells:
+    - id: form
+      type: actionForm
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 16
+      config:
+        source: purchaseOrder
+        submitLabel: 保存草稿
+        after: close
+        act:
+          action: po_create
+          params:
+            stock_item_id:
+              from: input
+              label: 商品
+              pick:
+                objectType: stock_item
+            ordered_outers:
+              from: input
+              label: 订购箱数
+            expected_delivery_date:
+              from: input
+              label: 预计到货日期
+            remark:
+              from: input
+              label: 备注
+- id: newBc
+  title: 新建积压确认单
+  open: drawer
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: search
+      type: searchBox
+      frame:
+        x: 0
+        y: 0
+        w: 12
+        h: 3
+      config:
+        source: backlog
+        fields:
+        - customer_name
+        - stock_item_name
+        placeholder: 搜索客户或商品
+    - id: table
+      type: objectTable
+      frame:
+        x: 0
+        y: 3
+        w: 24
+        h: 22
+      config:
+        title: 哪些客户积压得多
+        description: 行末“发出确认单”会自动带入客户、商品和积压数量
+        source: backlog
+        sortField: backlog_qty
+        sortOrder: desc
+        pageSize: 10
+        columns:
+        - field: customer_name
+          label: 客户
+          format: text
+        - field: stock_item_name
+          label: 商品
+          format: text
+        - field: backlog_qty
+          label: 积压数量
+          format: number
+        - field: backlog_lines
+          label: 订单行数
+          format: number
+        - field: last_order_date
+          label: 最近下单
+          format: date
+        - field: confirm_no
+          label: 已发确认单
+          format: text
+        interactions:
+        - 'on': row
+          label: 发出确认单
+          do:
+          - kind: act
+            action: bc_verify
+            params:
+              due_date:
+                from: input
+              remark:
+                from: input
+  linking: auto
+- id: newBcItem
+  title: 向客户核实积压
+  open: drawer
+  layout:
+    type: free
+    columns: 2
+    sidePosition: left
+    sideWidth: 300
+    asideWidth: 0
+    gap: normal
+    grid: fine
+  regions:
+    cells:
+    - id: item
+      type: recordHeader
+      frame:
+        x: 0
+        y: 0
+        w: 24
+        h: 5
+      config:
+        source: shortItem
+        name: stock_item_name
+        status: supply_status
+        fields:
+        - stale_demand_qty
+        - effective_demand_qty
+        - quantity_on_hand
+    - id: table
+      type: objectTable
+      frame:
+        x: 0
+        y: 5
+        w: 24
+        h: 22
+      config:
+        title: 哪些客户积压得多
+        description: 行末“发出确认单”会自动带入客户、商品和积压数量
+        source: backlog
+        sortField: backlog_qty
+        sortOrder: desc
+        pageSize: 10
+        columns:
+        - field: customer_name
+          label: 客户
+          format: text
+        - field: backlog_qty
+          label: 积压数量
+          format: number
+        - field: backlog_lines
+          label: 订单行数
+          format: number
+        - field: last_order_date
+          label: 最近下单
+          format: date
+        - field: confirm_no
+          label: 已发确认单
+          format: text
+        interactions:
+        - 'on': row
+          label: 发出确认单
+          do:
+          - kind: act
+            action: bc_verify
+            params:
+              due_date:
+                from: input
+              remark:
+                from: input
+  linking: auto
+theme:
+  name: default
+  mode: light
+  colorPrimary: '#255db0'
+  colorAccent: '#6d4fc2'
+  colorBg: '#f3f5f8'
+  colorSurface: '#ffffff'
+  colorSurfaceAlt: '#f8fafc'
+  colorBorder: '#dfe5ec'
+  colorText: '#203043'
+  colorTextMuted: '#607086'
+  colorSuccess: '#267257'
+  colorWarning: '#9b4e12'
+  colorDanger: '#b42318'
+  colorInfo: '#1f6f9f'
+  chartPalette:
+  - '#255db0'
+  - '#e0883a'
+  - '#2f9e77'
+  - '#d0453a'
+  - '#6d4fc2'
+  - '#3a9fc0'
+  - '#8a97a8'
+  fontFamily: '"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
+  fontSize: 13
+  radius: 8
+  shadow: subtle
+  density: comfortable
+  surface: plain
+pairedTheme:
+  name: dark
+  mode: dark
+  colorPrimary: '#9bc1ff'
+  colorAccent: '#c4b5fd'
+  colorBg: '#141b24'
+  colorSurface: '#202936'
+  colorSurfaceAlt: '#1a222d'
+  colorBorder: '#394659'
+  colorText: '#ecf1f7'
+  colorTextMuted: '#adbbce'
+  colorSuccess: '#93d8bd'
+  colorWarning: '#ffc38e'
+  colorDanger: '#ff9e9e'
+  colorInfo: '#8fd3f4'
+  chartPalette:
+  - '#9bc1ff'
+  - '#ffc38e'
+  - '#93d8bd'
+  - '#ff9e9e'
+  - '#c4b5fd'
+  - '#8fd3f4'
+  fontFamily: '"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
+  fontSize: 13
+  radius: 8
+  shadow: none
+  density: comfortable
+scenarioParams:
+- name: keepRate
+  label: 尚未答复的积压，仍需要的比例
+  type: number
+  unit: '%'
+  default: 0
+  min: 0
+  max: 100
+- name: useReply
+  label: 客户已有的答复
+  type: text
+  default: 不计入
+  options:
+  - value: 不计入
+    scenario: 积压不计入
+  - value: 计入
+    scenario: 计入客户答复
+components:
+- type: x-wwi.warehouse
+  source: upload

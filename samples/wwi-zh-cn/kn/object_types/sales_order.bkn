@@ -1,0 +1,45 @@
+---
+type: object_type
+id: sales_order
+name: 销售订单
+tags: []
+---
+
+## ObjectType: 销售订单
+
+客户下的订单。picking_completed_when 为空表示还没有拣完货。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_orders | orders |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| order_id | 订单编号 | integer |  | order_id |
+| customer_id | 客户编号 | integer |  | customer_id |
+| salesperson_person_id | 销售员编号 | integer |  | salesperson_person_id |
+| picked_by_person_id | 拣货人编号 | integer |  | picked_by_person_id |
+| contact_person_id | 联系人编号 | integer |  | contact_person_id |
+| backorder_order_id | 补发订单编号 | integer | 这张订单缺货时，指向后来补发的那张订单 | backorder_order_id |
+| order_date | 下单日期 | date |  | order_date |
+| expected_delivery_date | 承诺送货日期 | date |  | expected_delivery_date |
+| customer_purchase_order_number | 客户采购单号 | string |  | customer_purchase_order_number |
+| is_undersupply_backordered | 缺货是否补发 | string | 是、否 | is_undersupply_backordered |
+| comments | 备注 | string |  | comments |
+| delivery_instructions | 送货说明 | string |  | delivery_instructions |
+| internal_comments | 内部备注 | string |  | internal_comments |
+| picking_completed_when | 拣货完成时间 | datetime | 为空表示还没有拣完 | picking_completed_when |
+| order_status | 订单状态 | string | 未拣完、已拣完 | order_status |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: order_id
+Display Key: order_id
+Incremental Key:

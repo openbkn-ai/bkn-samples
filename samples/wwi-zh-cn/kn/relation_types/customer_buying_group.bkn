@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: customer_buying_group
+name: 客户的采购集团
+tags: []
+---
+
+## RelationType: 客户的采购集团
+
+从客户找到对应的采购集团；反过来，一个采购集团可以对应多条客户。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| customer | buying_group | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| buying_group_id | buying_group_id |

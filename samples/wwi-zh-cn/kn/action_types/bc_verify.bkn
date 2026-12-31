@@ -1,0 +1,55 @@
+---
+type: action_type
+id: bc_verify
+name: 向客户核实积压
+tags: []
+action_type: modify
+action_intent: modify
+---
+
+## ActionType: 向客户核实积压
+
+从一条客户积压发出确认单，请客户答复是否仍需要。商品、客户和积压数量自动带入，同一客户同一商品只发一张。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: object
+```
+
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| customer_backlog |
+
+### Affect Object
+
+| Affect Object | Affect Description |
+|---------------|--------------------|
+| backlog_confirmation | 新建一张待答复的确认单 |
+
+### Trigger Condition
+
+
+### Action Source
+
+| Type | BoxID | ToolID | McpID | ToolName |
+|------|-------|--------|-------|----------|
+| tool | wwi_box_purchasing | wwi_tool_bc_create |  |  |
+
+### Parameter Binding
+
+| Name | Type | Source | Operation | ValueFrom | Value | Description |
+|------|------|--------|-----------|-----------|-------|-------------|
+| stock_item_id | number |  |  | property | stock_item_id | 商品编号 |
+| customer_id | number |  |  | property | customer_id | 客户编号 |
+| due_date | string |  |  | input |  | 答复期限，YYYY-MM-DD |
+| remark | string |  |  | input |  | 备注 |
+
+### Schedule
+
+| Type | Expression |
+|------|------------|

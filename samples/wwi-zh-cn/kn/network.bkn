@@ -1,0 +1,159 @@
+---
+type: knowledge_network
+id: wwi_zh_cn
+name: 批发商经营决策（WWI）
+tags: []
+branch: main
+---
+
+# 批发商经营决策（WWI）
+
+一家礼品和包装批发商的完整业务：销售、采购、仓库和公共资料，共 33 个对象类。数据来自微软 Wide World Importers 示例库，日期整体后移 3,864 天，数字没有改。
+
+业务日期是 2026-12-29，“现在、今天、当前”都指这一天。金额沿用示例库原数，统一以元计。
+
+采购数量以有效需求为准：只算近 90 天（下单日期 2026-10-01 及以后）未拣完的订单，更早的未拣完订单是历史积压，不作为采购依据。
+
+- 销售过程：客户下销售订单，订单行拣货，发货时开发票，再记入客户往来，收款后结清。
+- 采购过程：向供应商下采购单，收货后更新采购明细，再记入供应商往来。
+- 历史积压：客户积压按“一位客户的一种商品”汇总，用来决定先问谁；就一位客户的一种商品建积压确认单，请客户答复是否仍需要。状态有待答复、已答复；客户仍需数量不自动计入建议采购箱数。
+- 采购单状态：草稿、待到货、已完成、已取消。采购单保留 2025-07-01 以来的，更早的库存流水和供应商往来找不到对应的采购单。
+- 销售数量按件计，采购明细的数量按箱计，换算要乘商品的 quantity_per_outer。
+- 销售额按发票行计算：含税用 extended_price，不含税用 quantity × unit_price。
+
+## Network Overview
+
+### Object Types
+
+| ID | Name | File Path | Description |
+|----|------|-----------|-------------|
+| buying_group | 采购集团 | `object_types/buying_group.bkn` | 客户所属的联合采购集团。 |
+| city | 城市 | `object_types/city.bkn` | 城市，客户、供应商的送货和邮寄地址都指到这里。 |
+| cold_room_temperature | 冷库当前温度 | `object_types/cold_room_temperature.bkn` | 冷库每个传感器最近一次的温度，只有 4 行。 |
+| color | 颜色 | `object_types/color.bkn` | 商品颜色。 |
+| country | 国家 | `object_types/country.bkn` | 国家或地区。 |
+| customer | 客户 | `object_types/customer.bkn` | 购买商品的企业客户。 |
+| customer_category | 客户类别 | `object_types/customer_category.bkn` | 客户的分类。 |
+| customer_transaction | 客户往来 | `object_types/customer_transaction.bkn` | 和客户之间的账款流水：开出的发票和收到的款项。 |
+| delivery_method | 送货方式 | `object_types/delivery_method.bkn` | 货物的运送方式。 |
+| invoice | 销售发票 | `object_types/invoice.bkn` | 发货时开出的发票，也记录送货结果。 |
+| invoice_line | 销售发票行 | `object_types/invoice_line.bkn` | 发票里的一行商品，含税额、含税金额和毛利。 |
+| package_type | 包装类型 | `object_types/package_type.bkn` | 包装单位，例如件、箱、包。 |
+| payment_method | 付款方式 | `object_types/payment_method.bkn` | 收付款所用的方式。 |
+| person | 人员 | `object_types/person.bkn` | 所有人员放在一起：本公司员工（is_employee 为“是”），以及客户和供应商的联系人。 |
+| purchase_order | 采购单 | `object_types/purchase_order.bkn` | 向供应商采购的单据。 |
+| purchase_order_line | 采购明细 | `object_types/purchase_order_line.bkn` | 采购单里的一行商品。 |
+| sales_order | 销售订单 | `object_types/sales_order.bkn` | 客户下的订单。 |
+| sales_order_line | 销售订单行 | `object_types/sales_order_line.bkn` | 销售订单里的一行商品。 |
+| special_deal | 促销 | `object_types/special_deal.bkn` | 限时促销，可以针对商品组、采购集团、客户类别或单个客户。 |
+| state_province | 州省 | `object_types/state_province.bkn` | 州或省，带销售区域。 |
+| stock_group | 商品组 | `object_types/stock_group.bkn` | 商品的分组，一个商品可以属于多个组。 |
+| stock_item | 商品 | `object_types/stock_item.bkn` | 库存商品，含现有库存和需求。 |
+| stock_item_holding | 商品库存 | `object_types/stock_item_holding.bkn` | 每个商品的现有库存和补货参数，和商品一一对应。 |
+| stock_item_stock_group | 商品分组关系 | `object_types/stock_item_stock_group.bkn` | 记录哪个商品属于哪个商品组。 |
+| stock_item_transaction | 库存流水 | `object_types/stock_item_transaction.bkn` | 每一次库存变动。 |
+| supplier | 供应商 | `object_types/supplier.bkn` | 供货的公司。 |
+| supplier_category | 供应商类别 | `object_types/supplier_category.bkn` | 供应商的分类。 |
+| supplier_transaction | 供应商往来 | `object_types/supplier_transaction.bkn` | 和供应商之间的账款流水：收到的发票和付出的款项。 |
+| system_parameter | 公司参数 | `object_types/system_parameter.bkn` | 本公司自己的地址和系统设置，只有一行。 |
+| transaction_type | 交易类型 | `object_types/transaction_type.bkn` | 客户往来、供应商往来和库存变动共用的类型，例如开票、收款、进货、出货。 |
+| vehicle_temperature | 送货车温度 | `object_types/vehicle_temperature.bkn` | 送货车冷藏箱的温度读数。 |
+| backlog_confirmation | 积压确认单 | `object_types/backlog_confirmation.bkn` | 就一位客户的一种商品，向客户核实历史积压订单是否仍需要的单据。 |
+| customer_backlog | 客户积压 | `object_types/customer_backlog.bkn` | 一位客户的一种商品一条，汇总下单日期早于 2026-10-01、至今未拣完的订单。 |
+
+### Relation Types
+
+| ID | Name | File Path | Description |
+|----|------|-----------|-------------|
+| city_state_province | 城市的州省 | `relation_types/city_state_province.bkn` | 从城市找到对应的州省；反过来，一个州省可以对应多条城市。 |
+| customer_alternate_contact_person | 客户的备用联系人 | `relation_types/customer_alternate_contact_person.bkn` | 从客户找到对应的人员；反过来，一个人员可以对应多条客户。 |
+| customer_bill_to_customer | 客户的付款客户 | `relation_types/customer_bill_to_customer.bkn` | 从客户找到对应的客户；反过来，一个客户可以对应多条客户。 |
+| customer_buying_group | 客户的采购集团 | `relation_types/customer_buying_group.bkn` | 从客户找到对应的采购集团；反过来，一个采购集团可以对应多条客户。 |
+| customer_customer_category | 客户的客户类别 | `relation_types/customer_customer_category.bkn` | 从客户找到对应的客户类别；反过来，一个客户类别可以对应多条客户。 |
+| customer_delivery_city | 客户的送货城市 | `relation_types/customer_delivery_city.bkn` | 从客户找到对应的城市；反过来，一个城市可以对应多条客户。 |
+| customer_delivery_method | 客户的送货方式 | `relation_types/customer_delivery_method.bkn` | 从客户找到对应的送货方式；反过来，一个送货方式可以对应多条客户。 |
+| customer_postal_city | 客户的邮寄城市 | `relation_types/customer_postal_city.bkn` | 从客户找到对应的城市；反过来，一个城市可以对应多条客户。 |
+| customer_primary_contact_person | 客户的主要联系人 | `relation_types/customer_primary_contact_person.bkn` | 从客户找到对应的人员；反过来，一个人员可以对应多条客户。 |
+| customer_transaction_customer | 客户往来的客户 | `relation_types/customer_transaction_customer.bkn` | 从客户往来找到对应的客户；反过来，一个客户可以对应多条客户往来。 |
+| customer_transaction_invoice | 客户往来的发票 | `relation_types/customer_transaction_invoice.bkn` | 从客户往来找到对应的销售发票；反过来，一个销售发票可以对应多条客户往来。 |
+| customer_transaction_payment_method | 客户往来的付款方式 | `relation_types/customer_transaction_payment_method.bkn` | 从客户往来找到对应的付款方式；反过来，一个付款方式可以对应多条客户往来。 |
+| customer_transaction_transaction_type | 客户往来的交易类型 | `relation_types/customer_transaction_transaction_type.bkn` | 从客户往来找到对应的交易类型；反过来，一个交易类型可以对应多条客户往来。 |
+| invoice_accounts_person | 销售发票的客户财务联系人 | `relation_types/invoice_accounts_person.bkn` | 从销售发票找到对应的人员；反过来，一个人员可以对应多条销售发票。 |
+| invoice_bill_to_customer | 销售发票的付款客户 | `relation_types/invoice_bill_to_customer.bkn` | 从销售发票找到对应的客户；反过来，一个客户可以对应多条销售发票。 |
+| invoice_contact_person | 销售发票的联系人 | `relation_types/invoice_contact_person.bkn` | 从销售发票找到对应的人员；反过来，一个人员可以对应多条销售发票。 |
+| invoice_customer | 销售发票的客户 | `relation_types/invoice_customer.bkn` | 从销售发票找到对应的客户；反过来，一个客户可以对应多条销售发票。 |
+| invoice_delivery_method | 销售发票的送货方式 | `relation_types/invoice_delivery_method.bkn` | 从销售发票找到对应的送货方式；反过来，一个送货方式可以对应多条销售发票。 |
+| invoice_line_invoice | 销售发票行的发票 | `relation_types/invoice_line_invoice.bkn` | 从销售发票行找到对应的销售发票；反过来，一个销售发票可以对应多条销售发票行。 |
+| invoice_line_package_type | 销售发票行的包装类型 | `relation_types/invoice_line_package_type.bkn` | 从销售发票行找到对应的包装类型；反过来，一个包装类型可以对应多条销售发票行。 |
+| invoice_line_stock_item | 销售发票行的商品 | `relation_types/invoice_line_stock_item.bkn` | 从销售发票行找到对应的商品；反过来，一个商品可以对应多条销售发票行。 |
+| invoice_order | 销售发票的订单 | `relation_types/invoice_order.bkn` | 从销售发票找到对应的销售订单；反过来，一个销售订单可以对应多条销售发票。 |
+| invoice_packed_by_person | 销售发票的打包人 | `relation_types/invoice_packed_by_person.bkn` | 从销售发票找到对应的人员；反过来，一个人员可以对应多条销售发票。 |
+| invoice_salesperson_person | 销售发票的销售员 | `relation_types/invoice_salesperson_person.bkn` | 从销售发票找到对应的人员；反过来，一个人员可以对应多条销售发票。 |
+| purchase_order_contact_person | 采购单的联系人 | `relation_types/purchase_order_contact_person.bkn` | 从采购单找到对应的人员；反过来，一个人员可以对应多条采购单。 |
+| purchase_order_delivery_method | 采购单的送货方式 | `relation_types/purchase_order_delivery_method.bkn` | 从采购单找到对应的送货方式；反过来，一个送货方式可以对应多条采购单。 |
+| purchase_order_line_package_type | 采购明细的包装类型 | `relation_types/purchase_order_line_package_type.bkn` | 从采购明细找到对应的包装类型；反过来，一个包装类型可以对应多条采购明细。 |
+| purchase_order_line_purchase_order | 采购明细的采购单 | `relation_types/purchase_order_line_purchase_order.bkn` | 从采购明细找到对应的采购单；反过来，一个采购单可以对应多条采购明细。 |
+| purchase_order_line_stock_item | 采购明细的商品 | `relation_types/purchase_order_line_stock_item.bkn` | 从采购明细找到对应的商品；反过来，一个商品可以对应多条采购明细。 |
+| purchase_order_supplier | 采购单的供应商 | `relation_types/purchase_order_supplier.bkn` | 从采购单找到对应的供应商；反过来，一个供应商可以对应多条采购单。 |
+| sales_order_backorder_order | 销售订单的补发订单 | `relation_types/sales_order_backorder_order.bkn` | 从销售订单找到对应的销售订单；反过来，一个销售订单可以对应多条销售订单。 |
+| sales_order_contact_person | 销售订单的联系人 | `relation_types/sales_order_contact_person.bkn` | 从销售订单找到对应的人员；反过来，一个人员可以对应多条销售订单。 |
+| sales_order_customer | 销售订单的客户 | `relation_types/sales_order_customer.bkn` | 从销售订单找到对应的客户；反过来，一个客户可以对应多条销售订单。 |
+| sales_order_line_order | 销售订单行的订单 | `relation_types/sales_order_line_order.bkn` | 从销售订单行找到对应的销售订单；反过来，一个销售订单可以对应多条销售订单行。 |
+| sales_order_line_package_type | 销售订单行的包装类型 | `relation_types/sales_order_line_package_type.bkn` | 从销售订单行找到对应的包装类型；反过来，一个包装类型可以对应多条销售订单行。 |
+| sales_order_line_stock_item | 销售订单行的商品 | `relation_types/sales_order_line_stock_item.bkn` | 从销售订单行找到对应的商品；反过来，一个商品可以对应多条销售订单行。 |
+| sales_order_picked_by_person | 销售订单的拣货人 | `relation_types/sales_order_picked_by_person.bkn` | 从销售订单找到对应的人员；反过来，一个人员可以对应多条销售订单。 |
+| sales_order_salesperson_person | 销售订单的销售员 | `relation_types/sales_order_salesperson_person.bkn` | 从销售订单找到对应的人员；反过来，一个人员可以对应多条销售订单。 |
+| special_deal_buying_group | 促销的采购集团 | `relation_types/special_deal_buying_group.bkn` | 从促销找到对应的采购集团；反过来，一个采购集团可以对应多条促销。 |
+| special_deal_customer | 促销的客户 | `relation_types/special_deal_customer.bkn` | 从促销找到对应的客户；反过来，一个客户可以对应多条促销。 |
+| special_deal_customer_category | 促销的客户类别 | `relation_types/special_deal_customer_category.bkn` | 从促销找到对应的客户类别；反过来，一个客户类别可以对应多条促销。 |
+| special_deal_stock_group | 促销的商品组 | `relation_types/special_deal_stock_group.bkn` | 从促销找到对应的商品组；反过来，一个商品组可以对应多条促销。 |
+| special_deal_stock_item | 促销的商品 | `relation_types/special_deal_stock_item.bkn` | 从促销找到对应的商品；反过来，一个商品可以对应多条促销。 |
+| state_province_country | 州省的国家 | `relation_types/state_province_country.bkn` | 从州省找到对应的国家；反过来，一个国家可以对应多条州省。 |
+| stock_item_color | 商品的颜色 | `relation_types/stock_item_color.bkn` | 从商品找到对应的颜色；反过来，一个颜色可以对应多条商品。 |
+| stock_item_holding_stock_item | 商品库存的商品 | `relation_types/stock_item_holding_stock_item.bkn` | 从商品库存找到对应的商品；反过来，一个商品可以对应多条商品库存。 |
+| stock_item_outer_package | 商品的外包装 | `relation_types/stock_item_outer_package.bkn` | 从商品找到对应的包装类型；反过来，一个包装类型可以对应多条商品。 |
+| stock_item_stock_group_stock_group | 商品分组关系的商品组 | `relation_types/stock_item_stock_group_stock_group.bkn` | 从商品分组关系找到对应的商品组；反过来，一个商品组可以对应多条商品分组关系。 |
+| stock_item_stock_group_stock_item | 商品分组关系的商品 | `relation_types/stock_item_stock_group_stock_item.bkn` | 从商品分组关系找到对应的商品；反过来，一个商品可以对应多条商品分组关系。 |
+| stock_item_supplier | 商品的供应商 | `relation_types/stock_item_supplier.bkn` | 从商品找到对应的供应商；反过来，一个供应商可以对应多条商品。 |
+| stock_item_transaction_customer | 库存流水的客户 | `relation_types/stock_item_transaction_customer.bkn` | 从库存流水找到对应的客户；反过来，一个客户可以对应多条库存流水。 |
+| stock_item_transaction_invoice | 库存流水的发票 | `relation_types/stock_item_transaction_invoice.bkn` | 从库存流水找到对应的销售发票；反过来，一个销售发票可以对应多条库存流水。 |
+| stock_item_transaction_purchase_order | 库存流水的采购单 | `relation_types/stock_item_transaction_purchase_order.bkn` | 从库存流水找到对应的采购单；反过来，一个采购单可以对应多条库存流水。 |
+| stock_item_transaction_stock_item | 库存流水的商品 | `relation_types/stock_item_transaction_stock_item.bkn` | 从库存流水找到对应的商品；反过来，一个商品可以对应多条库存流水。 |
+| stock_item_transaction_supplier | 库存流水的供应商 | `relation_types/stock_item_transaction_supplier.bkn` | 从库存流水找到对应的供应商；反过来，一个供应商可以对应多条库存流水。 |
+| stock_item_transaction_transaction_type | 库存流水的交易类型 | `relation_types/stock_item_transaction_transaction_type.bkn` | 从库存流水找到对应的交易类型；反过来，一个交易类型可以对应多条库存流水。 |
+| stock_item_unit_package | 商品的单件包装 | `relation_types/stock_item_unit_package.bkn` | 从商品找到对应的包装类型；反过来，一个包装类型可以对应多条商品。 |
+| supplier_alternate_contact_person | 供应商的备用联系人 | `relation_types/supplier_alternate_contact_person.bkn` | 从供应商找到对应的人员；反过来，一个人员可以对应多条供应商。 |
+| supplier_delivery_city | 供应商的送货城市 | `relation_types/supplier_delivery_city.bkn` | 从供应商找到对应的城市；反过来，一个城市可以对应多条供应商。 |
+| supplier_delivery_method | 供应商的送货方式 | `relation_types/supplier_delivery_method.bkn` | 从供应商找到对应的送货方式；反过来，一个送货方式可以对应多条供应商。 |
+| supplier_postal_city | 供应商的邮寄城市 | `relation_types/supplier_postal_city.bkn` | 从供应商找到对应的城市；反过来，一个城市可以对应多条供应商。 |
+| supplier_primary_contact_person | 供应商的主要联系人 | `relation_types/supplier_primary_contact_person.bkn` | 从供应商找到对应的人员；反过来，一个人员可以对应多条供应商。 |
+| supplier_supplier_category | 供应商的供应商类别 | `relation_types/supplier_supplier_category.bkn` | 从供应商找到对应的供应商类别；反过来，一个供应商类别可以对应多条供应商。 |
+| supplier_transaction_payment_method | 供应商往来的付款方式 | `relation_types/supplier_transaction_payment_method.bkn` | 从供应商往来找到对应的付款方式；反过来，一个付款方式可以对应多条供应商往来。 |
+| supplier_transaction_purchase_order | 供应商往来的采购单 | `relation_types/supplier_transaction_purchase_order.bkn` | 从供应商往来找到对应的采购单；反过来，一个采购单可以对应多条供应商往来。 |
+| supplier_transaction_supplier | 供应商往来的供应商 | `relation_types/supplier_transaction_supplier.bkn` | 从供应商往来找到对应的供应商；反过来，一个供应商可以对应多条供应商往来。 |
+| supplier_transaction_transaction_type | 供应商往来的交易类型 | `relation_types/supplier_transaction_transaction_type.bkn` | 从供应商往来找到对应的交易类型；反过来，一个交易类型可以对应多条供应商往来。 |
+| system_parameter_delivery_city | 公司参数的送货城市 | `relation_types/system_parameter_delivery_city.bkn` | 从公司参数找到对应的城市；反过来，一个城市可以对应多条公司参数。 |
+| system_parameter_postal_city | 公司参数的邮寄城市 | `relation_types/system_parameter_postal_city.bkn` | 从公司参数找到对应的城市；反过来，一个城市可以对应多条公司参数。 |
+| backlog_confirmation_customer | 积压确认单的客户 | `relation_types/backlog_confirmation_customer.bkn` | 从积压确认单找到要答复的客户；反过来，一位客户可以对应多张确认单。 |
+| customer_backlog_confirmation | 客户积压的确认单 | `relation_types/customer_backlog_confirmation.bkn` | 从客户积压找到就这位客户、这种商品发出的确认单；没有对应的确认单，说明还没有核实。 |
+| customer_backlog_stock_item | 客户积压的商品 | `relation_types/customer_backlog_stock_item.bkn` | 从客户积压找到积压的商品；反过来，一种商品的积压分散在多位客户。 |
+| backlog_confirmation_stock_item | 积压确认单的商品 | `relation_types/backlog_confirmation_stock_item.bkn` | 从积压确认单找到要核实的商品；反过来，一种商品可以对应多张确认单。 |
+| customer_backlog_customer | 客户积压的客户 | `relation_types/customer_backlog_customer.bkn` | 从客户积压找到下单的客户；反过来，一位客户可以积压多种商品。 |
+
+### Action Types
+
+| ID | Name | File Path | Description |
+|----|------|-----------|-------------|
+| line_add | 新增采购明细 | `action_types/line_add.bkn` | 给草稿采购单加一行商品，商品必须由同一供应商供货。 |
+| line_delete | 删除采购明细 | `action_types/line_delete.bkn` | 删除草稿采购单里的一行明细。 |
+| line_update | 修改订购箱数 | `action_types/line_update.bkn` | 修改采购明细的订购箱数并记录原因，不能少于已收箱数。 |
+| po_create | 新建采购单 | `action_types/po_create.bkn` | 新建一张草稿采购单，带一行明细。 |
+| po_delete | 删除采购单 | `action_types/po_delete.bkn` | 删除草稿采购单和它的全部明细，已下单的不能删除。 |
+| po_submit | 确认下单 | `action_types/po_submit.bkn` | 把草稿采购单转为待到货。 |
+| po_update | 修改采购单 | `action_types/po_update.bkn` | 修改预计到货日期或备注，不填的项保持原值。 |
+| bc_delete | 删除积压确认单 | `action_types/bc_delete.bkn` | 删除待答复的确认单。 |
+| bc_verify | 向客户核实积压 | `action_types/bc_verify.bkn` | 从一条客户积压发出确认单，请客户答复是否仍需要。 |
+| bc_update | 修改积压确认单 | `action_types/bc_update.bkn` | 修改答复期限或备注，不填的项保持原值。 |
+| bc_reply | 登记客户答复 | `action_types/bc_reply.bkn` | 登记客户仍需要的数量，确认单转为已答复。 |
+| item_replenish | 为商品补货 | `action_types/item_replenish.bkn` | 从一种商品直接新建草稿采购单，带一行明细。 |
+| bc_create | 新建积压确认单 | `action_types/bc_create.bkn` | 就一位客户的一种商品，请客户确认历史积压订单是否仍需要。 |

@@ -1,0 +1,56 @@
+---
+type: object_type
+id: supplier
+name: 供应商
+tags: []
+---
+
+## ObjectType: 供应商
+
+供货的公司。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_suppliers | suppliers |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| supplier_id | 供应商编号 | integer |  | supplier_id |
+| supplier_name | 供应商名称 | string |  | supplier_name |
+| supplier_category_id | 供应商类别编号 | integer |  | supplier_category_id |
+| primary_contact_person_id | 主要联系人编号 | integer |  | primary_contact_person_id |
+| alternate_contact_person_id | 备用联系人编号 | integer |  | alternate_contact_person_id |
+| delivery_method_id | 送货方式编号 | integer |  | delivery_method_id |
+| delivery_city_id | 送货城市编号 | integer |  | delivery_city_id |
+| postal_city_id | 邮寄城市编号 | integer |  | postal_city_id |
+| supplier_reference | 供应商参考号 | string | 本公司在供应商那里的账号 | supplier_reference |
+| bank_account_name | 银行账户名 | string |  | bank_account_name |
+| bank_account_branch | 开户行 | string |  | bank_account_branch |
+| bank_account_code | 开户行代码 | string |  | bank_account_code |
+| bank_account_number | 银行账号 | string |  | bank_account_number |
+| bank_international_code | 银行国际代码 | string |  | bank_international_code |
+| payment_days | 账期天数 | integer | 收到发票后多少天内付款 | payment_days |
+| internal_comments | 内部备注 | string |  | internal_comments |
+| phone_number | 电话 | string |  | phone_number |
+| fax_number | 传真 | string |  | fax_number |
+| website_url | 网址 | string |  | website_url |
+| delivery_address_line1 | 送货地址一 | string |  | delivery_address_line1 |
+| delivery_address_line2 | 送货地址二 | string |  | delivery_address_line2 |
+| delivery_postal_code | 送货邮编 | string |  | delivery_postal_code |
+| delivery_location | 送货坐标 | string | WKT 格式：POINT (经度 纬度) | delivery_location |
+| postal_address_line1 | 邮寄地址一 | string |  | postal_address_line1 |
+| postal_address_line2 | 邮寄地址二 | string |  | postal_address_line2 |
+| postal_postal_code | 邮寄邮编 | string |  | postal_postal_code |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: supplier_id
+Display Key: supplier_name
+Incremental Key:

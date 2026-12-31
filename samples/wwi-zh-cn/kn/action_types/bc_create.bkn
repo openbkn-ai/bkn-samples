@@ -1,0 +1,54 @@
+---
+type: action_type
+id: bc_create
+name: 新建积压确认单
+tags: []
+action_type: add
+action_intent: add
+---
+
+## ActionType: 新建积压确认单
+
+就一位客户的一种商品，请客户确认历史积压订单是否仍需要。积压行数和数量按未拣完订单自动统计。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: object
+```
+
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| backlog_confirmation |
+
+### Affect Object
+
+| Affect Object | Affect Description |
+|---------------|--------------------|
+
+### Trigger Condition
+
+
+### Action Source
+
+| Type | BoxID | ToolID | McpID | ToolName |
+|------|-------|--------|-------|----------|
+| tool | wwi_box_purchasing | wwi_tool_bc_create |  |  |
+
+### Parameter Binding
+
+| Name | Type | Source | Operation | ValueFrom | Value | Description |
+|------|------|--------|-----------|-----------|-------|-------------|
+| stock_item_id | number |  |  | input |  | 商品编号 |
+| customer_id | number |  |  | input |  | 客户编号 |
+| due_date | string |  |  | input |  | 答复期限，YYYY-MM-DD |
+| remark | string |  |  | input |  | 备注 |
+
+### Schedule
+
+| Type | Expression |
+|------|------------|

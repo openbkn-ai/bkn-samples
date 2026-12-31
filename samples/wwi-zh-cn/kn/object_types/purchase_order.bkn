@@ -1,0 +1,43 @@
+---
+type: object_type
+id: purchase_order
+name: 采购单
+tags: [可写]
+---
+
+## ObjectType: 采购单
+
+向供应商采购的单据。状态：草稿、待到货、已完成、已取消。只有草稿可以删除；已下单的只能改到货日期、备注和箱数。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_dataset_purchase_order | purchase_order |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| po_no | 采购单号 | string |  | po_no |
+| supplier_id | 供应商编号 | integer |  | supplier_id |
+| order_date | 下单日期 | date |  | order_date |
+| expected_delivery_date | 预计到货日期 | date |  | expected_delivery_date |
+| po_status | 采购单状态 | string | 草稿、待到货、已完成、已取消 | po_status |
+| supplier_reference | 供应商参考号 | string |  | supplier_reference |
+| line_count | 明细行数 | integer |  | line_count |
+| total_amount | 采购金额 | float | 各明细金额之和 | total_amount |
+| remark | 备注 | string |  | remark |
+| updated_at | 最后修改时间 | string |  | updated_at |
+| purchase_order_id | 采购单编号 | integer | 采购单号去掉前缀的数字，库存流水和供应商往来用它指向采购单 | purchase_order_id |
+| delivery_method_id | 送货方式编号 | integer |  | delivery_method_id |
+| contact_person_id | 联系人编号 | integer |  | contact_person_id |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: po_no
+Display Key: po_no
+Incremental Key:

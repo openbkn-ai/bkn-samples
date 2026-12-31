@@ -1,0 +1,42 @@
+---
+type: object_type
+id: special_deal
+name: 促销
+tags: []
+---
+
+## ObjectType: 促销
+
+限时促销，可以针对商品组、采购集团、客户类别或单个客户。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_special_deals | special_deals |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| special_deal_id | 促销编号 | integer |  | special_deal_id |
+| stock_item_id | 商品编号 | integer |  | stock_item_id |
+| customer_id | 客户编号 | integer |  | customer_id |
+| buying_group_id | 采购集团编号 | integer |  | buying_group_id |
+| customer_category_id | 客户类别编号 | integer |  | customer_category_id |
+| stock_group_id | 商品组编号 | integer |  | stock_group_id |
+| deal_description | 促销说明 | string |  | deal_description |
+| start_date | 开始日期 | date |  | start_date |
+| end_date | 结束日期 | date |  | end_date |
+| discount_amount | 每件减价 | decimal | 元 | discount_amount |
+| discount_percentage | 折扣 | decimal | 百分数 | discount_percentage |
+| unit_price | 促销单价 | decimal | 元，代替原价 | unit_price |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: special_deal_id
+Display Key: deal_description
+Incremental Key:

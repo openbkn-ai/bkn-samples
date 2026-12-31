@@ -1,0 +1,62 @@
+---
+type: object_type
+id: stock_item
+name: 商品
+tags: []
+---
+
+## ObjectType: 商品
+
+库存商品，含现有库存和需求。判断要采购多少，只看有效需求：下单日期在基准日 2026-12-29 之前 90 天内（2026-10-01 及以后）的未拣完数量。更早的未拣完订单是历史积压，先和客户确认，不能直接当作采购依据。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_stock_item_supply | stock_item_supply |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| stock_item_id | 商品编号 | integer |  | stock_item_id |
+| stock_item_name | 商品名称 | string |  | stock_item_name |
+| supplier_id | 供应商编号 | integer |  | supplier_id |
+| color_id | 颜色编号 | integer |  | color_id |
+| unit_package_id | 单件包装编号 | integer |  | unit_package_id |
+| outer_package_id | 外包装编号 | integer |  | outer_package_id |
+| brand | 品牌 | string |  | brand |
+| size | 规格 | string |  | size |
+| lead_time_days | 采购提前期天数 | integer |  | lead_time_days |
+| quantity_per_outer | 每箱件数 | integer |  | quantity_per_outer |
+| is_chiller_stock | 是否冷藏商品 | string | 是、否 | is_chiller_stock |
+| barcode | 条码 | string |  | barcode |
+| tax_rate | 税率 | decimal | 百分数 | tax_rate |
+| unit_price | 单价 | decimal | 元，不含税 | unit_price |
+| recommended_retail_price | 建议零售价 | decimal | 元 | recommended_retail_price |
+| typical_weight_per_unit | 单件重量 | decimal |  | typical_weight_per_unit |
+| marketing_comments | 宣传语 | string |  | marketing_comments |
+| internal_comments | 内部备注 | string |  | internal_comments |
+| custom_fields | 自定义字段 | string | JSON，有产地和标签 | custom_fields |
+| tags | 标签 | string | JSON 数组 | tags |
+| search_details | 检索用文字 | string | 商品名称加宣传语 | search_details |
+| quantity_on_hand | 现有库存 | integer | 单位：件 | quantity_on_hand |
+| reorder_level | 再订货点 | integer | 单位：件，低于它就该补货 | reorder_level |
+| target_stock_level | 目标库存 | integer | 单位：件 | target_stock_level |
+| bin_location | 库位 | string |  | bin_location |
+| last_cost_price | 最近成本价 | decimal | 元，每件 | last_cost_price |
+| open_demand_qty | 全部未交数量 | integer | 单位：件。所有未拣完订单行的数量之和，含多年前的历史积压 | open_demand_qty |
+| effective_demand_qty | 有效需求 | integer | 单位：件。近 90 天内未拣完订单行的数量之和，采购数量以它为准 | effective_demand_qty |
+| stale_demand_qty | 历史积压数量 | integer | 单位：件。全部未交数量减有效需求，待和客户确认 | stale_demand_qty |
+| effective_order_count | 有效需求订单数 | integer | 近 90 天内未拣完的订单张数 | effective_order_count |
+| suggested_outers | 建议采购箱数 | integer | （有效需求 - 现有库存）÷ 每箱件数，向上取整，不小于 0。未扣除在途采购单 | suggested_outers |
+| supply_status | 供应状态 | string | 缺货：有效需求大于现有库存；低于再订货点；正常 | supply_status |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: stock_item_id
+Display Key: stock_item_name
+Incremental Key:

@@ -1,0 +1,53 @@
+---
+type: action_type
+id: bc_reply
+name: 登记客户答复
+tags: []
+action_type: modify
+action_intent: modify
+---
+
+## ActionType: 登记客户答复
+
+登记客户仍需要的数量，确认单转为已答复。填 0 表示不再需要；可以重新登记，以最后一次为准。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: object
+```
+
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| backlog_confirmation |
+
+### Affect Object
+
+| Affect Object | Affect Description |
+|---------------|--------------------|
+
+### Trigger Condition
+
+
+### Action Source
+
+| Type | BoxID | ToolID | McpID | ToolName |
+|------|-------|--------|-------|----------|
+| tool | wwi_box_purchasing | wwi_tool_bc_reply |  |  |
+
+### Parameter Binding
+
+| Name | Type | Source | Operation | ValueFrom | Value | Description |
+|------|------|--------|-----------|-----------|-------|-------------|
+| confirm_no | string |  |  | property | confirm_no | 确认单号 |
+| confirmed_qty | number |  |  | input |  | 客户仍需要的数量，单位：件 |
+| remark | string |  |  | input |  | 备注 |
+
+### Schedule
+
+| Type | Expression |
+|------|------------|

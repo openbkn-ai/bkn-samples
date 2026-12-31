@@ -1,0 +1,55 @@
+---
+type: action_type
+id: item_replenish
+name: 为商品补货
+tags: []
+action_type: modify
+action_intent: modify
+---
+
+## ActionType: 为商品补货
+
+从一种商品直接新建草稿采购单，带一行明细。商品和供应商自动带入，单价按最近成本价乘每箱件数计算。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: object
+```
+
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| stock_item |
+
+### Affect Object
+
+| Affect Object | Affect Description |
+|---------------|--------------------|
+| purchase_order | 新建一张草稿采购单 |
+
+### Trigger Condition
+
+
+### Action Source
+
+| Type | BoxID | ToolID | McpID | ToolName |
+|------|-------|--------|-------|----------|
+| tool | wwi_box_purchasing | wwi_tool_po_create |  |  |
+
+### Parameter Binding
+
+| Name | Type | Source | Operation | ValueFrom | Value | Description |
+|------|------|--------|-----------|-----------|-------|-------------|
+| stock_item_id | number |  |  | property | stock_item_id | 商品编号 |
+| ordered_outers | number |  |  | input |  | 订购箱数 |
+| expected_delivery_date | string |  |  | input |  | 预计到货日期，YYYY-MM-DD |
+| remark | string |  |  | input |  | 备注 |
+
+### Schedule
+
+| Type | Expression |
+|------|------------|

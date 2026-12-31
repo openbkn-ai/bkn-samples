@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: purchase_order_line_purchase_order
+name: 采购明细的采购单
+tags: []
+---
+
+## RelationType: 采购明细的采购单
+
+从采购明细找到对应的采购单；反过来，一个采购单可以对应多条采购明细。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| purchase_order_line | purchase_order | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| po_no | po_no |

@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: invoice_line_package_type
+name: 销售发票行的包装类型
+tags: []
+---
+
+## RelationType: 销售发票行的包装类型
+
+从销售发票行找到对应的包装类型；反过来，一个包装类型可以对应多条销售发票行。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| invoice_line | package_type | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| package_type_id | package_type_id |

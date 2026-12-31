@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: system_parameter_delivery_city
+name: 公司参数的送货城市
+tags: []
+---
+
+## RelationType: 公司参数的送货城市
+
+从公司参数找到对应的城市；反过来，一个城市可以对应多条公司参数。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| system_parameter | city | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| delivery_city_id | city_id |

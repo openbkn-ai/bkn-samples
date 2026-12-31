@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: stock_item_stock_group_stock_group
+name: 商品分组关系的商品组
+tags: []
+---
+
+## RelationType: 商品分组关系的商品组
+
+从商品分组关系找到对应的商品组；反过来，一个商品组可以对应多条商品分组关系。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| stock_item_stock_group | stock_group | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| stock_group_id | stock_group_id |

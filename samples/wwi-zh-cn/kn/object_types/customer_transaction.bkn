@@ -1,0 +1,42 @@
+---
+type: object_type
+id: customer_transaction
+name: 客户往来
+tags: []
+---
+
+## ObjectType: 客户往来
+
+和客户之间的账款流水：开出的发票和收到的款项。outstanding_balance 是还没结清的金额。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_customer_transactions | customer_transactions |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| customer_transaction_id | 客户往来编号 | integer |  | customer_transaction_id |
+| customer_id | 客户编号 | integer |  | customer_id |
+| transaction_type_id | 交易类型编号 | integer |  | transaction_type_id |
+| invoice_id | 发票编号 | integer |  | invoice_id |
+| payment_method_id | 付款方式编号 | integer |  | payment_method_id |
+| transaction_date | 交易日期 | date |  | transaction_date |
+| amount_excluding_tax | 不含税金额 | decimal | 元 | amount_excluding_tax |
+| tax_amount | 税额 | decimal | 元 | tax_amount |
+| transaction_amount | 交易金额 | decimal | 元，含税；付款和收款为负数 | transaction_amount |
+| outstanding_balance | 未结余额 | decimal | 元，还没有结清的部分 | outstanding_balance |
+| finalization_date | 结清日期 | date | 为空表示还没有结清 | finalization_date |
+| is_finalized | 是否结清 | string | 是、否 | is_finalized |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: customer_transaction_id
+Display Key: customer_transaction_id
+Incremental Key:
