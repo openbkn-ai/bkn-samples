@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BUSINESS_DATE = "2026-12-29"
 SHIFT_DAYS = 546
 # Payment card data stays out of the package, although Microsoft made the numbers up.
+OMITTED_TABLES = {"password"}  # sign-in password hashes
 OMITTED = {("credit_card", "card_number"), ("sales_order_header", "credit_card_approval_code")}
 # The dump leaves out generated columns. These tables have a date in their key; the text key replaces it.
 RECORD_KEYS = {
@@ -122,7 +123,7 @@ def main() -> int:
             "tables": {}}
     ddl = []
     quoted = lambda text: "'" + text.replace("'", "''") + "'"
-    for table in sorted(rows):
+    for table in sorted(set(rows) - OMITTED_TABLES):
         records = rows[table]
         if table in RECORD_KEYS:
             for row in records:
