@@ -9,7 +9,8 @@ import subprocess
 from pathlib import Path
 
 MARKER = "<!-- deepseek-sample-review -->"
-STATE_RE = re.compile(r"<!-- deepseek-sample-state:\s*(\{.*?\})\s*-->", re.S)
+# Only the last line is the state; model text and file names above it may quote or forge one.
+STATE_RE = re.compile(r"^<!-- deepseek-sample-state: (\{.*\}) -->\s*\Z", re.M)
 TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
 MAX_FILES = 500
 MAX_BLOCKERS = 20
@@ -406,8 +407,6 @@ def verdict():
         action = "REQUEST_CHANGES" if confirmed else "APPROVE"
     lines += ["", "旧阻塞项须经复核确认已修复或不成立才关闭；可回复说明理由并加 `/review`。新提交自动复评，合并由人决定。"]
     state = [{k: b[k] for k in ("key", "file", "line", "what", "scenario", "evidence", "verified")} for b in unresolved]
-    # Model text and file names must not be able to forge the state comment that follows.
-    lines[1:] = [line.replace("<!--", "<! --") for line in lines[1:]]
     blob = json.dumps({"v": 1, "readAt": read_at, "readBase": read_base, "open": state}, ensure_ascii=False).replace("-->", "--\\u003e")
     lines += [f"<!-- deepseek-sample-state: {blob} -->"]
     body = "\n".join(lines)
