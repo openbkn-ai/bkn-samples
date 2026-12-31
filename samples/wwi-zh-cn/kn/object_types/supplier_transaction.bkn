@@ -1,0 +1,43 @@
+---
+type: object_type
+id: supplier_transaction
+name: 供应商往来
+tags: []
+---
+
+## ObjectType: 供应商往来
+
+和供应商之间的账款流水：收到的发票和付出的款项。outstanding_balance 是还没结清的金额。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_supplier_transactions | supplier_transactions |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| supplier_transaction_id | 供应商往来编号 | integer |  | supplier_transaction_id |
+| supplier_id | 供应商编号 | integer |  | supplier_id |
+| transaction_type_id | 交易类型编号 | integer |  | transaction_type_id |
+| purchase_order_id | 采购单编号 | integer |  | purchase_order_id |
+| payment_method_id | 付款方式编号 | integer |  | payment_method_id |
+| supplier_invoice_number | 供应商发票号 | string |  | supplier_invoice_number |
+| transaction_date | 交易日期 | date |  | transaction_date |
+| amount_excluding_tax | 不含税金额 | decimal | 元 | amount_excluding_tax |
+| tax_amount | 税额 | decimal | 元 | tax_amount |
+| transaction_amount | 交易金额 | decimal | 元，含税；付款和收款为负数 | transaction_amount |
+| outstanding_balance | 未结余额 | decimal | 元，还没有结清的部分 | outstanding_balance |
+| finalization_date | 结清日期 | date | 为空表示还没有结清 | finalization_date |
+| is_finalized | 是否结清 | string | 是、否 | is_finalized |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: supplier_transaction_id
+Display Key: supplier_transaction_id
+Incremental Key:

@@ -1,0 +1,51 @@
+---
+type: action_type
+id: line_delete
+name: 删除采购明细
+tags: []
+action_type: delete
+action_intent: delete
+---
+
+## ActionType: 删除采购明细
+
+删除草稿采购单里的一行明细。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: object
+```
+
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| purchase_order_line |
+
+### Affect Object
+
+| Affect Object | Affect Description |
+|---------------|--------------------|
+
+### Trigger Condition
+
+
+### Action Source
+
+| Type | BoxID | ToolID | McpID | ToolName |
+|------|-------|--------|-------|----------|
+| tool | wwi_box_purchasing | wwi_tool_line_delete |  |  |
+
+### Parameter Binding
+
+| Name | Type | Source | Operation | ValueFrom | Value | Description |
+|------|------|--------|-----------|-----------|-------|-------------|
+| line_no | string |  |  | property | line_no | 采购明细号 |
+
+### Schedule
+
+| Type | Expression |
+|------|------------|

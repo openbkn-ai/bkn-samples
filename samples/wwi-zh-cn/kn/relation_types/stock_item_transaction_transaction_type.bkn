@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: stock_item_transaction_transaction_type
+name: 库存流水的交易类型
+tags: []
+---
+
+## RelationType: 库存流水的交易类型
+
+从库存流水找到对应的交易类型；反过来，一个交易类型可以对应多条库存流水。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| stock_item_transaction | transaction_type | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| transaction_type_id | transaction_type_id |

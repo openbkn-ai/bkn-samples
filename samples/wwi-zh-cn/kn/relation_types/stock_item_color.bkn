@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: stock_item_color
+name: 商品的颜色
+tags: []
+---
+
+## RelationType: 商品的颜色
+
+从商品找到对应的颜色；反过来，一个颜色可以对应多条商品。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| stock_item | color | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| color_id | color_id |

@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: supplier_transaction_purchase_order
+name: 供应商往来的采购单
+tags: []
+---
+
+## RelationType: 供应商往来的采购单
+
+从供应商往来找到对应的采购单；反过来，一个采购单可以对应多条供应商往来。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| supplier_transaction | purchase_order | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| purchase_order_id | purchase_order_id |

@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: stock_item_transaction_supplier
+name: 库存流水的供应商
+tags: []
+---
+
+## RelationType: 库存流水的供应商
+
+从库存流水找到对应的供应商；反过来，一个供应商可以对应多条库存流水。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| stock_item_transaction | supplier | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| supplier_id | supplier_id |

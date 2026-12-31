@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: stock_item_unit_package
+name: 商品的单件包装
+tags: []
+---
+
+## RelationType: 商品的单件包装
+
+从商品找到对应的包装类型；反过来，一个包装类型可以对应多条商品。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| stock_item | package_type | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| unit_package_id | package_type_id |

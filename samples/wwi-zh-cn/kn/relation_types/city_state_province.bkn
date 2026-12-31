@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: city_state_province
+name: 城市的州省
+tags: []
+---
+
+## RelationType: 城市的州省
+
+从城市找到对应的州省；反过来，一个州省可以对应多条城市。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| city | state_province | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| state_province_id | state_province_id |

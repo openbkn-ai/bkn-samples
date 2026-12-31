@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: stock_item_transaction_purchase_order
+name: 库存流水的采购单
+tags: []
+---
+
+## RelationType: 库存流水的采购单
+
+从库存流水找到对应的采购单；反过来，一个采购单可以对应多条库存流水。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| stock_item_transaction | purchase_order | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| purchase_order_id | purchase_order_id |

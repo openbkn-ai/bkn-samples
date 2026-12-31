@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: state_province_country
+name: 州省的国家
+tags: []
+---
+
+## RelationType: 州省的国家
+
+从州省找到对应的国家；反过来，一个国家可以对应多条州省。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| state_province | country | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| country_id | country_id |

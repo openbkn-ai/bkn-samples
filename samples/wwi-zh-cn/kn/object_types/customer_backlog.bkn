@@ -1,0 +1,39 @@
+---
+type: object_type
+id: customer_backlog
+name: 客户积压
+tags: []
+---
+
+## ObjectType: 客户积压
+
+一位客户的一种商品一条，汇总下单日期早于 2026-10-01、至今未拣完的订单。用来决定先向哪些客户核实历史积压；核实后在积压确认单里登记答复。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_customer_backlog | customer_backlog |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| backlog_key | 积压编号 | string | 商品编号-客户编号 | backlog_key |
+| stock_item_id | 商品编号 | integer |  | stock_item_id |
+| stock_item_name | 商品名称 | string |  | stock_item_name |
+| customer_id | 客户编号 | integer |  | customer_id |
+| customer_name | 客户名称 | string |  | customer_name |
+| backlog_lines | 积压订单行数 | integer |  | backlog_lines |
+| backlog_qty | 积压数量 | integer | 单位：件 | backlog_qty |
+| first_order_date | 最早下单日期 | date |  | first_order_date |
+| last_order_date | 最近下单日期 | date |  | last_order_date |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: backlog_key
+Display Key: backlog_key
+Incremental Key:

@@ -1,0 +1,51 @@
+---
+type: action_type
+id: bc_delete
+name: 删除积压确认单
+tags: []
+action_type: delete
+action_intent: delete
+---
+
+## ActionType: 删除积压确认单
+
+删除待答复的确认单。已答复的要留作依据，不能删除。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: object
+```
+
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| backlog_confirmation |
+
+### Affect Object
+
+| Affect Object | Affect Description |
+|---------------|--------------------|
+
+### Trigger Condition
+
+
+### Action Source
+
+| Type | BoxID | ToolID | McpID | ToolName |
+|------|-------|--------|-------|----------|
+| tool | wwi_box_purchasing | wwi_tool_bc_delete |  |  |
+
+### Parameter Binding
+
+| Name | Type | Source | Operation | ValueFrom | Value | Description |
+|------|------|--------|-----------|-----------|-------|-------------|
+| confirm_no | string |  |  | property | confirm_no | 确认单号 |
+
+### Schedule
+
+| Type | Expression |
+|------|------------|

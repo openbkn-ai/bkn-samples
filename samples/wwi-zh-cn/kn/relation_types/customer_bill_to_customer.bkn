@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: customer_bill_to_customer
+name: 客户的付款客户
+tags: []
+---
+
+## RelationType: 客户的付款客户
+
+从客户找到对应的客户；反过来，一个客户可以对应多条客户。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| customer | customer | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| bill_to_customer_id | customer_id |

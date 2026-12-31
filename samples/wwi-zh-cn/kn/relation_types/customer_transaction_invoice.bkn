@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: customer_transaction_invoice
+name: 客户往来的发票
+tags: []
+---
+
+## RelationType: 客户往来的发票
+
+从客户往来找到对应的销售发票；反过来，一个销售发票可以对应多条客户往来。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| customer_transaction | invoice | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| invoice_id | invoice_id |

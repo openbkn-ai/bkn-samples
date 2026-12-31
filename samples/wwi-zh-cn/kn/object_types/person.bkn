@@ -1,0 +1,46 @@
+---
+type: object_type
+id: person
+name: 人员
+tags: []
+---
+
+## ObjectType: 人员
+
+所有人员放在一起：本公司员工（is_employee 为“是”），以及客户和供应商的联系人。销售员是 is_salesperson 为“是”的员工。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_people | people |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| person_id | 人员编号 | integer |  | person_id |
+| full_name | 姓名 | string |  | full_name |
+| preferred_name | 常用名 | string |  | preferred_name |
+| search_name | 检索用姓名 | string | 常用名加姓名 | search_name |
+| is_permitted_to_logon | 是否允许登录 | string | 是、否 | is_permitted_to_logon |
+| logon_name | 登录名 | string |  | logon_name |
+| is_external_logon_provider | 是否外部登录 | string | 是、否 | is_external_logon_provider |
+| is_system_user | 是否系统用户 | string | 是、否 | is_system_user |
+| is_employee | 是否员工 | string | 是、否 | is_employee |
+| is_salesperson | 是否销售员 | string | 是、否 | is_salesperson |
+| user_preferences | 用户偏好 | string | JSON | user_preferences |
+| phone_number | 电话 | string |  | phone_number |
+| fax_number | 传真 | string |  | fax_number |
+| email_address | 邮箱 | string |  | email_address |
+| custom_fields | 自定义字段 | string | JSON，员工有入职日期、职位、负责的销售区域和提成比例 | custom_fields |
+| other_languages | 会说的其他语言 | string | JSON 数组 | other_languages |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: person_id
+Display Key: full_name
+Incremental Key:

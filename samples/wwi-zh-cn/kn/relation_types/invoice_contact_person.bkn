@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: invoice_contact_person
+name: 销售发票的联系人
+tags: []
+---
+
+## RelationType: 销售发票的联系人
+
+从销售发票找到对应的人员；反过来，一个人员可以对应多条销售发票。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| invoice | person | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| contact_person_id | person_id |

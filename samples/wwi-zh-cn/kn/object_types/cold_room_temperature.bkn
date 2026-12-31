@@ -1,0 +1,34 @@
+---
+type: object_type
+id: cold_room_temperature
+name: 冷库当前温度
+tags: []
+---
+
+## ObjectType: 冷库当前温度
+
+冷库每个传感器最近一次的温度，只有 4 行。过去的读数在数据库的历史表 warehouse.cold_room_temperatures_archive 里，约 365 万行，不在本网络中。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_cold_room_temperatures | cold_room_temperatures |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| cold_room_temperature_id | 冷库读数编号 | integer |  | cold_room_temperature_id |
+| cold_room_sensor_number | 冷库传感器号 | integer |  | cold_room_sensor_number |
+| recorded_when | 记录时间 | datetime |  | recorded_when |
+| temperature | 温度 | decimal |  | temperature |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: cold_room_temperature_id
+Display Key: cold_room_temperature_id
+Incremental Key:

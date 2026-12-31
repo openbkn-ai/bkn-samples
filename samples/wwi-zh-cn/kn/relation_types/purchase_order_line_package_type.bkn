@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: purchase_order_line_package_type
+name: 采购明细的包装类型
+tags: []
+---
+
+## RelationType: 采购明细的包装类型
+
+从采购明细找到对应的包装类型；反过来，一个包装类型可以对应多条采购明细。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| purchase_order_line | package_type | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| package_type_id | package_type_id |

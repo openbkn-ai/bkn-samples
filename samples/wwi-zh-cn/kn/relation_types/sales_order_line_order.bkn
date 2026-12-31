@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: sales_order_line_order
+name: 销售订单行的订单
+tags: []
+---
+
+## RelationType: 销售订单行的订单
+
+从销售订单行找到对应的销售订单；反过来，一个销售订单可以对应多条销售订单行。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| sales_order_line | sales_order | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| order_id | order_id |

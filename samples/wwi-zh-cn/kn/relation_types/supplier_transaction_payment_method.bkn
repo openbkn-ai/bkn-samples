@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: supplier_transaction_payment_method
+name: 供应商往来的付款方式
+tags: []
+---
+
+## RelationType: 供应商往来的付款方式
+
+从供应商往来找到对应的付款方式；反过来，一个付款方式可以对应多条供应商往来。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| supplier_transaction | payment_method | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| payment_method_id | payment_method_id |

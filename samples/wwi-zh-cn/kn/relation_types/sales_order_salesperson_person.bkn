@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: sales_order_salesperson_person
+name: 销售订单的销售员
+tags: []
+---
+
+## RelationType: 销售订单的销售员
+
+从销售订单找到对应的人员；反过来，一个人员可以对应多条销售订单。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| sales_order | person | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| salesperson_person_id | person_id |

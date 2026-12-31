@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: customer_postal_city
+name: 客户的邮寄城市
+tags: []
+---
+
+## RelationType: 客户的邮寄城市
+
+从客户找到对应的城市；反过来，一个城市可以对应多条客户。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| customer | city | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| postal_city_id | city_id |

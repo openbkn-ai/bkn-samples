@@ -62,6 +62,8 @@ An independent external agent answers the questions through MCP. Reference answe
 
 Development candidate: [Ecommerce operations (Chinese)](samples/ecommerce-ops-zh-cn/), with a business data snapshot, metrics, functions, Skills, and event rules. It will enter the online catalog after fixed-package acceptance and publication.
 
+Development candidate: [Wholesale operations on Wide World Importers (Chinese)](samples/wwi-zh-cn/), with Microsoft's WWI sales, purchasing, and warehouse data, writable purchase orders, actions, functions, and the 采购工作台 Workshop app. It has not been installed on a platform from its package yet.
+
 Start with the [Sample Development Guide](docs/SAMPLE_DEVELOPMENT_GUIDE.md). For local development, use an [openbkn CLI](https://github.com/openbkn-ai/bkn-sdk) compatible with your platform and Python 3.11+ with the dependencies required by the sample's scripts.
 
 ```text

@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: customer_transaction_transaction_type
+name: 客户往来的交易类型
+tags: []
+---
+
+## RelationType: 客户往来的交易类型
+
+从客户往来找到对应的交易类型；反过来，一个交易类型可以对应多条客户往来。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| customer_transaction | transaction_type | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| transaction_type_id | transaction_type_id |

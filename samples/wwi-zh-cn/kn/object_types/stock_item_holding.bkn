@@ -1,0 +1,37 @@
+---
+type: object_type
+id: stock_item_holding
+name: 商品库存
+tags: []
+---
+
+## ObjectType: 商品库存
+
+每个商品的现有库存和补货参数，和商品一一对应。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_stock_item_holdings | stock_item_holdings |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| stock_item_id | 商品编号 | integer |  | stock_item_id |
+| quantity_on_hand | 现有库存 | integer | 单位：件 | quantity_on_hand |
+| bin_location | 库位 | string |  | bin_location |
+| last_stocktake_quantity | 上次盘点数量 | integer | 单位：件 | last_stocktake_quantity |
+| last_cost_price | 最近成本价 | decimal | 元，每件 | last_cost_price |
+| reorder_level | 再订货点 | integer | 单位：件，低于它就该补货 | reorder_level |
+| target_stock_level | 目标库存 | integer | 单位：件 | target_stock_level |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: stock_item_id
+Display Key: stock_item_id
+Incremental Key:

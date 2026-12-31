@@ -1,0 +1,53 @@
+---
+type: action_type
+id: line_add
+name: 新增采购明细
+tags: []
+action_type: modify
+action_intent: modify
+---
+
+## ActionType: 新增采购明细
+
+给草稿采购单加一行商品，商品必须由同一供应商供货。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: object
+```
+
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| purchase_order |
+
+### Affect Object
+
+| Affect Object | Affect Description |
+|---------------|--------------------|
+
+### Trigger Condition
+
+
+### Action Source
+
+| Type | BoxID | ToolID | McpID | ToolName |
+|------|-------|--------|-------|----------|
+| tool | wwi_box_purchasing | wwi_tool_line_add |  |  |
+
+### Parameter Binding
+
+| Name | Type | Source | Operation | ValueFrom | Value | Description |
+|------|------|--------|-----------|-----------|-------|-------------|
+| po_no | string |  |  | property | po_no | 采购单号 |
+| stock_item_id | number |  |  | input |  | 商品编号 |
+| ordered_outers | number |  |  | input |  | 订购箱数 |
+
+### Schedule
+
+| Type | Expression |
+|------|------------|

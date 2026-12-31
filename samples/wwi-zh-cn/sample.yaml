@@ -1,0 +1,41 @@
+apiVersion: samples.openbkn.ai/v1alpha1
+kind: Sample
+metadata:
+  name: wwi-zh-cn
+  language: zh-CN
+  displayName: 批发商经营决策（WWI）
+  summary: 礼品批发商的销售、采购、仓库与往来账款，按有效需求核减多订的在途采购，并向客户核实历史积压。
+  version: 0.1.0
+spec:
+  studio:
+    licenseNote: >-
+      数据来自微软 Wide World Importers 示例库（MIT 许可），日期整体后移 3,864 天，业务日期固定为 2026-12-29。
+      金额沿用原数、统一以元计。积压确认单为演示编写，不涉及真实企业。
+    questions:
+      - 在途采购单哪些订多了，一共能核减多少钱？
+      - 商品 193 现在应该采购多少箱？
+      - 哪些客户的历史积压还没有核实，应该先问谁？
+  database:
+    engine: mariadb
+    name: wwi_zh_cn
+    expectedTables: 31
+  data:
+    mode: embedded
+    lockFile: dataset.lock
+  platformVersion: ">=0.3.0 <0.4.0"
+  knowledgeNetwork:
+    id: wwi_zh_cn
+    displayName: 批发商经营决策（WWI）
+  capabilities:
+    required: true
+  components:
+    objects: true
+    relations: true
+    metrics: false
+    functions: true
+    skills: false
+  hooks:
+    dbInit: db/init.sh
+    dbVerify: db/verify.sh
+    platformInstall: platform/install.sh
+    platformVerify: platform/verify.sh

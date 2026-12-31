@@ -1,0 +1,53 @@
+---
+type: action_type
+id: po_update
+name: 修改采购单
+tags: []
+action_type: modify
+action_intent: modify
+---
+
+## ActionType: 修改采购单
+
+修改预计到货日期或备注，不填的项保持原值。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: object
+```
+
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| purchase_order |
+
+### Affect Object
+
+| Affect Object | Affect Description |
+|---------------|--------------------|
+
+### Trigger Condition
+
+
+### Action Source
+
+| Type | BoxID | ToolID | McpID | ToolName |
+|------|-------|--------|-------|----------|
+| tool | wwi_box_purchasing | wwi_tool_po_update |  |  |
+
+### Parameter Binding
+
+| Name | Type | Source | Operation | ValueFrom | Value | Description |
+|------|------|--------|-----------|-----------|-------|-------------|
+| po_no | string |  |  | property | po_no | 采购单号 |
+| expected_delivery_date | string |  |  | input |  | 预计到货日期，YYYY-MM-DD |
+| remark | string |  |  | input |  | 备注 |
+
+### Schedule
+
+| Type | Expression |
+|------|------------|

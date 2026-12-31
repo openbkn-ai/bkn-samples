@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: invoice_packed_by_person
+name: 销售发票的打包人
+tags: []
+---
+
+## RelationType: 销售发票的打包人
+
+从销售发票找到对应的人员；反过来，一个人员可以对应多条销售发票。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| invoice | person | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| packed_by_person_id | person_id |

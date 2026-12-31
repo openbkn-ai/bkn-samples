@@ -1,0 +1,35 @@
+---
+type: object_type
+id: city
+name: 城市
+tags: []
+---
+
+## ObjectType: 城市
+
+城市，客户、供应商的送货和邮寄地址都指到这里。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_cities | cities |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| city_id | 城市编号 | integer |  | city_id |
+| city_name | 城市名称 | string |  | city_name |
+| state_province_id | 州省编号 | integer |  | state_province_id |
+| location | 坐标 | string | WKT 格式：POINT (经度 纬度) | location |
+| latest_recorded_population | 最近登记人口 | integer |  | latest_recorded_population |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: city_id
+Display Key: city_name
+Incremental Key:

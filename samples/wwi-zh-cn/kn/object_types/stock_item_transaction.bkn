@@ -1,0 +1,39 @@
+---
+type: object_type
+id: stock_item_transaction
+name: 库存流水
+tags: []
+---
+
+## ObjectType: 库存流水
+
+每一次库存变动。数量为正是入库，为负是出库。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_stock_item_transactions | stock_item_transactions |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| stock_item_transaction_id | 库存流水编号 | integer |  | stock_item_transaction_id |
+| stock_item_id | 商品编号 | integer |  | stock_item_id |
+| transaction_type_id | 交易类型编号 | integer |  | transaction_type_id |
+| customer_id | 客户编号 | integer |  | customer_id |
+| invoice_id | 发票编号 | integer |  | invoice_id |
+| supplier_id | 供应商编号 | integer |  | supplier_id |
+| purchase_order_id | 采购单编号 | integer |  | purchase_order_id |
+| transaction_occurred_when | 发生时间 | datetime |  | transaction_occurred_when |
+| quantity | 变动数量 | decimal | 正数入库，负数出库 | quantity |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: stock_item_transaction_id
+Display Key: stock_item_transaction_id
+Incremental Key:

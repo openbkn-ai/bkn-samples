@@ -1,0 +1,40 @@
+---
+type: object_type
+id: purchase_order_line
+name: 采购明细
+tags: [可写]
+---
+
+## ObjectType: 采购明细
+
+采购单里的一行商品。订购箱数明显大于商品的建议采购箱数时，说明订多了，应该改小。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_dataset_purchase_order_line | purchase_order_line |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| line_no | 明细号 | string |  | line_no |
+| po_no | 采购单号 | string |  | po_no |
+| stock_item_id | 商品编号 | integer |  | stock_item_id |
+| ordered_outers | 订购箱数 | integer |  | ordered_outers |
+| received_outers | 已收箱数 | integer |  | received_outers |
+| unit_price_per_outer | 每箱单价 | float |  | unit_price_per_outer |
+| line_amount | 明细金额 | float | 订购箱数乘每箱单价 | line_amount |
+| line_status | 明细状态 | string | 草稿、待到货、已完成、已取消 | line_status |
+| change_reason | 修改原因 | string |  | change_reason |
+| package_type_id | 包装类型编号 | integer |  | package_type_id |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: line_no
+Display Key: line_no
+Incremental Key:

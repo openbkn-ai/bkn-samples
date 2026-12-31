@@ -1,0 +1,53 @@
+---
+type: action_type
+id: line_update
+name: 修改订购箱数
+tags: []
+action_type: modify
+action_intent: modify
+---
+
+## ActionType: 修改订购箱数
+
+修改采购明细的订购箱数并记录原因，不能少于已收箱数。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: object
+```
+
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| purchase_order_line |
+
+### Affect Object
+
+| Affect Object | Affect Description |
+|---------------|--------------------|
+
+### Trigger Condition
+
+
+### Action Source
+
+| Type | BoxID | ToolID | McpID | ToolName |
+|------|-------|--------|-------|----------|
+| tool | wwi_box_purchasing | wwi_tool_line_update |  |  |
+
+### Parameter Binding
+
+| Name | Type | Source | Operation | ValueFrom | Value | Description |
+|------|------|--------|-----------|-----------|-------|-------------|
+| line_no | string |  |  | property | line_no | 采购明细号 |
+| ordered_outers | number |  |  | input |  | 新的订购箱数 |
+| change_reason | string |  |  | input |  | 修改原因 |
+
+### Schedule
+
+| Type | Expression |
+|------|------------|

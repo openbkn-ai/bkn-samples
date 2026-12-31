@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: sales_order_picked_by_person
+name: 销售订单的拣货人
+tags: []
+---
+
+## RelationType: 销售订单的拣货人
+
+从销售订单找到对应的人员；反过来，一个人员可以对应多条销售订单。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| sales_order | person | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| picked_by_person_id | person_id |

@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: invoice_bill_to_customer
+name: 销售发票的付款客户
+tags: []
+---
+
+## RelationType: 销售发票的付款客户
+
+从销售发票找到对应的客户；反过来，一个客户可以对应多条销售发票。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| invoice | customer | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| bill_to_customer_id | customer_id |

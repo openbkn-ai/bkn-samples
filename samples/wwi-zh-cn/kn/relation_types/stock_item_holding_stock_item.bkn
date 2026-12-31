@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: stock_item_holding_stock_item
+name: 商品库存的商品
+tags: []
+---
+
+## RelationType: 商品库存的商品
+
+从商品库存找到对应的商品；反过来，一个商品可以对应多条商品库存。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| stock_item_holding | stock_item | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| stock_item_id | stock_item_id |

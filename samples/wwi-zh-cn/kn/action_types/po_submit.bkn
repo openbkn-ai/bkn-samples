@@ -1,0 +1,51 @@
+---
+type: action_type
+id: po_submit
+name: 确认下单
+tags: []
+action_type: modify
+action_intent: modify
+---
+
+## ActionType: 确认下单
+
+把草稿采购单转为待到货。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: object
+```
+
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| purchase_order |
+
+### Affect Object
+
+| Affect Object | Affect Description |
+|---------------|--------------------|
+
+### Trigger Condition
+
+
+### Action Source
+
+| Type | BoxID | ToolID | McpID | ToolName |
+|------|-------|--------|-------|----------|
+| tool | wwi_box_purchasing | wwi_tool_po_submit |  |  |
+
+### Parameter Binding
+
+| Name | Type | Source | Operation | ValueFrom | Value | Description |
+|------|------|--------|-----------|-----------|-------|-------------|
+| po_no | string |  |  | property | po_no | 采购单号 |
+
+### Schedule
+
+| Type | Expression |
+|------|------------|

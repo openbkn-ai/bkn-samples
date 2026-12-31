@@ -1,0 +1,33 @@
+---
+type: object_type
+id: stock_item_stock_group
+name: 商品分组关系
+tags: []
+---
+
+## ObjectType: 商品分组关系
+
+记录哪个商品属于哪个商品组。查某组的商品时从这里经过。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_stock_item_stock_groups | stock_item_stock_groups |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| stock_item_stock_group_id | 关系编号 | integer |  | stock_item_stock_group_id |
+| stock_item_id | 商品编号 | integer |  | stock_item_id |
+| stock_group_id | 商品组编号 | integer |  | stock_group_id |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: stock_item_stock_group_id
+Display Key: stock_item_stock_group_id
+Incremental Key:

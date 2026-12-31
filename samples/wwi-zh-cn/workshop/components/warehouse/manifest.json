@@ -1,0 +1,37 @@
+{
+  "type": "x-wwi.warehouse",
+  "kind": "component",
+  "version": "0.1.1",
+  "workshopApi": 1,
+  "element": "wwi-warehouse",
+  "entry": "index.js",
+  "label": { "zh-CN": "仓库到货模拟", "en-US": "Warehouse arrivals" },
+  "description": "把在途的箱数一比一堆进各自的库位，对比已订数量与应订数量",
+  "category": "chart",
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "bins": { "type": "object", "title": "库位", "description": "objectType、itemField、binField：从哪类对象读各商品所在的库位" },
+      "arrival": { "type": "object", "title": "到货日期", "description": "objectType、key、link、target、field：从明细沿关系取到货日期，可不填" },
+      "unit": { "type": "string", "title": "数量单位", "default": "箱", "x-workshop": { "tab": "display" } },
+      "seconds": { "type": "number", "title": "到货动画时长（秒）", "default": 5, "minimum": 1, "maximum": 20, "x-workshop": { "tab": "display" } }
+    }
+  },
+  "data": {
+    "source": true,
+    "fields": [
+      { "role": "label", "type": "string" },
+      { "role": "item", "type": "number" },
+      { "role": "ordered", "type": "number" },
+      { "role": "needed", "type": "number" },
+      { "role": "amount", "type": "number" }
+    ]
+  },
+  "follows": true,
+  "emits": ["selection"],
+  "capabilities": ["query"],
+  "describes": true,
+  "defaultSize": { "w": 12, "h": 17 },
+  "minSize": { "w": 5, "h": 6 },
+  "network": []
+}

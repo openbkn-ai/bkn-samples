@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: special_deal_buying_group
+name: 促销的采购集团
+tags: []
+---
+
+## RelationType: 促销的采购集团
+
+从促销找到对应的采购集团；反过来，一个采购集团可以对应多条促销。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| special_deal | buying_group | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| buying_group_id | buying_group_id |

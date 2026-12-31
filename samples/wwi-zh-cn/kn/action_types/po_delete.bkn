@@ -1,0 +1,51 @@
+---
+type: action_type
+id: po_delete
+name: 删除采购单
+tags: []
+action_type: delete
+action_intent: delete
+---
+
+## ActionType: 删除采购单
+
+删除草稿采购单和它的全部明细，已下单的不能删除。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: object
+```
+
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| purchase_order |
+
+### Affect Object
+
+| Affect Object | Affect Description |
+|---------------|--------------------|
+
+### Trigger Condition
+
+
+### Action Source
+
+| Type | BoxID | ToolID | McpID | ToolName |
+|------|-------|--------|-------|----------|
+| tool | wwi_box_purchasing | wwi_tool_po_delete |  |  |
+
+### Parameter Binding
+
+| Name | Type | Source | Operation | ValueFrom | Value | Description |
+|------|------|--------|-----------|-----------|-------|-------------|
+| po_no | string |  |  | property | po_no | 采购单号 |
+
+### Schedule
+
+| Type | Expression |
+|------|------------|

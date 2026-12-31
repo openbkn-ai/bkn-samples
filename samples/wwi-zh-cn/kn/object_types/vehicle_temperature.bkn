@@ -1,0 +1,37 @@
+---
+type: object_type
+id: vehicle_temperature
+name: 送货车温度
+tags: []
+---
+
+## ObjectType: 送货车温度
+
+送货车冷藏箱的温度读数。
+
+### Data Source
+
+| Type | ID | Name |
+|------|----|------|
+| resource | wwi_resource_vehicle_temperatures | vehicle_temperatures |
+
+### Data Properties
+
+| Name | Display Name | Type | Description | Mapped Field |
+|------|--------------|------|-------------|--------------|
+| vehicle_temperature_id | 车辆读数编号 | integer |  | vehicle_temperature_id |
+| vehicle_registration | 车牌号 | string |  | vehicle_registration |
+| chiller_sensor_number | 冷藏传感器号 | integer |  | chiller_sensor_number |
+| recorded_when | 记录时间 | datetime |  | recorded_when |
+| temperature | 温度 | decimal |  | temperature |
+| full_sensor_data | 传感器原始数据 | string | JSON，含经纬度 | full_sensor_data |
+| is_compressed | 是否压缩存储 | string | 是、否 | is_compressed |
+
+### Logic Properties
+
+
+### Keys
+
+Primary Keys: vehicle_temperature_id
+Display Key: vehicle_temperature_id
+Incremental Key:

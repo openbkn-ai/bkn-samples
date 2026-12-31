@@ -1,0 +1,22 @@
+---
+type: relation_type
+id: supplier_transaction_transaction_type
+name: 供应商往来的交易类型
+tags: []
+---
+
+## RelationType: 供应商往来的交易类型
+
+从供应商往来找到对应的交易类型；反过来，一个交易类型可以对应多条供应商往来。
+
+### Endpoint
+
+| Source | Target | Type |
+|--------|--------|------|
+| supplier_transaction | transaction_type | direct |
+
+### Mapping Rules
+
+| Source Property | Target Property |
+|-----------------|-----------------|
+| transaction_type_id | transaction_type_id |

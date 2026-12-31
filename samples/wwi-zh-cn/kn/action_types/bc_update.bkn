@@ -1,0 +1,53 @@
+---
+type: action_type
+id: bc_update
+name: 修改积压确认单
+tags: []
+action_type: modify
+action_intent: modify
+---
+
+## ActionType: 修改积压确认单
+
+修改答复期限或备注，不填的项保持原值。
+
+### Operation Config
+
+```yaml
+operation_config:
+  type: object
+```
+
+
+### Bound Object
+
+| Bound Object |
+|--------------|
+| backlog_confirmation |
+
+### Affect Object
+
+| Affect Object | Affect Description |
+|---------------|--------------------|
+
+### Trigger Condition
+
+
+### Action Source
+
+| Type | BoxID | ToolID | McpID | ToolName |
+|------|-------|--------|-------|----------|
+| tool | wwi_box_purchasing | wwi_tool_bc_update |  |  |
+
+### Parameter Binding
+
+| Name | Type | Source | Operation | ValueFrom | Value | Description |
+|------|------|--------|-----------|-----------|-------|-------------|
+| confirm_no | string |  |  | property | confirm_no | 确认单号 |
+| due_date | string |  |  | input |  | 答复期限，YYYY-MM-DD |
+| remark | string |  |  | input |  | 备注 |
+
+### Schedule
+
+| Type | Expression |
+|------|------------|
